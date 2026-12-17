@@ -1,0 +1,129 @@
+name: TestFlight
+
+# Builds the iOS app on a macOS runner.
+# - v* tags and manual runs: signed build uploaded to TestFlight, once the
+#   App Store Connect secrets exist (see docs/setup/testflight.md).
+# - PRs touching iOS: compile check only, never signed or uploaded.
+# Without the secrets, every run falls back to the compile check.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/testflight.yml'
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Write env.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          printf '{"SUPABASE_URL":"%s","SUPABASE_PUBLISHABLE_KEY":"%s"}' \
+            "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > env.json
+
+      - name: Decide whether to sign and upload
+        id: mode
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] \
+            && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] \
+            && [ -n "$ASC_API_KEY" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Compile check only — no signing or TestFlight upload (PR run, or App Store Connect secrets not set; see docs/setup/testflight.md)."
+          fi
+
+      - name: Compile without signing
+        if: steps.mode.outputs.upload != 'true'
+        run: flutter build ios --release --no-codesign --dart-define-from-file=env.json
+
+      - name: Install App Store Connect API key
+        if: steps.mode.outputs.upload == 'true'
+        run: printf '%s' "$ASC_API_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+
+      # Writes Generated.xcconfig (build number, dart defines) and installs pods;
+      # xcodebuild then compiles the Dart code during the archive.
+      - name: Configure Flutter build
+        if: steps.mode.outputs.upload == 'true'
+        run: |
+          flutter build ios --release --config-only \
+            --build-number=${{ github.run_number }} \
+            --dart-define-from-file=env.json
+
+      - name: Archive
+        if: steps.mode.outputs.upload == 'true'
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic
+
+      # destination=upload sends the signed build straight to App Store Connect.
+      - name: Export and upload to TestFlight
+        if: steps.mode.outputs.upload == 'true'
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>upload</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Summary
+        if: steps.mode.outputs.upload == 'true'
+        run: |
+          echo "Uploaded build ${{ github.run_number }} to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+          echo "It appears in TestFlight after Apple finishes processing (usually 10–30 minutes)." >> "$GITHUB_STEP_SUMMARY"
