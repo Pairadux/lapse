@@ -1,45 +1,27 @@
 # Contributing to Lapse
 
-> **This is a school project. We are not accepting outside contributions.**
-> If you are not a member of the project team, please do not open pull requests, issues, or comments. They will be closed without review.
+> **This is a personal project and is not accepting outside contributions.**
+> Pull requests, issues, and comments from others will be closed without review.
 
----
+The full development workflow — overview before work, branching, commits, verification, PRs, rebase-merge, and handoffs — lives in [`CLAUDE.md`](CLAUDE.md) and applies to humans and AI agents alike. Current state and plans: [`docs/HANDOFF.md`](docs/HANDOFF.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-The guidelines below are for **team members only**.
+## Quick reference
 
-## Pull Request Naming
-
-PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/) format:
-
-```
-<type>: <short description>
-```
-
-**Types:**
+Branches are `<type>/<short-kebab-slug>`. Commit messages and PR titles use [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase imperative subject under 72 characters:
 
 | Type | Use when... |
 |------|------------|
 | `feat` | Adding new functionality |
 | `fix` | Fixing a bug |
 | `refactor` | Restructuring code without changing behavior |
-| `docs` | Documentation only |
-| `style` | Formatting, whitespace, naming (no logic changes) |
+| `perf` | Improving performance without changing behavior |
 | `test` | Adding or updating tests |
+| `docs` | Documentation only |
+| `style` | Formatting only (no logic changes) |
 | `chore` | Build config, dependencies, tooling |
+| `ci` | CI workflows |
 
 **Examples:**
-- `feat: add bulk card move to deck detail screen`
-- `fix: cascade soft-delete to nested decks and cards`
-- `refactor: replace N+1 card counts with COUNT(*) queries`
-- `docs: add AI usage log for session 2026-02-14`
-
-Keep titles under 70 characters. Use the PR body for details.
-
-## General Guidelines
-
-- **Read before you edit.** Understand the existing code and patterns before making changes.
-- **Keep changes focused.** One PR should address one concern. Don't bundle unrelated fixes.
-- **Match existing conventions.** Follow the patterns already in the codebase (see `CLAUDE.md` for architecture details).
-- **Test your changes.** Run the app and verify your changes work before opening a PR. If tests exist for the area you changed, make sure they pass.
-- **Commit logically.** Use conventional commit messages. Prefer small, frequent commits over large monolithic ones.
-- **No dead code.** Don't leave behind commented-out code, debug prints, or TODO stubs.
+- `fix: flush pending rating on system back`
+- `feat: add daily new-card limit`
+- `refactor: move study session state into a notifier`

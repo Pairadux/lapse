@@ -4,14 +4,15 @@
 
 A cross-platform flashcard app with spaced repetition, built with Flutter.
 
-> **This is a school project and is not accepting outside contributions.**
-> Pull requests, issues, and comments from non-team members will be closed without review.
+> **This is a personal project and is not accepting outside contributions.**
+> It started as a team school project and is now developed solo. Pull requests and issues from others will be closed without review.
 
 ## Features
 
 - **Spaced Repetition** — FSRS algorithm for optimal review scheduling
 - **Nested Decks** — Organize cards into hierarchical deck structures
 - **Offline-First** — Local SQLite storage, study anywhere
+- **Optional Sync** — Sign in to sync decks, cards, and reviews across devices (Supabase)
 - **Cross-Platform** — Linux, macOS, Windows, Android, iOS
 - **Custom Desktop UI** — Frameless window with native-themed titlebar buttons
 
@@ -23,6 +24,7 @@ A cross-platform flashcard app with spaced repetition, built with Flutter.
 | State Management | Riverpod |
 | Routing | GoRouter (flat routes, platform-aware transitions) |
 | Database | SQLite via sqflite |
+| Sync & Auth | Supabase (Postgres + RLS, Realtime) |
 | Scheduling | FSRS (Free Spaced Repetition Scheduler) |
 | Desktop Titlebar | window_manager + modern_titlebar_buttons |
 
@@ -31,13 +33,19 @@ A cross-platform flashcard app with spaced repetition, built with Flutter.
 ```
 lib/
 ├── core/
-│   ├── database/       # DatabaseHelper, constants
+│   ├── database/       # DatabaseHelper, schema constants, migrations
 │   ├── routing/        # GoRouter config, page transitions
+│   ├── supabase/       # Supabase client config
+│   ├── sync/           # Push/pull/realtime sync engine
 │   ├── theme/          # Material 3 dark theme, colors, spacing
 │   └── widgets/        # Shared components (AppScaffold, dialogs, etc.)
 ├── features/
-│   ├── cards/          # Flashcard CRUD
+│   ├── auth/           # Sign-in, local-data migration on sign-in
+│   ├── cards/          # Flashcard CRUD, card browser
 │   ├── decks/          # Deck management (nested hierarchy)
+│   ├── import_export/  # CSV import/export
+│   ├── notifications/  # Due-card reminders
+│   ├── settings/       # Settings screen
 │   └── study/          # Study sessions, FSRS scheduling
 └── main.dart
 ```
@@ -81,14 +89,16 @@ chmod +x lapse-*.AppImage
 git clone https://github.com/Pairadux/lapse.git
 cd lapse
 flutter pub get
-flutter run
+just run        # flutter run with Supabase config from env.json (shape: env.example.json)
 ```
+
+Plain `flutter run` works without `env.json`: the app runs fully offline with sign-in and sync disabled.
 
 A dev drawer (swipe from left edge) is available in debug builds for navigating screens and loading mock data.
 
 ## Status
 
-This project is in active development as a school project. See `docs/` for AI usage logs and design documentation.
+Working toward 1.0. The plan and current state live in [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/HANDOFF.md`](docs/HANDOFF.md); the development workflow is in [`CLAUDE.md`](CLAUDE.md).
 
 ## License
 
