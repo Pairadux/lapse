@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-17 — Rejected rows are parked, not retried forever (P1-04)
+- **Decision:** when the server refuses an upload page for a data reason (SQLSTATE 22xxx or 23xxx, or an RLS violation), the push retries that page row by row. Refused rows get `sync_status = 'rejected'` plus a reason in the local `sync_rejections` table (schema v7). Only `pending` rows are uploaded, so a rejected row waits until it's edited. Settings lists rejected rows with plain-English reasons. Network and auth errors (including "permission denied" for a whole table) still stop the push and leave rows pending.
+- **Server limits stay as they are** (100 decks, 10,000 cards per account), by the owner's choice: raise them if they get in the way.
+- **Review history:** both the server and devices keep the newest 10,000 reviews (owner's choice), instead of the server refusing review 10,001.
+- **Why:** one bad row (an over-long imported card, an account limit) used to block its whole page and every later table on every sync. Parking it keeps everything else flowing and tells the user what to fix.
+
 ## 2026-12-17 — Pull cursor uses server-stamped `server_updated_at` (P1-03)
 - **Decision:** every synced table on the server gets `server_updated_at`, stamped by a trigger on each insert and update (a client-sent value is overwritten). Pulls filter on it and re-check 5 minutes before the cursor. `updated_at` stays the last-write-wins conflict column, and the server column is dropped before rows are saved locally. Owner chose this over making the existing `updated_at` trigger fire on inserts.
 - **Why:** inserts kept the creating device's `updated_at` (reviews: `reviewed_at`), so rows created offline could predate another device's cursor and never arrive. A separate server-only column fixes the cursor without changing conflict behavior or overwriting real edit times. The overlap covers transactions that commit after a pull has read the table.
