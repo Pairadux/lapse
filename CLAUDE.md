@@ -1,275 +1,143 @@
-# Lapse — Project Instructions
+# Lapse — Agent Operating Manual
+
+Lapse is a cross-platform Flutter flashcard app: FSRS scheduling, offline-first SQLite storage, optional Supabase sync. It is a **solo project** (owner: Pairadux), originally built by a school team. The goal is a **1.0 the owner daily-drives on Linux desktop + iPhone** (iPhone through TestFlight).
+
+**Start every session by reading, in order:**
+1. This file.
+2. [`docs/HANDOFF.md`](docs/HANDOFF.md) — where work stands right now.
+3. The current phase in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+4. [`docs/DECISIONS.md`](docs/DECISIONS.md) when a choice looks odd — the reason is probably logged.
+
+Treat HANDOFF and ROADMAP as claims to verify against the code and `git`, not as ground truth.
+
+---
+
+## Workflow (mandatory)
+
+### 1. Orient
+- Run `git status`, `git branch --show-current`, `git log --oneline -10`, `gh pr list`.
+- If HANDOFF names an active branch or open PR, continue there. Don't start a new work unit while one is unfinished unless the owner says so.
+
+### 2. Overview before work
+Before starting **any** work unit, post a concise overview to the owner:
+- **What:** 1–3 bullets on the change.
+- **Effect on the app:** what the user will see, or what changes in data or sync — or "no runtime change".
+- **Risks / trade-offs:** only if there are any.
+
+Gates:
+- **Starting a phase** needs the owner's OK.
+- **Phase 1** (key bugs & usability) is approved as a whole: post the overview for each item, then proceed.
+- **Every item after Phase 1** needs its own OK before work starts.
+- **Every merge** needs the owner's OK.
+- Ask clarifying questions **early**, before writing code — not halfway through.
+
+### 3. Branch
+- Never commit directly to `main`.
+- One branch per work unit (one roadmap item), cut from an up-to-date `main`:
+  `git switch main && git pull --ff-only && git switch -c <type>/<slug>`
+- Name: `<type>/<short-kebab-slug>`, e.g. `fix/study-back-gesture`, `feat/new-card-limit`, `chore/material-ui-migration`.
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `ci`.
+
+### 4. Commit
+- Conventional commits with a lowercase imperative subject of ≤72 chars, e.g. `fix: flush pending rating on system back`.
+- Use `git commit -m "subject"`, adding `-m "body"` only to explain *why*. Never use heredocs for commit messages.
+- Commit at each logical checkpoint. Every commit should analyze clean and pass tests.
+- Keep behavior changes, refactors, and formatting in separate commits.
+- A bug fix comes with a regression test that fails without the fix, where feasible.
+
+### 5. Verify before every push
+```bash
+dart format lib test
+flutter analyze --no-fatal-infos   # plain `flutter analyze` once ROADMAP P1-09 lands
+flutter test
+```
+For UI or behavior changes, also run the app (`just run`) and say what was checked by hand — or say plainly that it wasn't.
+
+### 6. Pull request
+- Push, then `gh pr create` against `main`. **Always add labels** (a type such as `bug` / `enhancement` / `documentation` / `infrastructure`, plus an area such as `study` / `cards` / `decks` / `auth/sync`).
+- Title: conventional-commit style. Body: roadmap item ID, the What / Effect on the app overview, verification done, follow-ups.
+- CI must be green: `ci.yml` (format, analyze, test) on every PR, and `testflight.yml` (iOS compile check) on PRs touching `ios/` or `pubspec.*`.
+
+### 7. Merge — only after the owner's OK
+```bash
+gh pr merge <number> --rebase --delete-branch
+git switch main && git pull --ff-only
+```
+Rebase-merge keeps each conventional commit on a linear `main`. If the branch is behind: `git rebase origin/main`, then `git push --force-with-lease` (own feature branches only).
+
+### 8. Hand off
+At the end of every work unit — and before a session ends or context runs low:
+- Overwrite `docs/HANDOFF.md`: state, active branch/PR, next step, open questions, gotchas.
+- Update the item's status in `docs/ROADMAP.md`.
+- Append any decision and its reason to `docs/DECISIONS.md`.
+- Commit these on the work branch (`docs: update handoff`) and push, so the state travels with the work. Work-in-progress commits are fine on feature branches.
+
+---
 
 ## Architecture
 
-- Flutter app using GoRouter (flat routes), Material 3 dark theme, SQLite (sqflite)
-- Repository pattern for data access, Riverpod for state management (migration in progress)
-- Platform-aware page transitions: 150ms crossfade on desktop (via `buildPage` in GoRouter), Cupertino on iOS, Zoom on Android
-- Features: decks (nested), flashcards, study sessions with FSRS scheduling
+- **Layout:** feature-first. `lib/features/<feature>/{data,domain,application,presentation}` for `auth`, `cards`, `decks`, `import_export`, `notifications`, `settings`, `study`. Shared code in `lib/core/`: `database`, `routing`, `supabase`, `sync`, `theme`, `widgets`.
+- **Storage:** SQLite via `sqflite` (FFI on desktop) through the `DatabaseHelper` singleton. Schema in `DatabaseConstants`; schema version and migrations in `DatabaseHelper._onUpgrade`. Soft deletes (`is_deleted`) everywhere except reviews.
+- **Data access:** one repository per table (`DeckRepository`, `CardRepository`, `ReviewRepository`, `ReviewSessionSummaryRepository`), exposed through Riverpod providers in `*_repository_provider.dart`.
+- **State:** Riverpod 3. Deck list/detail, card list/browser, sync, and notifications use providers. `StudySessionScreen` and `SettingsScreen` still keep their own widget state; `studySessionProvider` exists but is unused.
+- **Routing:** GoRouter, flat routes in `lib/core/routing/`. Deck routes pass data through `extra` maps. Page transitions: 150ms crossfade on desktop, Cupertino on iOS, Zoom on Android.
+- **Scheduling:** the `fsrs` package behind `FsrsService`; `StudySessionService` builds the session queue.
+- **Sync:** `lib/core/sync/` — see [`docs/design/sync-and-auth.md`](docs/design/sync-and-auth.md).
+- **Debug-only:** `DevDrawer` and the `/debug` and `/dev/*` routes, gated by `kDebugMode`.
+- **Commands:** `just run` (with `env.json` dart defines), `just test`, `just analyze`, `just format`, `just db-push`, `just bump` (see `justfile`).
 
-## Code Style
+## Code style
 
-- Follow existing patterns: `AppScaffold`, `DeckCard`, `EmptyStateWidget`, `LoadingIndicator`, `ConfirmDialog`
-- Theme constants in `core/theme/` — use `AppColors`, `Spacing` everywhere
-- Database constants in `DatabaseConstants` — never use raw column name strings
-- Repositories accept optional `DatabaseHelper` for testability
-- Use snackbars/toasts to surface errors to the user — never fail silently
+- Follow existing patterns: `AppScaffold`, `DeckCard`, `EmptyStateWidget`, `LoadingIndicator`, `ConfirmDialog`.
+- Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere.
+- Database column names come from `DatabaseConstants` — never raw strings.
+- Repositories accept an optional `DatabaseHelper` for testability.
+- Surface errors with snackbars/toasts (`AppSnackBar`) — never fail silently.
+- Store timestamps as UTC ISO-8601 (`toUtc().toIso8601String()`). Reviews and session summaries currently violate this (ROADMAP P1-02).
+- Never use `ref` inside `dispose()` (Riverpod 3 throws). Capture what you need in `initState`.
 
-## Supabase & Security Rules
+## Supabase & security rules
 
-- **RLS is critical.** Never assume RLS policies are correct — always verify against Supabase docs before writing or modifying any policy. Confirm details before making any change that involves or affects RLS.
-- **Never store auth tokens, passwords, or PII** outside of what the Supabase SDK manages internally. We only persist non-sensitive metadata (user_id UUID, sync flags) via SharedPreferences.
-- **Never log or print tokens** — no `print(session.accessToken)` or similar in debug output.
-- **Never read or commit `env.json`** — contains Supabase secrets. Reference `env.example.json` for the expected shape.
-- **Supabase project config is our responsibility** — email confirmation, OTP expiry, CAPTCHA, custom SMTP. These are dashboard settings but must be enabled before production.
-- **The anon key ships in the app binary** (publicly visible). RLS + privilege revocation are the real security layer, not key secrecy.
+- **RLS is critical.** Never assume RLS policies are correct — always verify against the Supabase docs before writing or modifying any policy. Confirm details with the owner before any change that involves or affects RLS.
+- **Never store auth tokens, passwords, or PII** outside what the Supabase SDK manages. Only non-sensitive metadata (user_id UUID, sync flags) goes in SharedPreferences.
+- **Never log or print tokens** — no `print(session.accessToken)` or similar.
+- **Never read or commit `env.json`** — it holds Supabase secrets. Its shape is in `env.example.json`.
+- **Supabase project config is our responsibility** — email confirmation, OTP expiry, CAPTCHA, custom SMTP are dashboard settings.
+- **The anon key ships in the app binary** (publicly visible). RLS and privilege revocation are the real security layer, not key secrecy.
+- **Applying migrations to the live project (`just db-push`) needs the owner's OK** — it changes shared server state.
 
-### Supabase Migration & Schema Guidelines
+### Migration & schema guidelines
 
-- **Wrap migrations in `BEGIN; ... COMMIT;`** — Supabase CLI does NOT auto-wrap migrations in transactions.
-- **RLS policies: always use `(select auth.uid())`** — wrap in a subquery, never bare `auth.uid()`. The subquery lets Postgres cache the result per-statement instead of calling it per-row.
-- **RLS policies: always specify `TO authenticated`** — without it, the policy evaluates for all roles including `anon`.
-- **Privilege pattern: REVOKE ALL → explicit GRANT** — never rely on Supabase's default broad grants. Revoke everything from both `anon` and `authenticated`, then grant back only the exact operations needed.
-- **Index columns used in RLS policies** — any column referenced in a `USING` or `WITH CHECK` clause must be indexed.
-- **Use custom PL/pgSQL for `updated_at` triggers** — don't use the `moddatetime` extension (docs 404, potential deprecation risk).
-- **Install extensions in `extensions` schema** — never in `public`.
+- **Wrap migrations in `BEGIN; ... COMMIT;`** — the Supabase CLI does NOT wrap them in transactions.
+- **RLS policies: always use `(select auth.uid())`**, never bare `auth.uid()`. The subquery lets Postgres evaluate it once per statement instead of once per row.
+- **RLS policies: always specify `TO authenticated`** — otherwise the policy also evaluates for `anon`.
+- **Privileges: REVOKE ALL, then explicit GRANT.** Never rely on Supabase's default broad grants. Revoke everything from both `anon` and `authenticated`, then grant only the exact operations needed.
+- **Index every column used in RLS policies** (`USING` / `WITH CHECK`).
+- **Use custom PL/pgSQL for `updated_at` triggers** — not the `moddatetime` extension.
+- **Install extensions in the `extensions` schema** — never `public`.
 - **Views bypass RLS by default** — use `security_invoker = true` (Postgres 15+) if adding views.
-- **`config.toml` is for local dev only** — production auth settings managed via Supabase dashboard or `supabase config push`.
+- **`supabase/config.toml` is for local dev only** — production auth settings live in the dashboard or `supabase config push`.
 
-### Rate Limits & Abuse Prevention
+### Rate limits & abuse prevention
 
-- **Row count limits (per user, server-enforced via Postgres triggers):**
-  - Decks: 100 (active, non-deleted)
-  - Cards: 10,000 (active, non-deleted)
-  - Reviews: 10,000 (total — append-only, no soft-delete)
-  - Session summaries: 5,000 (total — never deleted)
-  - Soft-deleted rows don't count toward limits — deleting frees a slot immediately.
-  - Limits are intentionally strict for early access. Raise via migration when needed — lowering retroactively is hard.
-- **Payload size constraints (server-side CHECK):**
-  - Deck name: 100 chars (client: 50)
-  - Card front/back: 2,000 chars each (client: 300 — server buffer for future card types)
-- **`app_config` table:** Key-value store for server-side settings (e.g., `min_app_version`). Read-only for `authenticated`, writable only by `postgres`/admin.
-- **CAPTCHA:** Enable hCaptcha on sign-up in the Supabase dashboard before production. Client widget deferred to Phase 7.
-- **CI secrets for releases:** `env.json` must be generated at build time from GitHub secrets — never committed.
+- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), reviews 10,000 (total, append-only), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard.
+- **Payload limits (server CHECK):** deck name 100 chars (client 50); card front/back 2,000 chars each (client 300).
+- **`app_config` table:** key-value server settings such as `min_app_version`. Read-only for `authenticated`; writable only by `postgres`/admin.
+- **CI secrets:** `env.json` is generated at build time from GitHub secrets — never committed. iOS signing uses App Store Connect API key secrets ([`docs/setup/testflight.md`](docs/setup/testflight.md)).
 
 ---
 
-## Future Work & Design Decisions
-
-### Card Management — Multi-Select & Bulk Operations
-
-**Status:** Planned. Long-press enters selection mode with checkboxes and a bottom action bar (Move, Delete, Select All). Needed because moving/deleting cards one at a time is unacceptable UX. Data layer: `CardRepository.moveCards()`, `CardRepository.bulkDelete()`, deck tree picker widget.
-
-### Unified Card Manager (Anki-style Card Browser)
-
-**Status:** Planned. Top-level screen showing ALL cards across ALL decks in a flat, searchable, sortable list. Search/filter by text, deck, card state. Sort by due date, difficulty, etc. Tap to edit, long-press for multi-select with bulk operations. Route: `/cards` or `/card-browser`.
-
-### Search & Filter on DeckDetailScreen
-
-**Status:** Planned. Search icon in AppBar expanding a text field. Filters cards by front/back text (case-insensitive). Later: advanced filters (state, due date range).
-
-### Advanced Card Types
-
-**Status:** Planning phase. Currently only basic front/back cards exist.
-
-**Future types:** Cloze deletion, image cards, image occlusion, audio cards, rich text (markdown/HTML).
-
-**Key design constraints:**
-- `Flashcard` model needs a `cardType` enum field
-- Front/back fields may need structured content (JSON/markdown) instead of plain text
-- Study screen rendering dispatches to type-specific widgets
-- Card list previews must not assume text-only content (thumbnails for images, "[...]" for cloze, etc.)
-
-### Custom Window Title Bar (Desktop)
-
-**Status:** Implemented. Uses `window_manager` + `modern_titlebar_buttons`.
-
-**GTK note:** If native GTK header bar still appears (double titlebar), edit `linux/runner/my_application.cc` — replace the header bar block with just `gtk_window_set_title(window, "lapse");`. This file is NOT regenerated by `flutter build`.
-
-### Future Settings (Planned)
-
-- **Tooltips:** Currently globally suppressed. Future toggle in settings for accessibility.
-- **Reduced Motion:** Respect `MediaQuery.disableAnimations` as default. When enabled: crossfade instead of 3D flip, instant dismiss, snap instead of animate.
-- **New Cards Daily Limit:** Cap unseen cards per day (Anki-style ~20/day default). Reviews of seen cards unlimited.
-- **AppBar Scroll-Under Tint:** M3 elevation tint on scroll — left as-is, revisit if user feedback leans negative. Disable via `scrolledUnderElevation: 0` in `AppBarTheme`.
-
----
-
-## Known Bugs
-
-- **Card count aggregation sometimes off (#44):** Stale/incorrect aggregated counts on parent decks. Likely timing issue with parallel queries or stale state after mutations.
-- **Realtime token refresh race (#144):** Channel doesn't always re-authenticate after JWT refresh.
-
-### Open Performance Issues
-
-- **Redundant getDescendantIds() in _study() (#61):** Already computed during `_loadData()`, not cached.
-
-### Open UX Improvements
-
-- **Full keyboard navigation (#52):** Low priority, needed for accessibility.
-- **Mobile settings UX bugs (#140):** Bottom nav overlaps scrollable content. Assigned to Pairadux.
-
----
-
-## State Management Status
-
-Riverpod migration in progress. `DeckListScreen`, `DeckDetailScreen`, form screens, and `StudySessionScreen` use providers. `ReviewStatsScreen` (#124) still uses direct repository calls.
-
----
-
-## Study Session — Swipe-to-Rate & Card Stack Visual
-
-**Status:** In progress (`feat/study-swipe` branch).
-
-**Visual design (all platforms):**
-- Radial gradient background: `AppColors.primary` (violet) bottom-left, `AppColors.secondary` (pink) top-right — matching logo palette
-- Card stack illusion: 1-2 offset shadow cards behind active card (logo's letter-echo effect)
-- Horizontal 3D flip animation (~250ms) for answer reveal
-- Shadow cards are blank (no spoilers). Future: crossfade content in after shadow promotes to top.
-
-**Touch (iOS/Android) — swipe-to-rate:**
-- Tap to flip, then swipe to rate (cannot swipe before flip)
-- Swipe directions: Right=Good (green), Left=Hard (amber), Up=Easy (blue), Down=Again (red)
-- Card follows finger with slight rotation/scale-up. 25% screen threshold to commit.
-- Rating label fades in at card edge during drag with colored border
-- Haptic feedback: light on flip, medium on swipe commit/button press
-
-**Desktop:** Keyboard shortcuts (Space flip, 1-4 rate) and button row — unchanged.
-
-**Planned additions:**
-- First-launch tutorial popup (#109) — one-time overlay explaining swipe directions on mobile
-- Undo button (#132) — reverses last review, reverts FSRS state, fly-back animation. Single undo only, not a stack.
-
----
-
-## Soft-Delete Purge Strategy
-
-**Server:** Never hard-delete. Tombstones (`is_deleted = true`) kept forever so any device — no matter how long offline — always pulls the deletion marker.
-
-**Client local purge rule (on app launch):**
-- `is_deleted = 1 AND updated_at < (now - 7 days) AND (sync_status = 'synced' OR user_id = '')`
-- `sync_status = 'pending'` rows with a `user_id` are **never purged** — they need to sync first
-- 7-day grace period prevents race conditions between pull and local purge
-
-**Reviews:** Not soft-deleted. Pruned to 10K per user (server + client). `ON DELETE CASCADE` from cards handles cleanup.
-
----
-
-## Review Data & Sync Strategy
-
-**Problem:** Reviews are append-only, highest-volume table (~100K reviews/year for power users). Two tables serve different purposes:
-
-### `reviews` — capped at 10K most recent per user
-- Synced normally, pruned after each session (delete oldest beyond 10K)
-- Purpose: per-card review history and FSRS optimizer fuel (needs 1K-10K reviews)
-
-### `review_session_summary` — never pruned, synced
-- One row per study session (not per day — we don't know when the user's last session of the day is)
-- Volume: ~1-3 rows/day, negligible
-- Purpose: powers all historical stats (heatmaps, streaks, rating trends, time-studied)
-
-### FSRS optimizer (not MVP)
-- Runs **locally** against the 10K review window. ML-based, replays full log to fit 19 weight parameters.
-- Only the 19 floats are synced as user settings, not the review data.
-
----
-
-## Sync & Auth
-
-**Status:** Phases 1-6 complete. Phase 7 (production hardening) tracked in #157.
-
-**Core principle: Offline-first.** The app works fully without network. Sync is optional — account never required. No network calls until the user explicitly signs in.
-
-### Auth Design
-
-- **No anonymous sign-in.** Users start with `user_id = ''` (local-only). Account creation stamps all local rows via atomic SQLite transaction.
-- **Email + password** baseline. **Google + Apple OAuth** planned (Phase 7). Apple Sign-In required by App Store if offering social login.
-- **Email confirmation: OTP code (not link-based).** 6-digit code via `verifyOTP(type: OtpType.signup)`. No redirect URLs or polling.
-- **Password requirements:** 8+ chars, uppercase, lowercase, digit, special char. Enforced client-side and in Supabase dashboard.
-- **Duplicate email sign-up:** Supabase returns fake success to prevent email enumeration. Show generic message regardless: "If an account with this email doesn't exist, we'll send a confirmation link." Do NOT reveal whether the email is registered.
-- **Supabase redirect URLs:** Currently localhost — breaks on mobile. Before production: set Site URL to a hosted page or configure deep links.
-- **2FA/MFA:** Not implemented. Planned before production (TOTP, optional in settings).
-
-**Phase 5 refactoring needed:**
-- Replace `_AuthDisplayState.confirmingEmail` polling with OTP code input field
-- Sign-up dialog pre-fills from sign-in form (implemented)
-
-### Sync Engine (Phase 6)
-
-**Architecture — four classes in `lib/core/sync/`:**
-- `SyncService` — orchestrator, debounce timer, connectivity listener, pause/resume
-- `SyncPushService` — push logic for all tables
-- `SyncPullService` — pull logic for all tables
-- `SyncRealtimeService` — Supabase Realtime subscription management
-- `sync_adapter.dart` — `toSupabaseRow()` / `fromSupabaseRow()` (converts SQLite booleans 1/0 ↔ native true/false, strips/adds `sync_status`)
-
-**Push flow:** Guard (active session?) → query `sync_status = 'pending'` → sequential order: decks → cards → reviews → session_summaries (FK dependency) → upsert to Supabase → `markSynced()` locally. Soft-deleted rows push too (tombstones). If a table fails mid-sequence, already-synced tables keep status; next cycle resumes.
-
-**Pull flow:** Guard → read `last_pull_timestamp` from SharedPreferences → `select().gt('updated_at', lastPull)` per table (sequential, FK order) → for each remote row: no local → insert; local `synced` → overwrite; local `pending` → compare `updated_at` (newer wins). Reviews use `reviewed_at` (immutable, no `updated_at`), insert-only, skip if exists.
-
-**Conflict resolution:** Last-write-wins on `updated_at` — sufficient for single-user app.
-
-**Trigger points:**
-- Debounced push 2-5s after any local write
-- Pull on app open/foreground + after each successful push
-- Manual sync button: push then pull
-- Connectivity restore: flush pending pushes
-- Realtime: Postgres changes trigger targeted pull
-
-**Study session isolation:** `SyncService.pause()` / `resume()`. During study: pushes queued, Realtime buffered. On session end: flush all.
-
-### Sign-out / Session Handling
-
-- On sign-out: store `user_id` in SharedPreferences. New data still stamped with that `user_id`. Show banner: "You're signed out. Sign in to sync."
-- On sign-back-in (same account): sync resumes seamlessly.
-- On sign-in (different account): prompt to remove or keep other account's data. Kept data filtered by `user_id`, removable from settings.
-- Desktop session expiry: sync pauses, attempt token refresh on next interaction.
-
-### Account Deletion
-
-- **Server:** `ON DELETE CASCADE` wipes all Postgres data.
-- **Local:** Prompt — keep study data locally or delete everything? Default: keep. `user_id` reverts to `''`, app returns to offline-only. New account later re-uploads cleanly (PKs are globally unique UUIDs).
-
-### Local Data Management
-
-- **"Delete all data" in settings** — essential on desktop where uninstall doesn't clean up.
-- **Per-account deletion** with confirmation. Uninstall varies: iOS/Android auto-clean; macOS/Linux/Windows may leave data.
-
-### Phase 7 (Deferred — Post-Sync Production Hardening)
-
-- OAuth (Google/Apple) — buttons exist as placeholders
-- Account deletion Edge Function
-- Client-side tombstone purge (7-day rule)
-- Review pruning to 10K cap (server-side)
-- CAPTCHA client widget (hCaptcha)
-- `min_app_version` check before sync
-- CI secrets injection for release builds
-- OTP code input replacing polling in settings
-- Duplicate email sign-up generic messaging
-- 2FA/MFA (TOTP)
-- Redirect URL fix for password reset
-- Cold start frequency tracking / per-user egress monitoring
-- Offline indicator snackbar UI — watch `SyncState.isOnline` from `syncServiceProvider`, show "You're offline" snackbar on transition. Replaces PR #141's singleton approach. Consider cooldown for flaky connections and pausing during study sessions.
-
----
-
-## DeckDetailScreen Layout
-
-Unified list (folders-first), no tabs or toggles. Sub-decks at top with folder styling, section divider with "Cards" label, leaf decks show cards directly. Header: breadcrumb + stats/study row. Mirrors the file-manager pattern.
-
----
-
-## Packaging & Distribution Dependencies
-
-### Linux (AUR / generic)
-- **Runtime:** `gtk3`, `glib2` (GSettings/titlebar theme), `dbus` (theme auto-detection), `sqlite`
-- **Build:** `flutter`, `cmake`, `ninja`, `clang`, `pkg-config`, `gtk3` (headers)
-
-### macOS
-- **Runtime:** None (bundled in .app) | **Build:** Xcode, CocoaPods
-
-### Windows
-- **Runtime:** Visual C++ Redistributable | **Build:** Visual Studio 2022 with C++ desktop workload
-
-### Android / iOS
-Standard Flutter mobile toolchains.
+## Docs map
+
+| Doc | What it holds |
+|-----|---------------|
+| `docs/HANDOFF.md` | Current state, next step, open questions, gotchas |
+| `docs/ROADMAP.md` | Phases, items, status |
+| `docs/DECISIONS.md` | Why things are the way they are (append-only) |
+| `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
+| `docs/design/ui.md` | Study session visuals, deck detail layout, desktop title bar |
+| `docs/design/packaging.md` | Release pipeline and platform dependencies |
+| `docs/setup/testflight.md` | One-time App Store Connect / TestFlight setup |
+| `docs/note-card-rework-plan.md` | Paused Note/Card split plan (see DECISIONS before resuming) |
+| `docs/fsrs_deep_dive.md`, `docs/fsrs_implementation_guide.md` | FSRS background |
+| `docs/ui-implementation-plan.md`, `docs/AI-Usage-*.md`, `lib/features/*/README.md` | Historical team-era docs; may be stale |
