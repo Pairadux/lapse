@@ -120,7 +120,8 @@ At the end of every work unit — and before a session ends or context runs low:
 
 ### Rate limits & abuse prevention
 
-- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), reviews 10,000 (total, append-only), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard.
+- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard. A row over a limit is refused and shows under Settings → Sync issues.
+- **Reviews are pruned, not limited:** the server keeps each account's newest 10,000 (`prune_reviews` trigger, `SECURITY DEFINER`), and devices trim to the same count at startup.
 - **Payload limits (server CHECK):** deck name 100 chars (client 50); card front/back 2,000 chars each (client 300).
 - **`app_config` table:** key-value server settings such as `min_app_version`. Read-only for `authenticated`; writable only by `postgres`/admin.
 - **CI secrets:** `env.json` is generated at build time from GitHub secrets — never committed. iOS signing uses App Store Connect API key secrets ([`docs/setup/testflight.md`](docs/setup/testflight.md)).

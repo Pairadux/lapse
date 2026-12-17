@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-17 — Server review pruning runs as SECURITY DEFINER (P1-04b)
+- **Decision:** migration `20261217190339_prune_reviews.sql` drops `enforce_review_limit` and adds `prune_reviews_after_insert`, a statement-level `AFTER INSERT` trigger. It deletes each inserting account's reviews beyond the newest 10,000 by `reviewed_at`, using the existing `(user_id, reviewed_at)` index. The function is `SECURITY DEFINER` with an empty `search_path`. Devices call `ReviewRepository.pruneToNewest()` at startup.
+- **Why:** clients have no DELETE privilege or policy on reviews (they stay append-only from the client's side), so the trigger must run as the table owner. It only acts on accounts whose rows just passed the insert policy (`user_id = auth.uid()`), so no account can prune another's reviews. Statement-level means one prune per upload page instead of per row.
+
 ## 2026-12-17 — Rejected rows are parked, not retried forever (P1-04)
 - **Decision:** when the server refuses an upload page for a data reason (SQLSTATE 22xxx or 23xxx, or an RLS violation), the push retries that page row by row. Refused rows get `sync_status = 'rejected'` plus a reason in the local `sync_rejections` table (schema v7). Only `pending` rows are uploaded, so a rejected row waits until it's edited. Settings lists rejected rows with plain-English reasons. Network and auth errors (including "permission denied" for a whole table) still stop the push and leave rows pending.
 - **Server limits stay as they are** (100 decks, 10,000 cards per account), by the owner's choice: raise them if they get in the way.

@@ -5,7 +5,7 @@
 **Last updated:** 2026-12-17 · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a in review). Both server migrations are applied and recorded in the migration history.
+- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a done in #199, part b in review). Both server migrations are applied and recorded in the migration history.
 - 2026-12-17 desktop run (debug build from `main`, real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload), and the startup purge removed 5 cards and 2 decks deleted more than 7 days earlier. **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state after the migrations: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards.
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
@@ -13,18 +13,15 @@
 - Owner's devices: Linux desktop + iPhone. The owner is enrolling in the Apple Developer Program; TestFlight signing and upload wait on that (P1-11).
 
 ## Active work
-- Branch `fix/push-rejected-rows` (**P1-04a**) — PR open, awaiting the owner's OK. Client-only, so no server migration.
-  - `lib/core/sync/sync_rejections.dart`: `isRowRejection` (data rejection vs retryable failure), `describeRejection` (user-facing reason), and `SyncRejectionStore` (marks rows rejected, lists them, removes resolved reasons). `sync_rejection_provider.dart` holds `syncRejectionsProvider`, refreshed after every sync.
-  - `SyncPushService._pushTable` retries a refused page row by row. `getUnsynced()` in all four repositories now selects only `pending` rows.
-  - Local schema **v7** adds `sync_rejections`. `purgeTombstones` also purges rejected deleted rows.
-  - Settings → Sync: the "Sync issues" tile (shown when signed in) replaces the old "Sync activity" placeholder.
-  - Tests: `sync_rejections_test.dart`, a "rejected rows" group in `sync_push_service_test.dart`, and a purge test in `database_helper_test.dart`.
-  - Not checked by hand: the Settings tile needs a signed-in session to appear.
+- Branch `fix/review-pruning` (**P1-04b**) — PR open. **The server migration is not applied yet.**
+  - Device: `ReviewRepository.pruneToNewest()` (default `keepNewest = 10000`) runs at startup in `main.dart`, after `purgeTombstones`.
+  - Server: `supabase/migrations/20261217190339_prune_reviews.sql` drops `enforce_review_limit` and adds the `SECURITY DEFINER` statement trigger `prune_reviews_after_insert` (see DECISIONS). Session summaries keep their 5,000 limit.
+  - Tests: a `pruneToNewest` group in `review_repository_test.dart`. The server trigger can't be exercised locally, and production holds only 23 reviews, so only its installation can be verified there.
 
 ## Next step
-1. After the owner's OK, merge P1-04a.
-2. **P1-04b** (overview first): replace the server's 10,000-review insert limit with pruning of the oldest reviews past 10,000 per user (a `SECURITY DEFINER` trigger, because clients have no DELETE on reviews), and trim devices to the newest 10,000 at startup. Server migration: dry-run, then the owner's OK.
-3. **P1-04c**: CSV import validation (empty sides, card text over 300 characters, deck names over 50) with a skipped-rows report.
+1. Owner OK → `npx supabase db push --remote --dry-run` should list only `20261217190339_prune_reviews.sql`; then `just db-push`. Verify read-only that `prune_reviews_after_insert` exists and `enforce_review_limit` doesn't: `select tgname from pg_trigger where tgrelid = 'public.reviews'::regclass and not tgisinternal`.
+2. Merge P1-04b. The order doesn't matter here: the client change is independent of the server one.
+3. **P1-04c**: CSV import validation (empty sides, card text over 300 characters, deck names over 50) with a skipped-rows report; overview first.
 4. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
 
 ## Open questions for the owner
