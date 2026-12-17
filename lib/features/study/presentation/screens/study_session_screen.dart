@@ -104,8 +104,10 @@ class StudySessionScreen extends ConsumerStatefulWidget {
 
 class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     with SingleTickerProviderStateMixin {
-  CardRepository get _cardRepo => ref.read(cardRepositoryProvider);
-  ReviewRepository get _reviewRepo => ref.read(reviewRepositoryProvider);
+  // Captured in initState: `ref` is unusable in dispose(), where the
+  // safety-net flush still needs them.
+  late final CardRepository _cardRepo;
+  late final ReviewRepository _reviewRepo;
   final _studySessionService = StudySessionService();
   late StudySession _session;
   late final SyncServiceNotifier _syncNotifier;
@@ -121,6 +123,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   double _swipeProgress = 0;
 
   bool _isProcessing = false;
+
+  /// Set once an exit starts, so a double tap on Done or End can't pop twice.
+  bool _isExiting = false;
 
   /// Holds the most recent rating's DB write, deferred by one card for undo.
   /// Null when there is nothing to undo (start of session or after undo).
@@ -155,6 +160,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   void initState() {
     super.initState();
     _syncNotifier = ref.read(syncServiceProvider.notifier);
+    _cardRepo = ref.read(cardRepositoryProvider);
+    _reviewRepo = ref.read(reviewRepositoryProvider);
     _focusNode = FocusNode();
     _dismissController =
         AnimationController(
@@ -183,14 +190,19 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   @override
   void dispose() {
-    // Safety-net flush: persist any remaining buffered write.
-    // Writes directly to repos without ref (which is unsafe in dispose).
-    // The primary flush + invalidation happens in Done/exit handlers.
+    // Safety net for exits that bypass _finishAndPop (e.g. the route being
+    // replaced programmatically): persist any buffered rating. Must not touch
+    // `ref` — Riverpod throws during dispose, which would skip resume() below.
     final pending = _pendingRating;
     if (pending != null) {
       _pendingRating = null;
-      _cardRepo.update(pending.result.updatedCard);
-      _reviewRepo.addReview(pending.result.review);
+      unawaited(
+        _persist(pending).catchError((Object e) {
+          debugPrint('[Study] Failed to save buffered rating on dispose: $e');
+        }),
+      );
+      // Paused here, so this only queues a push for resume() to run.
+      _syncNotifier.schedulePush();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncNotifier.resume();
@@ -255,9 +267,37 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     final pending = _pendingRating;
     if (pending == null) return;
     _pendingRating = null;
+    await _persist(pending);
+    _syncNotifier.schedulePush();
+  }
+
+  Future<void> _persist(_PendingRating pending) async {
     await _cardRepo.update(pending.result.updatedCard);
     await _reviewRepo.addReview(pending.result.review);
-    ref.read(syncServiceProvider.notifier).schedulePush();
+  }
+
+  /// Single exit path for the close button and system back (including the
+  /// Android back gesture). Asks for confirmation while cards remain.
+  Future<void> _requestExit() async {
+    if (_isExiting) return;
+    if (!_isSessionComplete && !await _confirmEndSession()) return;
+    await _finishAndPop();
+  }
+
+  /// Saves the buffered rating, refreshes deck counts and reminders, then
+  /// leaves the screen. Used by every exit path, including Done.
+  Future<void> _finishAndPop() async {
+    if (_isExiting) return;
+    _isExiting = true;
+    try {
+      await _flushPendingWrite();
+    } catch (e) {
+      if (mounted) AppSnackBar.show(context, 'Failed to save review: $e');
+    }
+    if (!mounted) return;
+    _invalidateDeckProviders();
+    unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
+    context.pop();
   }
 
   /// Undoes the most recent rating by discarding the pending DB write
@@ -342,12 +382,24 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   @override
   Widget build(BuildContext context) {
+    // canPop: false routes system back through _requestExit and disables the
+    // iOS edge swipe, which would otherwise collide with swipe-right-to-rate.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _requestExit();
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close),
-          onPressed: () => _showExitConfirmation(context),
+          onPressed: _requestExit,
         ),
         title: Text(widget.deckName),
         centerTitle: true,
@@ -886,14 +938,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () async {
-                await _flushPendingWrite();
-                _invalidateDeckProviders();
-                unawaited(
-                  ref.read(dueReminderSchedulerProvider).rescheduleAll(),
-                );
-                if (mounted) context.pop();
-              },
+              onPressed: _finishAndPop,
               child: const Text('Done'),
             ),
           ),
@@ -930,7 +975,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     );
   }
 
-  Future<void> _showExitConfirmation(BuildContext context) async {
+  Future<bool> _confirmEndSession() async {
     final shouldExit = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -950,12 +995,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         ],
       ),
     );
-    if (shouldExit == true && context.mounted) {
-      await _flushPendingWrite();
-      _invalidateDeckProviders();
-      unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
-      if (context.mounted) context.pop();
-    }
+    return shouldExit == true;
   }
 }
 
