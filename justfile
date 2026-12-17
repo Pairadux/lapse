@@ -58,21 +58,21 @@ outdated:
 icons:
     dart run flutter_launcher_icons
 
-# Push pending Supabase migrations to remote database
+# Push pending Supabase migrations to the linked project (asks to confirm)
 db-push:
-    npx supabase db push
+    npx supabase db push --remote
 
-# Reset local Supabase database to clean state
+# Reset the local Supabase stack (Docker) to a clean state
 db-reset:
-    npx supabase db reset --linked
+    npx supabase db reset
 
 # Generate a migration from schema changes
 db-diff name:
     npx supabase db diff --use-migra -f {{name}}
 
-# Show migration status (applied vs pending)
+# Show migration status on the linked project (applied vs pending)
 db-status:
-    npx supabase migration list
+    npx supabase migration list --remote
 
 # Bump version: `just bump --minor`, `just bump 1.2.3`
 # Add -m/--migration to also generate a Supabase min_app_version migration
