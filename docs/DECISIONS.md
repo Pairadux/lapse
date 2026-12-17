@@ -2,6 +2,18 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-17 — Card text limit stays at 300 characters for now
+- **Decision:** keep the client cap at 300 (the server allows 2,000). P1-08 is deferred to Phase 2, to revisit after testing how longer text displays on cards.
+- **Why:** the owner sets the limit by what fits readably on a card, and 300 looks reasonable until tested.
+
+## 2026-12-17 — `main` ruleset fitted to solo rebase-merge
+- **Decision:** the "protect main branch" ruleset still requires a PR to change `main` and blocks deleting or force-pushing it, and the admin role can still bypass. Changed: rebase-merge is the only allowed method, no approving or code-owner review is required, and the CI `check` job (format, analyze, test) must pass. The iOS compile check is deliberately not required, because it only runs on PRs that touch iOS.
+- **Why:** the team-era ruleset allowed only squash and required an approval, and a solo owner can't approve their own PRs. Requiring `check` keeps a red build off `main`.
+
+## 2026-12-17 — Old issues and branches cleared
+- **Decision:** all 31 open GitHub issues were closed with a comment pointing to their roadmap item (#132 closed as completed). The two remote branches without PRs were deleted: `feat/fix-64-66-devdrawer-deps` (tip `b6d8980`; its fixes were already on `main`) and `feat-card-templates` (tip `cf952d9`; replaced by the note/card plan). The unpushed local branch `feat/note-card-rework` is kept as reference for the paused rework.
+- **Why:** the roadmap is the single source of truth, and nothing on those branches was going to be used.
+
 ## 2026-12-17 — iPhone builds go through TestFlight, built by CI
 - **Decision:** `.github/workflows/testflight.yml` builds on GitHub's macOS runners. It uploads on `v*` tags and manual runs, and only compile-checks on PRs that touch iOS. Signing uses an App Store Connect API key (Admin role) with Apple's cloud-managed distribution certificate (`xcodebuild -allowProvisioningUpdates`). The build number is the workflow run number.
 - **Why:** the owner wants iPhone builds without using their Mac. Cloud signing needs only four secrets and no yearly certificate export. The repo is public, so macOS minutes are free. The owner is enrolling in the Apple Developer Program; until then the workflow compiles without signing.
