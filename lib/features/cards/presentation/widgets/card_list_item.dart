@@ -54,9 +54,9 @@ class CardListItem extends StatelessWidget {
               child: Text(
                 'Due',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.textOnPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: AppColors.textOnPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           if (isDue) const SizedBox(width: Spacing.sm),

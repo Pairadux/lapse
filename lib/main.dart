@@ -58,19 +58,22 @@ class _ConnectivityToast extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(
-      syncServiceProvider.select((s) => s.isOnline),
-      (prev, isOnline) {
-        if (prev == null) return;
-        if (!isOnline) {
-          AppSnackBar.show(context, 'You\'re offline',
-              backgroundColor: AppColors.error);
-        } else {
-          AppSnackBar.show(context, 'Back online',
-              duration: const Duration(seconds: 2));
-        }
-      },
-    );
+    ref.listen(syncServiceProvider.select((s) => s.isOnline), (prev, isOnline) {
+      if (prev == null) return;
+      if (!isOnline) {
+        AppSnackBar.show(
+          context,
+          'You\'re offline',
+          backgroundColor: AppColors.error,
+        );
+      } else {
+        AppSnackBar.show(
+          context,
+          'Back online',
+          duration: const Duration(seconds: 2),
+        );
+      }
+    });
     return child;
   }
 }
@@ -86,30 +89,28 @@ class LapseApp extends ConsumerWidget {
     ref.watch(notificationBootstrapProvider);
 
     return ToastificationWrapper(
-      config: ToastificationConfig(
-        marginBuilder: (_, _) => EdgeInsets.zero,
-      ),
+      config: ToastificationConfig(marginBuilder: (_, _) => EdgeInsets.zero),
       child: MaterialApp.router(
-      title: 'Lapse',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
-      routerConfig: appRouter,
-      builder: (context, child) {
-        Widget content = child ?? const SizedBox();
+        title: 'Lapse',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.dark,
+        routerConfig: appRouter,
+        builder: (context, child) {
+          Widget content = child ?? const SizedBox();
 
-        if (isDesktop && !Platform.isMacOS) {
-          content = Column(
-            children: [
-              const WindowTitleBar(),
-              Expanded(child: content),
-            ],
-          );
-        }
+          if (isDesktop && !Platform.isMacOS) {
+            content = Column(
+              children: [
+                const WindowTitleBar(),
+                Expanded(child: content),
+              ],
+            );
+          }
 
-        return _ConnectivityToast(child: content);
-      },
+          return _ConnectivityToast(child: content);
+        },
       ),
     );
   }

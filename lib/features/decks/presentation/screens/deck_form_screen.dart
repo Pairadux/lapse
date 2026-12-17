@@ -63,7 +63,9 @@ class _DeckFormScreenState extends ConsumerState<DeckFormScreen> {
         if (mounted) {
           setState(() => _saving = false);
           AppSnackBar.show(
-              context, 'A deck with this name already exists here');
+            context,
+            'A deck with this name already exists here',
+          );
         }
         return;
       }

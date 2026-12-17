@@ -31,7 +31,11 @@ const List<PopupMenuEntry<ContextMenuAction>> kDefaultContextMenuItems = [
     value: ContextMenuAction.move,
     child: Row(
       children: [
-        Icon(Icons.folder_open_outlined, size: 18, color: AppColors.textSecondary),
+        Icon(
+          Icons.folder_open_outlined,
+          size: 18,
+          color: AppColors.textSecondary,
+        ),
         SizedBox(width: Spacing.md),
         Text('Move'),
       ],

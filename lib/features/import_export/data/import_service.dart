@@ -67,23 +67,29 @@ class DeckImportService {
   }
 
   List<CardData> parseCsv(String content) {
-  final normalized = content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-  final rows = const CsvToListConverter(eol: '\n').convert(normalized);
+    final normalized = content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final rows = const CsvToListConverter(eol: '\n').convert(normalized);
 
-  return rows.skip(1).where((row) {
-    if (row.length < 3) {
-      debugPrint('Skipping malformed CSV row (expected 3 columns, got ${row.length}): $row');
-      return false;
-    }
-    return true;
-  }).map((row) {
-    return CardData(
-      path:  row[0].toString(),
-      front: row[1].toString(),
-      back:  row[2].toString(),
-    );
-  }).toList();
-}
+    return rows
+        .skip(1)
+        .where((row) {
+          if (row.length < 3) {
+            debugPrint(
+              'Skipping malformed CSV row (expected 3 columns, got ${row.length}): $row',
+            );
+            return false;
+          }
+          return true;
+        })
+        .map((row) {
+          return CardData(
+            path: row[0].toString(),
+            front: row[1].toString(),
+            back: row[2].toString(),
+          );
+        })
+        .toList();
+  }
 }
 
 class CardData {

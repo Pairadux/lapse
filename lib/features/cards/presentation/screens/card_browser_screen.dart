@@ -64,9 +64,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
-                          _updateFilters(
-                            _filters.copyWith(searchQuery: ''),
-                          );
+                          _updateFilters(_filters.copyWith(searchQuery: ''));
                         },
                       )
                     : null,
@@ -98,8 +96,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                             deckName = decks
                                 .firstWhere(
                                   (d) =>
-                                      d.deck.deckId ==
-                                      _filters.selectedDeckId,
+                                      d.deck.deckId == _filters.selectedDeckId,
                                   orElse: () => decks.first,
                                 )
                                 .deck
@@ -108,8 +105,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                           return _buildFilterSummary(deckName);
                         },
                       );
-                      final suffix =
-                          summary.isNotEmpty ? ' ($summary)' : '';
+                      final suffix = summary.isNotEmpty ? ' ($summary)' : '';
                       return Text(
                         '${cards.length} cards$suffix',
                         style: Theme.of(context).textTheme.bodySmall,
@@ -136,9 +132,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                     ),
                     IconButton(
                       icon: Icon(
-                        _showFilters
-                            ? Icons.expand_less
-                            : Icons.expand_more,
+                        _showFilters ? Icons.expand_less : Icons.expand_more,
                       ),
                       onPressed: () =>
                           setState(() => _showFilters = !_showFilters),
@@ -184,9 +178,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(
-                    bottom: Spacing.sm + 80,
-                  ),
+                  padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
                   itemCount: cards.length,
                   itemBuilder: (context, index) {
                     final card = cards[index];

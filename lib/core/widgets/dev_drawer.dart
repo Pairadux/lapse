@@ -20,7 +20,6 @@ import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/features/import_export/data/export_service.dart';
 
-
 class DevDrawer extends StatelessWidget {
   final VoidCallback? onDataChanged;
 
@@ -216,11 +215,15 @@ class DevDrawer extends StatelessWidget {
     final selectedDeck = allDecks.firstWhere((d) => d.deckId == selectedId);
     final exporter = DeckExportService();
     final csv = await exporter.exportDeckWithRepositories(
-      selectedDeck, cardRepo, deckRepo,
+      selectedDeck,
+      cardRepo,
+      deckRepo,
     );
 
-    final safeName = selectedDeck.deckName
-        .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
+    final safeName = selectedDeck.deckName.replaceAll(
+      RegExp(r'[<>:"/\\|?*]'),
+      '_',
+    );
     var exported = false;
 
     if (Platform.isAndroid || Platform.isIOS) {

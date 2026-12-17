@@ -71,10 +71,7 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
 
       if (nextCards.isEmpty) {
         state = AsyncData(
-          current.copyWith(
-            hasMoreCards: false,
-            isLoadingMoreCards: false,
-          ),
+          current.copyWith(hasMoreCards: false, isLoadingMoreCards: false),
         );
         return;
       }
@@ -102,9 +99,7 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
     final deck = await deckRepo.getById(childDeckId);
     if (deck == null) return;
 
-    await deckRepo.update(
-      deck.copyWith(parentId: Optional.value(newParentId)),
-    );
+    await deckRepo.update(deck.copyWith(parentId: Optional.value(newParentId)));
     ref.invalidateSelf();
     if (newParentId != null) {
       ref.invalidate(deckDetailProvider(newParentId));
