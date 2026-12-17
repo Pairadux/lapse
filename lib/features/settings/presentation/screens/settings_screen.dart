@@ -10,6 +10,7 @@ import '../../../../core/database/database_helper.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/sync/sync_pull_service.dart';
+import '../../../../core/sync/sync_rejection_provider.dart';
 import '../../../../core/sync/sync_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
@@ -1186,20 +1187,74 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 : const Text('Sync'),
           ),
         ),
-        const SizedBox(height: Spacing.md),
-        _SettingsTile(
-          leading: const Icon(
-            Icons.history_outlined,
-            color: AppColors.textSecondary,
-          ),
-          title: 'Sync activity',
-          subtitle: 'View sync history and resolve conflicts',
-          trailing: const Icon(
-            Icons.chevron_right,
-            color: AppColors.textTertiary,
+        if (isSignedIn) ...[
+          const SizedBox(height: Spacing.md),
+          _buildSyncIssuesTile(),
+        ],
+      ],
+    );
+  }
+
+  /// Rows the server refused (see `SyncRejectionStore`), with their reasons.
+  Widget _buildSyncIssuesTile() {
+    final rejections =
+        ref.watch(syncRejectionsProvider).asData?.value ??
+        const <SyncRejection>[];
+    if (rejections.isEmpty) {
+      return const _SettingsTile(
+        leading: Icon(Icons.check_circle_outline, color: AppColors.success),
+        title: 'Sync issues',
+        subtitle: 'Everything is uploading normally',
+      );
+    }
+    final count = rejections.length;
+    return _SettingsTile(
+      leading: const Icon(Icons.error_outline, color: AppColors.warning),
+      title: 'Sync issues',
+      subtitle: "$count ${count == 1 ? 'item' : 'items'} couldn't sync",
+      trailing: const Icon(Icons.chevron_right, color: AppColors.textTertiary),
+      onTap: () => _showSyncIssues(rejections),
+    );
+  }
+
+  Future<void> _showSyncIssues(List<SyncRejection> rejections) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Couldn't sync"),
+        content: SizedBox(
+          width: 420,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text(
+                'The server refused these items, so they stay on this device '
+                'only. Fix an item and save it to try again.',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: Spacing.md),
+              for (final r in rejections)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    r.label.isEmpty ? r.kind : '${r.kind}: ${r.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(r.reason),
+                ),
+            ],
           ),
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 
