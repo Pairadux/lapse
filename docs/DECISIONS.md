@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-17 — Server review data is wiped and re-uploaded (P1-02)
+- **Decision:** `supabase/migrations/20261217180709_reset_review_data.sql` deletes every server review and session summary and sets `min_app_version` to 0.6.1. Local schema v6 corrects each device's stored reviews (rating +1, UTC timestamps) and marks them pending, so the corrected history re-uploads. `pubspec.yaml` is bumped to 0.6.1+7 so current builds pass the gate; 0.6.1 is not released yet (release later with `just bump 0.6.1`, which tags and publishes).
+- **Why:** the owner chose wipe-and-re-upload over repairing in place. The device copy is complete (server copies lacked every "Again"), so rebuilding from it is simplest and fully correct. The version gate stops any older install (e.g. an AUR 0.6.0) from uploading bad rows again.
+- **Order matters:** apply the server migration before any 0.6.1 client syncs. A client that uploads first marks its rows synced, and they wouldn't be re-sent after the delete.
+
 ## 2026-12-17 — Study screen: back confirms, iOS edge swipe disabled (P1-01)
 - **Decision:** the study screen uses `PopScope(canPop: false)`. System back (including Android's gesture) shows the same "End session?" confirmation as the close button while cards remain, and leaves directly once the session is complete. Because of `canPop: false`, iOS disables the edge swipe-back on this screen. Every exit runs one routine that saves the buffered rating, refreshes deck counts and reminders, then pops.
 - **Why:** swiping right is "Good", so an edge swipe-back could end a session by accident (owner chose this over a save-and-leave swipe). One exit routine means no path can skip the save.
