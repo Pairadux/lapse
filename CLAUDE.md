@@ -63,7 +63,7 @@ For UI or behavior changes, also run the app (`just run`) and say what was check
 gh pr merge <number> --rebase --delete-branch
 git switch main && git pull --ff-only
 ```
-Rebase-merge keeps each conventional commit on a linear `main`. If the branch is behind: `git rebase origin/main`, then `git push --force-with-lease` (own feature branches only).
+Rebase-merge keeps each conventional commit on a linear `main`. The `main` ruleset enforces this: PRs only, rebase-merge only, and the CI `check` job must pass. If the branch is behind: `git rebase origin/main`, then `git push --force-with-lease` (own feature branches only).
 
 ### 8. Hand off
 At the end of every work unit — and before a session ends or context runs low:
@@ -140,4 +140,4 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/setup/testflight.md` | One-time App Store Connect / TestFlight setup |
 | `docs/note-card-rework-plan.md` | Paused Note/Card split plan (see DECISIONS before resuming) |
 | `docs/fsrs_deep_dive.md`, `docs/fsrs_implementation_guide.md` | FSRS background |
-| `docs/ui-implementation-plan.md`, `docs/AI-Usage-*.md`, `lib/features/*/README.md` | Historical team-era docs; may be stale |
+| `docs/ui-implementation-plan.md`, `docs/AI-Usage-*.md` | Historical team-era docs; may be stale |
