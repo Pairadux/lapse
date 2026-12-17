@@ -264,8 +264,8 @@ class DeckRepository {
     final db = await _dbHelper.database;
     final rows = await db.query(
       DatabaseConstants.tableDecks,
-      where: '${DatabaseConstants.colSyncStatus} != ?',
-      whereArgs: [SyncStatus.synced.name],
+      where: '${DatabaseConstants.colSyncStatus} = ?',
+      whereArgs: [SyncStatus.pending.name],
     );
     return rows.map(Deck.fromMap).toList();
   }

@@ -62,8 +62,8 @@ class ReviewSessionSummaryRepository {
     final db = await _dbHelper.database;
     final rows = await db.query(
       DatabaseConstants.tableReviewSessionSummary,
-      where: '${DatabaseConstants.colSyncStatus} != ?',
-      whereArgs: [SyncStatus.synced.name],
+      where: '${DatabaseConstants.colSyncStatus} = ?',
+      whereArgs: [SyncStatus.pending.name],
     );
     return rows.map(ReviewSessionSummary.fromMap).toList();
   }

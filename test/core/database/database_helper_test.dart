@@ -26,7 +26,7 @@ void main() {
     expect(db.isOpen, isTrue);
   });
 
-  test('all 4 tables exist', () async {
+  test('all 5 tables exist', () async {
     final db = await helper.database;
     final tables = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'android_%'",
@@ -35,7 +35,13 @@ void main() {
 
     expect(
       names,
-      containsAll(['decks', 'cards', 'reviews', 'review_session_summary']),
+      containsAll([
+        'decks',
+        'cards',
+        'reviews',
+        'review_session_summary',
+        'sync_rejections',
+      ]),
     );
   });
 
@@ -249,6 +255,49 @@ void main() {
     expect(all, hasLength(2));
   });
 
+  test(
+    'purgeTombstones removes old rejected deletions but keeps pending ones',
+    () async {
+      final db = await helper.database;
+      final old = DateTime.now()
+          .subtract(const Duration(days: 8))
+          .toUtc()
+          .toIso8601String();
+      await db.insert(DatabaseConstants.tableDecks, {
+        DatabaseConstants.colDeckId: 'deck-1',
+        DatabaseConstants.colDeckName: 'Deck',
+        DatabaseConstants.colUserId: 'user-1',
+        DatabaseConstants.colCreatedAt: old,
+        DatabaseConstants.colUpdatedAt: old,
+      });
+      Map<String, Object?> deletedCard(String id, String status) => {
+        DatabaseConstants.colCardId: id,
+        DatabaseConstants.colDeckId: 'deck-1',
+        DatabaseConstants.colUserId: 'user-1',
+        DatabaseConstants.colFront: 'Q',
+        DatabaseConstants.colBack: 'A',
+        DatabaseConstants.colCreatedAt: old,
+        DatabaseConstants.colUpdatedAt: old,
+        DatabaseConstants.colDueDate: old,
+        DatabaseConstants.colIsDeleted: 1,
+        DatabaseConstants.colSyncStatus: status,
+      };
+      await db.insert(
+        DatabaseConstants.tableCards,
+        deletedCard('card-rejected', 'rejected'),
+      );
+      await db.insert(
+        DatabaseConstants.tableCards,
+        deletedCard('card-pending', 'pending'),
+      );
+
+      await helper.purgeTombstones();
+
+      final left = await db.query(DatabaseConstants.tableCards);
+      expect(left.map((r) => r[DatabaseConstants.colCardId]), ['card-pending']);
+    },
+  );
+
   group('v6 migration', () {
     const dbName = 'test_v6_migration.db';
     late String path;
@@ -267,12 +316,17 @@ void main() {
         // Written by the old app: local time without an offset.
         final localReviewTime = DateTime(2026, 3, 1, 21, 30);
 
-        // createStatements still describes the v5 schema; v6 changes data only.
+        // These tables are unchanged since v5; later versions add others.
         final v5 = await openDatabase(
           path,
           version: 5,
           onCreate: (db, _) async {
-            for (final sql in DatabaseConstants.createStatements) {
+            for (final sql in [
+              DatabaseConstants.createDecksTable,
+              DatabaseConstants.createCardsTable,
+              DatabaseConstants.createReviewsTable,
+              DatabaseConstants.createReviewSessionSummaryTable,
+            ]) {
               await db.execute(sql);
             }
           },

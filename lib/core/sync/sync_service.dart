@@ -9,6 +9,7 @@ import '../supabase/supabase_config.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'sync_pull_service.dart';
 import 'sync_push_service.dart';
+import 'sync_rejection_provider.dart';
 import 'sync_realtime_service.dart';
 import 'sync_adapter.dart';
 import '../../features/cards/presentation/providers/card_browser_provider.dart';
@@ -294,6 +295,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
         ref.invalidate(deckDetailProvider);
         ref.invalidate(cardListProvider);
         ref.invalidate(filteredCardsProvider);
+        ref.invalidate(syncRejectionsProvider);
         return SyncResult.success(message);
       } else {
         final errors = <String>[
@@ -302,6 +304,8 @@ class SyncServiceNotifier extends Notifier<SyncState> {
         ];
         final error = errors.join(' | ');
         state = state.copyWith(isSyncing: false, lastError: error);
+        // A push that failed partway may still have rejected some rows.
+        ref.invalidate(syncRejectionsProvider);
         return SyncResult.failure(error);
       }
     } catch (e) {

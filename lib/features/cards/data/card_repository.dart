@@ -227,8 +227,8 @@ class CardRepository {
     final db = await _dbHelper.database;
     final rows = await db.query(
       DatabaseConstants.tableCards,
-      where: '${DatabaseConstants.colSyncStatus} != ?',
-      whereArgs: [SyncStatus.synced.name],
+      where: '${DatabaseConstants.colSyncStatus} = ?',
+      whereArgs: [SyncStatus.pending.name],
     );
     return rows.map(Flashcard.fromMap).toList();
   }
