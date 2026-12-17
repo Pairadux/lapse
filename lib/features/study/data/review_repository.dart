@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/study/domain/review.dart';
 
 class ReviewRepository {
+  /// Reviews kept per device, newest first. Matches the server, which prunes
+  /// each account to the same count (migration `prune_reviews`).
+  static const keepNewest = 10000;
+
   final DatabaseHelper _dbHelper;
 
   ReviewRepository({DatabaseHelper? dbHelper})
@@ -48,6 +53,27 @@ class ReviewRepository {
       whereArgs: [SyncStatus.pending.name],
     );
     return rows.map(Review.fromMap).toList();
+  }
+
+  /// Deletes all but the newest [keep] reviews (by `reviewed_at`) and returns
+  /// how many were removed. Run at startup; an unsynced review old enough to
+  /// be removed here would be pruned by the server right after upload anyway.
+  Future<int> pruneToNewest({int keep = keepNewest}) async {
+    final db = await _dbHelper.database;
+    final removed = await db.rawDelete(
+      'DELETE FROM ${DatabaseConstants.tableReviews} '
+      'WHERE ${DatabaseConstants.colReviewId} IN ('
+      'SELECT ${DatabaseConstants.colReviewId} '
+      'FROM ${DatabaseConstants.tableReviews} '
+      'ORDER BY ${DatabaseConstants.colReviewedAt} DESC, '
+      '${DatabaseConstants.colReviewId} DESC '
+      'LIMIT -1 OFFSET ?)',
+      [keep],
+    );
+    if (removed > 0) {
+      debugPrint('[Reviews] Pruned $removed reviews beyond the newest $keep');
+    }
+    return removed;
   }
 
   /// Marks the given review IDs as synced.

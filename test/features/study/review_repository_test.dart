@@ -280,4 +280,41 @@ void main() {
       await repository.markSynced([]);
     });
   });
+
+  group('pruneToNewest', () {
+    test('keeps only the newest reviews', () async {
+      final start = DateTime.utc(2026, 1, 1);
+      for (var day = 0; day < 5; day++) {
+        await repository.addReview(
+          Review(
+            reviewId: 'review-$day',
+            cardId: 'card-1',
+            reviewedAt: start.add(Duration(days: day)),
+            rating: Rating.good,
+            scheduledDays: 1,
+            elapsedDays: 0,
+            state: CardState.review,
+          ),
+        );
+      }
+
+      final removed = await repository.pruneToNewest(keep: 3);
+
+      expect(removed, 2);
+      final db = await dbHelper.database;
+      final left = await db.query(
+        DatabaseConstants.tableReviews,
+        orderBy: DatabaseConstants.colReviewedAt,
+      );
+      expect(left.map((r) => r[DatabaseConstants.colReviewId]), [
+        'review-2',
+        'review-3',
+        'review-4',
+      ]);
+    });
+
+    test('does nothing under the limit', () async {
+      expect(await repository.pruneToNewest(keep: 3), 0);
+    });
+  });
 }

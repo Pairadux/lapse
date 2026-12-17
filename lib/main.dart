@@ -15,6 +15,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_snack_bar.dart';
 import 'core/widgets/window_title_bar.dart';
+import 'features/study/data/review_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +49,7 @@ void main() async {
   // Eagerly initialize the database so migrations complete before UI loads.
   await DatabaseHelper.instance.database;
   await DatabaseHelper.instance.purgeTombstones();
+  await ReviewRepository().pruneToNewest();
 
   runApp(const ProviderScope(child: LapseApp()));
 }
