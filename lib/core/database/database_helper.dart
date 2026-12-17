@@ -93,6 +93,9 @@ class DatabaseHelper {
         case 6:
           await _migrateV6(db);
           break;
+        case 7:
+          await _migrateV7(db);
+          break;
         default:
           break;
       }
@@ -242,10 +245,18 @@ class DatabaseHelper {
     await batch.commit(noResult: true);
   }
 
+  /// v7: Add the sync_rejections table, which records why the server refused
+  /// a row (see `SyncStatus.rejected`).
+  Future<void> _migrateV7(Database db) async {
+    await db.execute(DatabaseConstants.createSyncRejectionsTable);
+  }
+
   /// Purges soft-deleted rows older than 7 days that are safe to remove.
   ///
   /// Rows with `sync_status = 'pending'` and a non-empty `user_id` are never
   /// purged — they still need to push the deletion tombstone to the server.
+  /// Rejected rows are purged: the server refuses them, so their tombstone
+  /// can never sync.
   Future<void> purgeTombstones() async {
     final db = await database;
     final cutoff = DateTime.now()
@@ -259,7 +270,7 @@ class DatabaseHelper {
         '''DELETE FROM ${DatabaseConstants.tableCards}
            WHERE ${DatabaseConstants.colIsDeleted} = 1
              AND ${DatabaseConstants.colUpdatedAt} < ?
-             AND (${DatabaseConstants.colSyncStatus} = 'synced'
+             AND (${DatabaseConstants.colSyncStatus} IN ('synced', 'rejected')
                   OR ${DatabaseConstants.colUserId} = '')''',
         [cutoff],
       );
@@ -273,7 +284,7 @@ class DatabaseHelper {
         '''DELETE FROM ${DatabaseConstants.tableDecks}
            WHERE ${DatabaseConstants.colIsDeleted} = 1
              AND ${DatabaseConstants.colUpdatedAt} < ?
-             AND (${DatabaseConstants.colSyncStatus} = 'synced'
+             AND (${DatabaseConstants.colSyncStatus} IN ('synced', 'rejected')
                   OR ${DatabaseConstants.colUserId} = '')
              AND ${DatabaseConstants.colDeckId} NOT IN (
                SELECT ${DatabaseConstants.colDeckId}
@@ -297,6 +308,7 @@ class DatabaseHelper {
       await txn.delete(DatabaseConstants.tableReviewSessionSummary);
       await txn.delete(DatabaseConstants.tableCards);
       await txn.delete(DatabaseConstants.tableDecks);
+      await txn.delete(DatabaseConstants.tableSyncRejections);
     });
   }
 

@@ -1,13 +1,14 @@
 /// Compile-time constants for the SQLite schema.
 abstract final class DatabaseConstants {
   static const String databaseName = 'lapse.db';
-  static const int databaseVersion = 6;
+  static const int databaseVersion = 7;
 
   // -- Table names --
   static const String tableDecks = 'decks';
   static const String tableCards = 'cards';
   static const String tableReviews = 'reviews';
   static const String tableReviewSessionSummary = 'review_session_summary';
+  static const String tableSyncRejections = 'sync_rejections';
 
   // -- Deck columns --
   static const String colDeckId = 'deck_id';
@@ -49,6 +50,12 @@ abstract final class DatabaseConstants {
   static const String colLearningCount = 'learning_count';
   static const String colReviewCount = 'review_count';
   static const String colDurationMs = 'duration_ms';
+
+  // -- Sync rejection columns --
+  static const String colTableName = 'table_name';
+  static const String colRowId = 'row_id';
+  static const String colReason = 'reason';
+  static const String colRejectedAt = 'rejected_at';
 
   // -- Shared columns --
   static const String colCreatedAt = 'created_at';
@@ -139,6 +146,18 @@ abstract final class DatabaseConstants {
     )
   ''';
 
+  /// Why the server refused a row (local only; see `SyncStatus.rejected`).
+  static const String createSyncRejectionsTable =
+      '''
+    CREATE TABLE $tableSyncRejections (
+      $colTableName  TEXT NOT NULL,
+      $colRowId      TEXT NOT NULL,
+      $colReason     TEXT NOT NULL,
+      $colRejectedAt TEXT NOT NULL,
+      PRIMARY KEY ($colTableName, $colRowId)
+    )
+  ''';
+
   // ── CREATE INDEX DDL ──────────────────────────────────────────────
 
   static const String createIndexDecksParentId =
@@ -215,6 +234,7 @@ abstract final class DatabaseConstants {
     createCardsTable,
     createReviewsTable,
     createReviewSessionSummaryTable,
+    createSyncRejectionsTable,
     createIndexDecksParentId,
     createIndexDecksUserId,
     createIndexCardsDueDate,

@@ -44,8 +44,8 @@ class ReviewRepository {
     final db = await _dbHelper.database;
     final rows = await db.query(
       DatabaseConstants.tableReviews,
-      where: '${DatabaseConstants.colSyncStatus} != ?',
-      whereArgs: [SyncStatus.synced.name],
+      where: '${DatabaseConstants.colSyncStatus} = ?',
+      whereArgs: [SyncStatus.pending.name],
     );
     return rows.map(Review.fromMap).toList();
   }

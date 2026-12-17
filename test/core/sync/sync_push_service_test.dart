@@ -8,12 +8,15 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/sync/sync_push_service.dart';
+import 'package:lapse/core/sync/sync_rejections.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/study/data/review_repository.dart';
 import 'package:lapse/features/study/data/review_session_summary_repository.dart';
+import 'package:lapse/features/study/domain/rating.dart';
+import 'package:lapse/features/study/domain/review.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // ── Mocks ──────────────────────────────────────────────────────────
@@ -90,6 +93,7 @@ void main() {
     cardRepo: cardRepo,
     reviewRepo: reviewRepo,
     summaryRepo: summaryRepo,
+    rejectionStore: SyncRejectionStore(dbHelper: helper),
     client: mockClient,
   );
 
@@ -286,6 +290,84 @@ void main() {
     },
   );
 
+  group('rejected rows', () {
+    late RejectingQueryBuilder cardsBuilder;
+
+    setUp(() {
+      cardsBuilder = RejectingQueryBuilder(
+        (row) => row[DatabaseConstants.colBack] == 'too long',
+      );
+      when(
+        () => mockClient.from(DatabaseConstants.tableCards),
+      ).thenAnswer((_) => cardsBuilder);
+    });
+
+    Future<String> statusOf(String cardId) async {
+      final db = await helper.database;
+      final rows = await db.query(
+        DatabaseConstants.tableCards,
+        columns: [DatabaseConstants.colSyncStatus],
+        where: '${DatabaseConstants.colCardId} = ?',
+        whereArgs: [cardId],
+      );
+      return rows.single[DatabaseConstants.colSyncStatus] as String;
+    }
+
+    test('a refused row does not block its page or later tables', () async {
+      await insertDeck();
+      await insertCard(id: 'card-ok-1');
+      await insertCard(id: 'card-bad', back: 'too long');
+      await insertCard(id: 'card-ok-2');
+      await reviewRepo.addReview(
+        Review(
+          cardId: 'card-ok-1',
+          reviewedAt: DateTime.now(),
+          rating: Rating.good,
+          scheduledDays: 1,
+          elapsedDays: 0,
+          state: CardState.learning,
+        ),
+      );
+
+      final result = await buildService().pushWithDetail();
+
+      expect(result.ok, isTrue);
+      expect(result.message, contains("1 couldn't sync"));
+      expect(await statusOf('card-ok-1'), 'synced');
+      expect(await statusOf('card-ok-2'), 'synced');
+      expect(await statusOf('card-bad'), 'rejected');
+      expect(await reviewRepo.getUnsynced(), isEmpty);
+
+      final rejections = await SyncRejectionStore(dbHelper: helper).list();
+      expect(rejections, hasLength(1));
+      expect(rejections.single.kind, 'Card');
+      expect(
+        rejections.single.reason,
+        'The back is longer than 2,000 characters',
+      );
+    });
+
+    test('a rejected row is not re-sent until it is edited', () async {
+      await insertDeck();
+      await insertCard(id: 'card-bad', back: 'too long');
+      final service = buildService();
+      await service.push();
+      expect(await statusOf('card-bad'), 'rejected');
+
+      cardsBuilder.upsertCalls.clear();
+      await service.push();
+      expect(cardsBuilder.upsertCalls, isEmpty);
+
+      final card = await cardRepo.getById('card-bad');
+      await cardRepo.update(card!.copyWith(back: 'short'));
+      await service.push();
+
+      expect(await statusOf('card-bad'), 'synced');
+      final db = await helper.database;
+      expect(await db.query(DatabaseConstants.tableSyncRejections), isEmpty);
+    });
+  });
+
   group('paginated push', () {
     test('pushes exactly 1000 rows as single page', () async {
       await insertManyDecks(1000);
@@ -393,6 +475,50 @@ class ThrowingFilterBuilder<T> extends Fake
   Future<U> then<U>(FutureOr<U> Function(T) onValue, {Function? onError}) =>
       Future<T>.error(
         Exception('Network error'),
+        StackTrace.current,
+      ).then(onValue, onError: onError);
+}
+
+/// Accepts upserts unless a row matches [rejects]; then the whole request
+/// fails the way PostgREST reports a CHECK violation.
+class RejectingQueryBuilder extends Fake implements SupabaseQueryBuilder {
+  RejectingQueryBuilder(this.rejects);
+
+  final bool Function(Map<String, dynamic> row) rejects;
+  final List<List<Map<String, dynamic>>> upsertCalls = [];
+
+  @override
+  PostgrestFilterBuilder upsert(
+    Object values, {
+    String? onConflict,
+    bool ignoreDuplicates = false,
+    bool defaultToNull = true,
+  }) {
+    final rows = List<Map<String, dynamic>>.from(values as List);
+    upsertCalls.add(rows);
+    if (rows.any(rejects)) {
+      return ErrorFilterBuilder(
+        PostgrestException(
+          message:
+              'new row for relation "cards" violates check constraint '
+              '"chk_back_length"',
+          code: '23514',
+        ),
+      );
+    }
+    return FakeFilterBuilder();
+  }
+}
+
+class ErrorFilterBuilder<T> extends Fake implements PostgrestFilterBuilder<T> {
+  ErrorFilterBuilder(this.error);
+
+  final Object error;
+
+  @override
+  Future<U> then<U>(FutureOr<U> Function(T) onValue, {Function? onError}) =>
+      Future<T>.error(
+        error,
         StackTrace.current,
       ).then(onValue, onError: onError);
 }
