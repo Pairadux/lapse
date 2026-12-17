@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-17 — Study screen: back confirms, iOS edge swipe disabled (P1-01)
+- **Decision:** the study screen uses `PopScope(canPop: false)`. System back (including Android's gesture) shows the same "End session?" confirmation as the close button while cards remain, and leaves directly once the session is complete. Because of `canPop: false`, iOS disables the edge swipe-back on this screen. Every exit runs one routine that saves the buffered rating, refreshes deck counts and reminders, then pops.
+- **Why:** swiping right is "Good", so an edge swipe-back could end a session by accident (owner chose this over a save-and-leave swipe). One exit routine means no path can skip the save.
+
 ## 2026-12-17 — Card text limit stays at 300 characters for now
 - **Decision:** keep the client cap at 300 (the server allows 2,000). P1-08 is deferred to Phase 2, to revisit after testing how longer text displays on cards.
 - **Why:** the owner sets the limit by what fits readably on a card, and 300 looks reasonable until tested.
