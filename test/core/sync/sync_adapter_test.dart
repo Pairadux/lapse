@@ -105,6 +105,17 @@ void main() {
       expect(result[DatabaseConstants.colSyncStatus], SyncStatus.synced.name);
     });
 
+    test('drops the server-only server_updated_at column', () {
+      final remote = {
+        DatabaseConstants.colDeckId: 'deck-1',
+        DatabaseConstants.colServerUpdatedAt: '2026-12-01T09:00:00+00:00',
+      };
+
+      final result = SyncAdapter.fromSupabaseRow(remote);
+
+      expect(result.containsKey(DatabaseConstants.colServerUpdatedAt), isFalse);
+    });
+
     test('converts is_deleted from bool true to int 1', () {
       final remote = {
         DatabaseConstants.colDeckId: 'deck-1',

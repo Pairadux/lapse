@@ -57,6 +57,10 @@ abstract final class DatabaseConstants {
   static const String colSyncStatus = 'sync_status';
   static const String colUserId = 'user_id';
 
+  /// Server-only (Supabase): stamped by a trigger on every insert and update,
+  /// and used as the pull cursor. Not stored in SQLite.
+  static const String colServerUpdatedAt = 'server_updated_at';
+
   // ── CREATE TABLE DDL ──────────────────────────────────────────────
 
   static const String createDecksTable =

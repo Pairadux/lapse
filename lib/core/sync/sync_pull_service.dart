@@ -11,15 +11,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Pulls remote changes from Supabase into local SQLite.
 ///
 /// Uses `last_pull_timestamp` to fetch only rows changed since the last
-/// successful pull. Queries are paginated to avoid PostgREST's `max_rows`
-/// limit (default 1000). Conflict resolution is last-write-wins on
-/// `updated_at` when a local row has pending changes; otherwise remote wins.
+/// successful pull, compared against the server-stamped `server_updated_at`
+/// (client-set timestamps can predate another device's cursor). Queries are
+/// paginated to avoid PostgREST's `max_rows` limit (default 1000). Conflict
+/// resolution is last-write-wins on `updated_at` when a local row has pending
+/// changes; otherwise remote wins.
 class SyncPullService {
   static const _lastPullKey = 'last_pull_timestamp';
 
   /// Page size for paginated Supabase queries. Matches PostgREST's default
   /// `max_rows` (1000) so pagination works without server config changes.
   static const _pageSize = 1000;
+
+  /// How far before the cursor each pull re-checks. Postgres stamps rows at
+  /// transaction start, so a write that commits after a pull read the table
+  /// can land just before that pull's cursor. Re-pulling rows is harmless.
+  static const _cursorOverlap = Duration(minutes: 5);
 
   final DatabaseHelper _dbHelper;
   final SupabaseClient? _clientOverride;
@@ -77,6 +84,11 @@ class SyncPullService {
     debugPrint(
       '[SyncPull] Starting pull (lastPull: ${lastPull ?? 'NEVER — full sync'})',
     );
+    final since = lastPull == null
+        ? null
+        : DateTime.parse(
+            lastPull,
+          ).subtract(_cursorOverlap).toUtc().toIso8601String();
 
     final stats = <String, int>{};
     final serverTimestamps = <String>[];
@@ -88,7 +100,7 @@ class SyncPullService {
         table: DatabaseConstants.tableDecks,
         pkColumn: DatabaseConstants.colDeckId,
         timestampColumn: DatabaseConstants.colUpdatedAt,
-        lastPull: lastPull,
+        since: since,
       );
       stats['decks'] = result.count;
       if (result.maxTimestamp != null) {
@@ -100,30 +112,25 @@ class SyncPullService {
         table: DatabaseConstants.tableCards,
         pkColumn: DatabaseConstants.colCardId,
         timestampColumn: DatabaseConstants.colUpdatedAt,
-        lastPull: lastPull,
+        since: since,
       );
       stats['cards'] = result.count;
       if (result.maxTimestamp != null) {
         serverTimestamps.add(result.maxTimestamp!);
       }
 
-      final reviewResult = await _pullReviews(
-        client: client,
-        lastPull: lastPull,
-      );
+      final reviewResult = await _pullReviews(client: client, since: since);
       stats['reviews'] = reviewResult.count;
-      // Intentionally NOT adding reviewResult.maxTimestamp to serverTimestamps.
-      // reviewed_at is client-set (by the creating device), not server-set.
-      // Including it could push the cursor ahead of the server clock domain
-      // and cause the same skew bug we're fixing. Reviews are insert-only with
-      // ConflictAlgorithm.ignore, so re-fetching duplicates is harmless.
+      if (reviewResult.maxTimestamp != null) {
+        serverTimestamps.add(reviewResult.maxTimestamp!);
+      }
 
       result = await _pullTable(
         client: client,
         table: DatabaseConstants.tableReviewSessionSummary,
         pkColumn: DatabaseConstants.colSessionId,
         timestampColumn: DatabaseConstants.colUpdatedAt,
-        lastPull: lastPull,
+        since: since,
       );
       stats['summaries'] = result.count;
       if (result.maxTimestamp != null) {
@@ -155,7 +162,7 @@ class SyncPullService {
     }
   }
 
-  /// Fetches a single page of rows from Supabase.
+  /// Fetches a single page of rows changed on the server after [since].
   ///
   /// Results are ordered by [pkColumn] for deterministic pagination —
   /// without ordering, Postgres may return rows in any order between
@@ -164,13 +171,12 @@ class SyncPullService {
     SupabaseClient client,
     String table,
     String pkColumn,
-    String timestampColumn,
-    String? lastPull,
+    String? since,
     int offset,
   ) async {
     var query = client.from(table).select();
-    if (lastPull != null) {
-      query = query.gt(timestampColumn, lastPull);
+    if (since != null) {
+      query = query.gt(DatabaseConstants.colServerUpdatedAt, since);
     }
     return query.order(pkColumn).range(offset, offset + _pageSize - 1);
   }
@@ -179,19 +185,21 @@ class SyncPullService {
   /// Returns the number of *new* rows merged (inserts + conflict wins).
   /// Rows that already exist locally as `synced` are silently refreshed
   /// but not counted — they're typically echoes of data we just pushed
-  /// (the server's `set_updated_at` trigger changes the timestamp).
+  /// (the server re-stamps `server_updated_at` on every write).
   ///
-  /// Conflict resolution per row:
+  /// Conflict resolution per row, comparing [timestampColumn] (`updated_at`):
   /// - No local row → insert (counted)
   /// - Local `synced` → overwrite silently (server is authoritative)
   /// - Local `pending` + remote newer → overwrite (counted)
   /// - Local `pending` + local newer → skip (local wins, pushes next cycle)
+  ///
+  /// The returned `maxTimestamp` is the newest `server_updated_at` seen.
   Future<({int count, String? maxTimestamp})> _pullTable({
     required SupabaseClient client,
     required String table,
     required String pkColumn,
     required String timestampColumn,
-    required String? lastPull,
+    required String? since,
   }) async {
     final db = await _dbHelper.database;
     var newRows = 0;
@@ -208,8 +216,7 @@ class SyncPullService {
         client,
         table,
         pkColumn,
-        timestampColumn,
-        lastPull,
+        since,
         offset,
       );
       debugPrint(
@@ -229,7 +236,7 @@ class SyncPullService {
 
       for (final remoteRow in remoteRows) {
         // Track the latest server timestamp for pull cursor advancement.
-        final ts = remoteRow[timestampColumn] as String?;
+        final ts = remoteRow[DatabaseConstants.colServerUpdatedAt] as String?;
         if (ts != null &&
             (maxTimestamp == null || ts.compareTo(maxTimestamp) > 0)) {
           maxTimestamp = ts;
@@ -296,10 +303,10 @@ class SyncPullService {
   }
 
   /// Pulls reviews — insert-only since reviews are immutable.
-  /// Returns the number of rows inserted.
+  /// Returns the number of rows inserted and the newest `server_updated_at`.
   Future<({int count, String? maxTimestamp})> _pullReviews({
     required SupabaseClient client,
-    required String? lastPull,
+    required String? since,
   }) async {
     final db = await _dbHelper.database;
     var totalInserted = 0;
@@ -313,8 +320,7 @@ class SyncPullService {
         client,
         DatabaseConstants.tableReviews,
         DatabaseConstants.colReviewId,
-        DatabaseConstants.colReviewedAt,
-        lastPull,
+        since,
         offset,
       );
       debugPrint(
@@ -324,7 +330,7 @@ class SyncPullService {
 
       final batch = db.batch();
       for (final remoteRow in remoteRows) {
-        final ts = remoteRow[DatabaseConstants.colReviewedAt] as String?;
+        final ts = remoteRow[DatabaseConstants.colServerUpdatedAt] as String?;
         if (ts != null &&
             (maxTimestamp == null || ts.compareTo(maxTimestamp) > 0)) {
           maxTimestamp = ts;

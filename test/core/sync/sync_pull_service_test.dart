@@ -99,6 +99,7 @@ Map<String, dynamic> remoteDecRow({
   String userId = 'user-1',
   bool isDeleted = false,
   DateTime? updatedAt,
+  DateTime? serverUpdatedAt,
 }) {
   final ts = (updatedAt ?? DateTime.now()).toUtc().toIso8601String();
   return {
@@ -109,6 +110,7 @@ Map<String, dynamic> remoteDecRow({
     DatabaseConstants.colCreatedAt: ts,
     DatabaseConstants.colUpdatedAt: ts,
     DatabaseConstants.colIsDeleted: isDeleted,
+    DatabaseConstants.colServerUpdatedAt: _serverTs(serverUpdatedAt, ts),
   };
 }
 
@@ -120,6 +122,7 @@ Map<String, dynamic> remoteCardRow({
   String userId = 'user-1',
   bool isDeleted = false,
   DateTime? updatedAt,
+  DateTime? serverUpdatedAt,
 }) {
   final ts = (updatedAt ?? DateTime.now()).toUtc().toIso8601String();
   return {
@@ -139,6 +142,7 @@ Map<String, dynamic> remoteCardRow({
     DatabaseConstants.colReps: 0,
     DatabaseConstants.colLapses: 0,
     DatabaseConstants.colCardState: 0, // CardState.newCard.index
+    DatabaseConstants.colServerUpdatedAt: _serverTs(serverUpdatedAt, ts),
   };
 }
 
@@ -148,6 +152,7 @@ Map<String, dynamic> remoteReviewRow({
   String rating = 'good',
   String userId = 'user-1',
   DateTime? reviewedAt,
+  DateTime? serverUpdatedAt,
 }) {
   final ts = (reviewedAt ?? DateTime.now()).toUtc().toIso8601String();
   final ratingValue = Rating.values.byName(rating).value;
@@ -162,6 +167,7 @@ Map<String, dynamic> remoteReviewRow({
     DatabaseConstants.colElapsedDays: 0,
     DatabaseConstants.colState: stateIndex, // int
     DatabaseConstants.colUserId: userId,
+    DatabaseConstants.colServerUpdatedAt: _serverTs(serverUpdatedAt, ts),
   };
 }
 
@@ -175,6 +181,7 @@ Map<String, dynamic> remoteSessionRow({
   int easyCount = 0,
   String userId = 'user-1',
   DateTime? updatedAt,
+  DateTime? serverUpdatedAt,
 }) {
   final ts = (updatedAt ?? DateTime.now()).toUtc().toIso8601String();
   return {
@@ -193,8 +200,14 @@ Map<String, dynamic> remoteSessionRow({
     DatabaseConstants.colDurationMs: 300000,
     DatabaseConstants.colUserId: userId,
     DatabaseConstants.colUpdatedAt: ts,
+    DatabaseConstants.colServerUpdatedAt: _serverTs(serverUpdatedAt, ts),
   };
 }
+
+/// The server stamps `server_updated_at` on every write. Unless a test says
+/// otherwise, assume it matches the row's client timestamp.
+String _serverTs(DateTime? serverUpdatedAt, String fallback) =>
+    serverUpdatedAt?.toUtc().toIso8601String() ?? fallback;
 
 // ── Tests ──────────────────────────────────────────────────────────
 
@@ -514,6 +527,55 @@ void main() {
       expect(await deckRepo.getById('deck-old'), isNotNull);
       expect(await deckRepo.getById('deck-new'), isNotNull);
     });
+
+    test('pulls a row created offline with an updated_at older than the '
+        'cursor', () async {
+      final firstSync = DateTime.utc(2026, 12, 1, 9);
+      final syncedDeck = remoteDecRow(
+        id: 'deck-a',
+        updatedAt: firstSync,
+        serverUpdatedAt: firstSync,
+      );
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([syncedDeck]);
+      final service = buildService();
+      await service.pull();
+
+      // Created offline on another device the day before, uploaded later.
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([
+        syncedDeck,
+        remoteDecRow(
+          id: 'deck-offline',
+          updatedAt: firstSync.subtract(const Duration(days: 1)),
+          serverUpdatedAt: firstSync.add(const Duration(hours: 1)),
+        ),
+      ]);
+      await service.pull();
+
+      expect(await deckRepo.getById('deck-offline'), isNotNull);
+    });
+
+    test('re-checks a short window before the cursor', () async {
+      final firstSync = DateTime.utc(2026, 12, 1, 9);
+      final syncedDeck = remoteDecRow(id: 'deck-a', serverUpdatedAt: firstSync);
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([syncedDeck]);
+      final service = buildService();
+      await service.pull();
+
+      // Stamped just before the cursor by a transaction that committed after
+      // the first pull read the table.
+      final justBefore = firstSync.subtract(const Duration(minutes: 1));
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([
+        syncedDeck,
+        remoteDecRow(
+          id: 'deck-late-commit',
+          updatedAt: justBefore,
+          serverUpdatedAt: justBefore,
+        ),
+      ]);
+      await service.pull();
+
+      expect(await deckRepo.getById('deck-late-commit'), isNotNull);
+    });
   });
 
   group('card pull', () {
@@ -724,28 +786,54 @@ void main() {
       },
     );
 
-    test('review pull uses reviewed_at, not updated_at, for cursor', () async {
+    test('reviews advance the cursor by their server timestamp', () async {
       await insertDeck(id: 'deck-1');
       await insertCard(id: 'card-1', deckId: 'deck-1');
-      // This is important: reviews don't have a server-managed updated_at.
-      // They use reviewed_at (client timestamp). Make sure the pull doesn't
-      // try to include reviewed_at in the lastPull cursor (avoiding clock skew).
-
-      final oldTs = DateTime(2026, 1, 1).toUtc();
+      final serverTs = DateTime.utc(2026, 12, 1, 9);
       tableBuilders[DatabaseConstants.tableReviews]!.setResult([
-        remoteReviewRow(id: 'review-1', reviewedAt: oldTs, rating: 'good'),
+        remoteReviewRow(
+          id: 'review-1',
+          reviewedAt: DateTime.utc(2026, 1, 1),
+          serverUpdatedAt: serverTs,
+        ),
       ]);
 
+      await buildService().pull();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString('last_pull_timestamp'),
+        serverTs.toIso8601String(),
+      );
+    });
+
+    test('pulls a review uploaded late with an old reviewed_at', () async {
+      await insertDeck(id: 'deck-1');
+      await insertCard(id: 'card-1', deckId: 'deck-1');
+      final firstSync = DateTime.utc(2026, 12, 1, 9);
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([
+        remoteDecRow(id: 'deck-cursor', serverUpdatedAt: firstSync),
+      ]);
       final service = buildService();
       await service.pull();
 
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString('last_pull_timestamp');
+      // Reviewed offline on another device two days earlier, uploaded later.
+      tableBuilders[DatabaseConstants.tableReviews]!.setResult([
+        remoteReviewRow(
+          id: 'review-late',
+          reviewedAt: firstSync.subtract(const Duration(days: 2)),
+          serverUpdatedAt: firstSync.add(const Duration(hours: 1)),
+        ),
+      ]);
+      await service.pull();
 
-      // The saved timestamp should come from decks/cards/summaries, not reviews.
-      // If only reviews were pulled, timestamp should NOT advance.
-      // (This is tricky — best verified by checking full pull with mixed data.)
-      expect(saved, isNull); // No deck/card/summary data, so no cursor advance
+      final db = await helper.database;
+      final rows = await db.query(
+        DatabaseConstants.tableReviews,
+        where: '${DatabaseConstants.colReviewId} = ?',
+        whereArgs: ['review-late'],
+      );
+      expect(rows, hasLength(1));
     });
 
     test('reviews are insert-only and never deleted', () async {
