@@ -137,11 +137,14 @@ bump *args:
         echo "Git: commit, tag v${new_version}, push"
         exit 0
     fi
-    sed -i '' "s/^version: .*/version: ${new_version}+${new_build}/" pubspec.yaml
+    # -i.bak (not -i '') is the in-place form both GNU and BSD sed accept
+    sed -i.bak "s/^version: .*/version: ${new_version}+${new_build}/" pubspec.yaml
+    rm pubspec.yaml.bak
     metainfo="linux/packaging/co.lapseapp.Lapse.metainfo.xml"
     release_entry=$(mktemp)
     printf '    <release version="%s" date="%s">\n      <description>\n        <p>New release.</p>\n      </description>\n    </release>\n' "$new_version" "$release_date" > "$release_entry"
-    sed -i '' "/<releases>/r ${release_entry}" "$metainfo"
+    sed -i.bak "/<releases>/r ${release_entry}" "$metainfo"
+    rm "${metainfo}.bak"
     rm "$release_entry"
     files="pubspec.yaml $metainfo"
     if [ "$generate_migration" = true ]; then
