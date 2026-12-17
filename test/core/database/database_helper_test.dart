@@ -248,4 +248,98 @@ void main() {
     final all = await db.query(DatabaseConstants.tableDecks);
     expect(all, hasLength(2));
   });
+
+  group('v6 migration', () {
+    const dbName = 'test_v6_migration.db';
+    late String path;
+
+    setUp(() async {
+      path = join(await getDatabasesPath(), dbName);
+      await deleteDatabase(path);
+    });
+
+    tearDown(() => deleteDatabase(path));
+
+    test(
+      'fixes old review ratings and timestamps and marks them pending',
+      () async {
+        final created = DateTime.utc(2026, 3, 1).toIso8601String();
+        // Written by the old app: local time without an offset.
+        final localReviewTime = DateTime(2026, 3, 1, 21, 30);
+
+        // createStatements still describes the v5 schema; v6 changes data only.
+        final v5 = await openDatabase(
+          path,
+          version: 5,
+          onCreate: (db, _) async {
+            for (final sql in DatabaseConstants.createStatements) {
+              await db.execute(sql);
+            }
+          },
+        );
+        await v5.insert(DatabaseConstants.tableDecks, {
+          DatabaseConstants.colDeckId: 'deck-1',
+          DatabaseConstants.colDeckName: 'Deck',
+          DatabaseConstants.colUserId: 'user-1',
+          DatabaseConstants.colCreatedAt: created,
+          DatabaseConstants.colUpdatedAt: created,
+        });
+        await v5.insert(DatabaseConstants.tableCards, {
+          DatabaseConstants.colCardId: 'card-1',
+          DatabaseConstants.colDeckId: 'deck-1',
+          DatabaseConstants.colUserId: 'user-1',
+          DatabaseConstants.colFront: 'Q',
+          DatabaseConstants.colBack: 'A',
+          DatabaseConstants.colCreatedAt: created,
+          DatabaseConstants.colUpdatedAt: created,
+          DatabaseConstants.colDueDate: created,
+        });
+        Map<String, Object?> oldReview(String id, int ratingIndex, String at) =>
+            {
+              DatabaseConstants.colReviewId: id,
+              DatabaseConstants.colCardId: 'card-1',
+              DatabaseConstants.colReviewedAt: at,
+              DatabaseConstants.colRating: ratingIndex,
+              DatabaseConstants.colScheduledDays: 1,
+              DatabaseConstants.colElapsedDays: 0,
+              DatabaseConstants.colState: 1,
+              DatabaseConstants.colUserId: 'user-1',
+              DatabaseConstants.colSyncStatus: 'synced',
+            };
+        // "Again" (index 0) written locally; "Easy" (index 3) pulled from the
+        // server, where the timestamp already carries an offset.
+        await v5.insert(
+          DatabaseConstants.tableReviews,
+          oldReview('r-again', 0, localReviewTime.toIso8601String()),
+        );
+        await v5.insert(
+          DatabaseConstants.tableReviews,
+          oldReview('r-easy', 3, '2026-03-01T12:00:00.000+00:00'),
+        );
+        await v5.close();
+
+        final upgraded = DatabaseHelper.forTesting(dbName: dbName);
+        final db = await upgraded.database;
+        final rows = {
+          for (final r in await db.query(DatabaseConstants.tableReviews))
+            r[DatabaseConstants.colReviewId]: r,
+        };
+        await upgraded.close();
+
+        expect(rows['r-again']![DatabaseConstants.colRating], 1);
+        expect(
+          rows['r-again']![DatabaseConstants.colReviewedAt],
+          localReviewTime.toUtc().toIso8601String(),
+        );
+        expect(rows['r-easy']![DatabaseConstants.colRating], 4);
+        expect(
+          rows['r-easy']![DatabaseConstants.colReviewedAt],
+          '2026-03-01T12:00:00.000Z',
+        );
+        for (final r in rows.values) {
+          expect(r[DatabaseConstants.colSyncStatus], 'pending');
+        }
+      },
+    );
+  });
 }
