@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/sync_status.dart';
 import 'database_constants.dart';
 
 /// Singleton helper that owns the app's SQLite [Database] connection.
@@ -88,6 +89,9 @@ class DatabaseHelper {
           break;
         case 5:
           await _migrateV5(db);
+          break;
+        case 6:
+          await _migrateV6(db);
           break;
         default:
           break;
@@ -201,6 +205,41 @@ class DatabaseHelper {
     await db.execute(DatabaseConstants.createIndexSessionSummaryUserId);
     await db.execute(DatabaseConstants.createIndexSessionSummaryUserDate);
     await db.execute(DatabaseConstants.createIndexSessionSummarySyncStatus);
+  }
+
+  /// v6: Correct reviews written by app versions up to 0.6.0, which stored
+  /// the rating's enum index (0–3) instead of its 1–4 value and `reviewed_at`
+  /// as local time without an offset. Every review is rewritten and marked
+  /// pending so the corrected history re-uploads. No schema change.
+  Future<void> _migrateV6(Database db) async {
+    final rows = await db.query(
+      DatabaseConstants.tableReviews,
+      columns: [
+        DatabaseConstants.colReviewId,
+        DatabaseConstants.colRating,
+        DatabaseConstants.colReviewedAt,
+      ],
+    );
+    final batch = db.batch();
+    for (final row in rows) {
+      // Offset-less strings parse as local time; ones pulled from the server
+      // carry an offset and parse as UTC. Either way, store canonical UTC.
+      final reviewedAt = DateTime.parse(
+        row[DatabaseConstants.colReviewedAt] as String,
+      ).toUtc();
+      batch.update(
+        DatabaseConstants.tableReviews,
+        {
+          DatabaseConstants.colRating:
+              (row[DatabaseConstants.colRating] as int) + 1,
+          DatabaseConstants.colReviewedAt: reviewedAt.toIso8601String(),
+          DatabaseConstants.colSyncStatus: SyncStatus.pending.name,
+        },
+        where: '${DatabaseConstants.colReviewId} = ?',
+        whereArgs: [row[DatabaseConstants.colReviewId]],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   /// Purges soft-deleted rows older than 7 days that are safe to remove.
