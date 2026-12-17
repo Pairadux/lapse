@@ -1,0 +1,38 @@
+# UI Design Notes
+
+Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
+
+## Study session — swipe-to-rate and card stack
+
+**Status:** implemented (`study_session_screen.dart`, `swipeable_card.dart`, `card_stack.dart`, `flip_card.dart`).
+
+**Visuals (all platforms):**
+- Radial gradient background: `AppColors.primary` (violet) bottom-left, `AppColors.secondary` (pink) top-right, matching the logo.
+- Card stack illusion: 1–2 offset shadow cards behind the active card (the logo's letter-echo effect). Shadow cards are blank so they never spoil the next card.
+- Horizontal 3D flip (~250ms) reveals the answer.
+
+**Touch (iOS/Android):**
+- Tap to flip, then swipe to rate. Swiping before the flip does nothing.
+- Right = Good (green), Left = Hard (amber), Up = Easy (blue), Down = Again (red).
+- The card follows the finger with slight rotation and scale; 25% of the screen commits the swipe. A colored rating label fades in at the card edge while dragging.
+- Haptics: light on flip, medium on swipe commit or button press.
+
+**Desktop:** Space flips, 1–4 rate, plus a button row. The card slides off-screen on rate.
+
+**Undo:** single-level. The latest rating is held in memory (not yet written) until the next rating or session end, so undo just discards it.
+
+## Deck detail layout
+
+One list, folders first, no tabs or toggles: sub-decks at the top with folder styling, a "Cards" section divider, and leaf decks show their cards directly. Header: breadcrumb plus a stats/study row. Mirrors a file manager.
+
+## Desktop title bar
+
+Custom title bar via `window_manager` + `modern_titlebar_buttons` on Linux and Windows; macOS keeps the native title bar.
+
+**GTK note:** if the native GTK header bar still appears (double title bar), edit `linux/runner/my_application.cc` and replace the header bar block with `gtk_window_set_title(window, "lapse");`. `flutter build` does not regenerate this file.
+
+## Small decisions
+
+- **Tooltips** are suppressed globally.
+- **Reduced motion** (planned) should default to `MediaQuery.disableAnimations`: crossfade instead of 3D flip, instant dismiss, snap instead of animate.
+- **AppBar scroll-under tint:** M3's default tint is kept. Disable with `scrolledUnderElevation: 0` in `AppBarTheme` if it starts to bother.

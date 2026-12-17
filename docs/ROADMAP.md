@@ -1,0 +1,84 @@
+# Roadmap to 1.0
+
+**Goal:** a 1.0 the owner daily-drives for their own reviews on **Linux desktop + iPhone** (installed through TestFlight, built by CI), with sync between the two.
+
+This file is the source of truth for what's planned. Old GitHub issue numbers (`#nnn`) are context only. Item IDs are stable — use them in PR bodies, HANDOFF, and DECISIONS.
+
+**Status:** `todo` · `in-progress` · `in-review` (PR open) · `done` · `deferred` · `dropped`
+
+**Gates:** each phase starts with the owner's OK. Phase 1 is approved as a whole (post an overview per item, then proceed). Every item after Phase 1 needs its own OK. Every merge needs an OK.
+
+---
+
+## Phase 0 — Foundation (no runtime change)
+
+F-01 to F-03 share one branch, `chore/workflow-foundation`, as a one-time bootstrap exception to "one branch per item".
+
+| ID | Item | Status |
+|----|------|--------|
+| F-01 | Agent workflow docs: CLAUDE.md, HANDOFF, ROADMAP, DECISIONS, `docs/design/` | in-review |
+| F-02 | PR CI (`ci.yml`: format, analyze, test) and a one-time `dart format` of the codebase | in-review |
+| F-03 | TestFlight pipeline (`testflight.yml`): compile check on iOS-touching PRs; signed upload on `v*` tags and manual runs once the Apple membership and secrets exist (`docs/setup/testflight.md`) | in-review — signing and upload unverified until the owner is enrolled |
+| F-04 | GitHub cleanup: close stale team PRs and milestones, prune branches | in-progress — two branches without PRs await the owner (see HANDOFF) |
+
+## Phase 1 — Key bugs & usability
+
+From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2e76`.
+
+| ID | Problem | Effect on the app once fixed | Status |
+|----|---------|------------------------------|--------|
+| P1-01 | **Leaving a study session by system back / iOS swipe-back loses the last rating and leaves sync paused until restart.** No `PopScope`; the dispose-time flush uses `ref`, which Riverpod 3 forbids in `dispose()`, so it throws before `resume()` runs. `study_session_screen.dart` (`dispose`) | No rating is ever lost; sync always resumes after a session | todo |
+| P1-02 | **Review data is written wrong.** Ratings are stored as `rating.index` (0–3) but the server requires 1–4, so any "Again" makes review sync fail every cycle and server ratings are off by one. Review and session-summary timestamps are stored as local time without an offset, which the server reads as UTC. `review.dart:59-60,77`, `review_session_summary.dart:124-136`; `sync_pull_service_test.dart:153` encodes the bug | Review history syncs with correct ratings and times; needs a local data migration and a server data fix | todo |
+| P1-03 | **Rows created offline can be missed by other devices.** The server sets `updated_at` only on UPDATE, so inserted rows keep the creating device's time and can fall behind another device's pull cursor. Reviews are pulled by client-set `reviewed_at`, same problem. | Cards, decks, and reviews made offline on one device reliably reach the other | todo — Supabase migration; RLS rules apply |
+| P1-04 | **Sync can get permanently stuck.** One row that breaks a server rule fails its whole page every cycle and blocks later tables; the server rejects reviews past 10K and nothing prunes; CSV import doesn't validate against server limits. | Sync can't wedge; bad rows are surfaced instead of silently blocking | todo — Supabase migration |
+| P1-05 | **Learning steps are ignored.** Learning/relearning cards are re-queued immediately instead of when their step is due. `study_session_service.dart:85` | "Again" cards come back after their 1m/10m step, not seconds later | todo |
+| P1-06 | **Import, export, and stats are unreachable in release builds** — only in the debug-only `DevDrawer` (`dev_drawer.dart:217,278`). Related: turn the dev drawer into real app navigation (#163). | Release builds (including TestFlight) can import/export decks and open stats | todo |
+| P1-07 | **Settings shows controls that do nothing** (new cards/day, FSRS parameters, theme, tooltips, reduced motion). | Settings only shows working options | todo |
+| P1-08 | **Card text capped at 300 characters** (server allows 2,000). `card_form_screen.dart:39` | Longer answers fit; owner picks the limit | todo — ask owner for the limit |
+| P1-09 | **Flutter 3.50 deprecates `material.dart` / `cupertino.dart` imports** (33 analyzer infos). Migrate to `material_ui` / `cupertino_ui` (new official dependencies), then drop `--no-fatal-infos` from CI and CLAUDE.md. | No runtime change; clean analyzer | todo |
+| P1-10 | **Confirm the Supabase project is active.** Free-tier projects pause when idle; this one has been idle since ~May 2026. | Sync works at all | todo — owner action |
+| P1-11 | **Enroll in the Apple Developer Program and finish `docs/setup/testflight.md`**, then do the first real TestFlight run (verifies F-03's signing and upload). | Lapse installs on the iPhone through TestFlight | todo — owner action, then agent verifies |
+| P1-12 | **Verify:** deleting a nested deck reportedly breaks back navigation on mobile (noted 2026-03-09). | — | todo — verify first |
+
+## Phase 2 — Toward 1.0 (candidates; each needs the owner's OK)
+
+**Study**
+- New-card daily limit, separate from reviews (#169)
+- Day rollover: "due today" means due before the next rollover hour (e.g. 4am), not "due before this exact minute"
+- Desired-retention setting
+- Rate from either face / flip back (#128)
+- Study progress bar showing seen vs graduated (#167)
+- Reduced motion (#168)
+
+**Data & stats**
+- Full backup and restore, including scheduling state and review history (CSV export has front/back only)
+- Record session summaries; stats screen with a real home (#152)
+- Streaks
+- Due reminders: include overdue backlog; reschedule after sync and edits (#175)
+
+**Cards & decks**
+- Multi-select bulk move/delete (#162)
+- Search/filter on deck detail
+- Pin the deck-detail header (breadcrumb + stats) on scroll (#113)
+- Reverse and cloze cards via the Note/Card split (#149, `docs/note-card-rework-plan.md`). The plan wipes local data at cutover — it must be rewritten to migrate data once the owner is daily-driving (see DECISIONS).
+
+**Engineering** (no direct user-facing change; each still needs an OK)
+- `riverpod_lint` and stricter analyzer rules (`unawaited_futures`, `discarded_futures`, strict casts/inference)
+- Move study-session state into a Notifier (`studySessionProvider` exists but is unused); split the 1,700-line `settings_screen.dart` (auth flows into the auth feature)
+- Route by ID instead of `extra` maps (`app_router.dart:62-84`, #119)
+- `drift` instead of raw `sqflite` (reactive queries replace manual `ref.invalidate`; typed schema; migration tests) — new dependency
+- Code-generated models (`freezed` or `dart_mappable`) — new dependency
+- Dependency majors: go_router 18, share_plus 13, file_picker 13, flutter_local_notifications 23, fl_chart 1.x, window_manager 0.7, csv 8; drop one of `file_selector` / `file_picker`
+- Widget tests for the study flow; a contract test checking every `toMap()` against server constraints
+- Small refactors: cache descendant IDs (#61), `ReviewStatsScreen` on a provider (#124), drop `RouteAware` from `DeckDetailScreen` (#125), extensible `AppScaffold` (#170)
+
+## Phase 3 — Release 1.0
+
+- Version `1.0.0` via `just bump`; tag push builds Linux/macOS/Windows releases and uploads iOS to TestFlight
+- Smoke-test checklist on desktop and iPhone: create, study, sync, offline, backup/restore
+
+## Deferred — public-launch hardening, not needed for a personal 1.0
+
+CAPTCHA (#183) · account-deletion Edge Function (#184) · Google/Apple OAuth · MFA · password-reset redirect URL (#185) · generic duplicate-email message · different-account data prompt · email confirmation landing page (#158) · banned users keep access until JWT expiry (#178) · AI card generation (#155) · full keyboard navigation (#52) · furigana (#188, owner's call) · splash text logo (#130) · first-launch swipe tutorial (#109) · import/export performance (#176, #177) · cold-start and egress monitoring · Android release signing key · App Store (public) submission · Windows scrollbar not grabbable (#114)
+
+**Superseded or already done (context only):** #157 Phase 7 umbrella (split across this roadmap) · #133 review rework (now P1-02/P1-04 and session summaries in Phase 2) · #132 undo (implemented)
