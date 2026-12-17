@@ -121,8 +121,8 @@ class ReviewSessionSummary extends Equatable {
       DatabaseConstants.colSessionId: id,
       DatabaseConstants.colUserId: userId,
       DatabaseConstants.colDate: date,
-      DatabaseConstants.colStartedAt: startedAt.toIso8601String(),
-      DatabaseConstants.colEndedAt: endedAt.toIso8601String(),
+      DatabaseConstants.colStartedAt: startedAt.toUtc().toIso8601String(),
+      DatabaseConstants.colEndedAt: endedAt.toUtc().toIso8601String(),
       DatabaseConstants.colTotalReviews: totalReviews,
       DatabaseConstants.colAgainCount: againCount,
       DatabaseConstants.colHardCount: hardCount,
@@ -133,7 +133,7 @@ class ReviewSessionSummary extends Equatable {
       DatabaseConstants.colReviewCount: reviewCount,
       DatabaseConstants.colDurationMs: durationMs,
       DatabaseConstants.colSyncStatus: syncStatus.name,
-      DatabaseConstants.colUpdatedAt: updatedAt.toIso8601String(),
+      DatabaseConstants.colUpdatedAt: updatedAt.toUtc().toIso8601String(),
     };
   }
 
