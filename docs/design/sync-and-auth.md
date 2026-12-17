@@ -48,7 +48,7 @@ The app works fully without network. Sync is optional and an account is never re
 
 Reviews are append-only and the highest-volume table (~100K/year for heavy users). Two tables serve different purposes:
 
-- **`reviews`** — per-card review history and future FSRS optimizer input (needs 1K–10K reviews). Intended to be capped at the 10K most recent per user, pruned after each session, server and client **(not implemented; the server rejects inserts past 10K — see ROADMAP P1-05)**. Not soft-deleted; `ON DELETE CASCADE` from cards cleans them up.
+- **`reviews`** — per-card review history and future FSRS optimizer input (needs 1K–10K reviews). Capped at the newest 10,000 by `reviewed_at`: the server prunes each account after every insert (`prune_reviews` trigger), and each device trims itself at startup (`ReviewRepository.pruneToNewest`). Not soft-deleted; `ON DELETE CASCADE` from cards cleans them up.
 - **`review_session_summary`** — one row per study session (not per day, since the last session of a day is unknowable). ~1–3 rows/day, never pruned. Intended to power historical stats: heatmaps, streaks, rating trends, time studied **(table and sync exist; sessions are not recorded yet)**.
 
 **FSRS optimizer (future):** runs locally against the review window, fitting the scheduler's weight parameters. Only the fitted weights would sync, as a user setting.
