@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-17 — Pull cursor uses server-stamped `server_updated_at` (P1-03)
+- **Decision:** every synced table on the server gets `server_updated_at`, stamped by a trigger on each insert and update (a client-sent value is overwritten). Pulls filter on it and re-check 5 minutes before the cursor. `updated_at` stays the last-write-wins conflict column, and the server column is dropped before rows are saved locally. Owner chose this over making the existing `updated_at` trigger fire on inserts.
+- **Why:** inserts kept the creating device's `updated_at` (reviews: `reviewed_at`), so rows created offline could predate another device's cursor and never arrive. A separate server-only column fixes the cursor without changing conflict behavior or overwriting real edit times. The overlap covers transactions that commit after a pull has read the table.
+
 ## 2026-12-17 — Server review data is wiped and re-uploaded (P1-02)
 - **Decision:** `supabase/migrations/20261217180709_reset_review_data.sql` deletes every server review and session summary and sets `min_app_version` to 0.6.1. Local schema v6 corrects each device's stored reviews (rating +1, UTC timestamps) and marks them pending, so the corrected history re-uploads. `pubspec.yaml` is bumped to 0.6.1+7 so current builds pass the gate; 0.6.1 is not released yet (release later with `just bump 0.6.1`, which tags and publishes).
 - **Why:** the owner chose wipe-and-re-upload over repairing in place. The device copy is complete (server copies lacked every "Again"), so rebuilding from it is simplest and fully correct. The version gate stops any older install (e.g. an AUR 0.6.0) from uploading bad rows again.
