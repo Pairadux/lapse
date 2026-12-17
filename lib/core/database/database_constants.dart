@@ -1,7 +1,7 @@
 /// Compile-time constants for the SQLite schema.
 abstract final class DatabaseConstants {
   static const String databaseName = 'lapse.db';
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   // -- Table names --
   static const String tableDecks = 'decks';
