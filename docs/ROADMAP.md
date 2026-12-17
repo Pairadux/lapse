@@ -20,7 +20,7 @@ F-01 to F-03 shared one branch, `chore/workflow-foundation` (PR #193), as a one-
 | F-02 | PR CI (`ci.yml`: format, analyze, test) and a one-time `dart format` of the codebase | done (#193) |
 | F-03 | TestFlight pipeline (`testflight.yml`): compile check on iOS-touching PRs; signed upload on `v*` tags and manual runs once the Apple membership and secrets exist (`docs/setup/testflight.md`) | done (#193) — the iOS compile check hasn't run yet (no macOS runner available); signing and upload unverified until P1-11 |
 | F-04 | GitHub cleanup: close stale team PRs, milestones, and old issues; prune branches; fit the `main` ruleset to solo rebase-merge | done |
-| F-05 | Phase 0 wrap-up: remove stale feature READMEs, record decisions, refresh HANDOFF | in-review · `docs/phase-0-wrapup` |
+| F-05 | Phase 0 wrap-up: remove stale feature READMEs, record decisions, refresh HANDOFF | done (#194) |
 
 ## Phase 1 — Key bugs & usability
 
@@ -28,7 +28,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 
 | ID | Problem | Effect on the app once fixed | Status |
 |----|---------|------------------------------|--------|
-| P1-01 | **Leaving a study session by system back / iOS swipe-back loses the last rating and leaves sync paused until restart.** No `PopScope`; the dispose-time flush uses `ref`, which Riverpod 3 forbids in `dispose()`, so it throws before `resume()` runs. `study_session_screen.dart` (`dispose`) | No rating is ever lost; sync always resumes after a session | todo |
+| P1-01 | **Leaving a study session by system back / iOS swipe-back loses the last rating and leaves sync paused until restart.** No `PopScope`; the dispose-time flush uses `ref`, which Riverpod 3 forbids in `dispose()`, so it throws before `resume()` runs. `study_session_screen.dart` (`dispose`) | No rating is ever lost; sync always resumes after a session. Back asks to end the session; the iOS edge swipe is off on this screen | in-review · `fix/study-back-gesture` |
 | P1-02 | **Review data is written wrong.** Ratings are stored as `rating.index` (0–3) but the server requires 1–4, so any "Again" makes review sync fail every cycle and server ratings are off by one. Review and session-summary timestamps are stored as local time without an offset, which the server reads as UTC. `review.dart:59-60,77`, `review_session_summary.dart:124-136`; `sync_pull_service_test.dart:153` encodes the bug | Review history syncs with correct ratings and times; needs a local data migration and a server data fix | todo |
 | P1-03 | **Rows created offline can be missed by other devices.** The server sets `updated_at` only on UPDATE, so inserted rows keep the creating device's time and can fall behind another device's pull cursor. Reviews are pulled by client-set `reviewed_at`, same problem. | Cards, decks, and reviews made offline on one device reliably reach the other | todo — Supabase migration; RLS rules apply |
 | P1-04 | **Sync can get permanently stuck.** One row that breaks a server rule fails its whole page every cycle and blocks later tables; the server rejects reviews past 10K and nothing prunes; CSV import doesn't validate against server limits. | Sync can't wedge; bad rows are surfaced instead of silently blocking | todo — Supabase migration |
@@ -37,7 +37,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 | P1-07 | **Settings shows controls that do nothing** (new cards/day, FSRS parameters, theme, tooltips, reduced motion). | Settings only shows working options | todo |
 | P1-08 | **Card text capped at 300 characters** (server allows 2,000). `card_form_screen.dart:39` | — | deferred — owner keeps 300 for now; revisit after display testing (Phase 2) |
 | P1-09 | **Flutter 3.50 deprecates `material.dart` / `cupertino.dart` imports** (33 analyzer infos). Migrate to `material_ui` / `cupertino_ui` (new official dependencies), then drop `--no-fatal-infos` from CI and CLAUDE.md. | No runtime change; clean analyzer | todo |
-| P1-10 | **Confirm the Supabase project is active.** Free-tier projects pause when idle; this one has been idle since ~May 2026. | Sync works at all | todo — owner action |
+| P1-10 | **Confirm the Supabase project is active.** Free-tier projects pause when idle; this one has been idle since ~May 2026. | Sync works at all | done — owner revived the project 2026-12-17 |
 | P1-11 | **Enroll in the Apple Developer Program and finish `docs/setup/testflight.md`**, then do the first real TestFlight run (verifies F-03's signing and upload). | Lapse installs on the iPhone through TestFlight | todo — owner action, then agent verifies |
 | P1-12 | **Verify:** deleting a nested deck reportedly breaks back navigation on mobile (noted 2026-03-09). | — | todo — verify first |
 
