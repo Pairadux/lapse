@@ -56,8 +56,8 @@ class Review extends Equatable {
     return {
       DatabaseConstants.colReviewId: reviewId,
       DatabaseConstants.colCardId: cardId,
-      DatabaseConstants.colReviewedAt: reviewedAt.toIso8601String(),
-      DatabaseConstants.colRating: rating.index,
+      DatabaseConstants.colReviewedAt: reviewedAt.toUtc().toIso8601String(),
+      DatabaseConstants.colRating: rating.value,
       DatabaseConstants.colScheduledDays: scheduledDays,
       DatabaseConstants.colElapsedDays: elapsedDays,
       DatabaseConstants.colState: state.index,
@@ -74,7 +74,7 @@ class Review extends Equatable {
       reviewedAt: DateTime.parse(
         map[DatabaseConstants.colReviewedAt] as String,
       ),
-      rating: Rating.values[map[DatabaseConstants.colRating] as int],
+      rating: Rating.fromValue(map[DatabaseConstants.colRating] as int),
       scheduledDays: map[DatabaseConstants.colScheduledDays] as int,
       elapsedDays: map[DatabaseConstants.colElapsedDays] as int,
       state: CardState.values[map[DatabaseConstants.colState] as int],

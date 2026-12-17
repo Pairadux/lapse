@@ -150,14 +150,14 @@ Map<String, dynamic> remoteReviewRow({
   DateTime? reviewedAt,
 }) {
   final ts = (reviewedAt ?? DateTime.now()).toUtc().toIso8601String();
-  final ratingIndex = Rating.values.firstWhere((r) => r.name == rating).index;
+  final ratingValue = Rating.values.byName(rating).value;
   final stateIndex = CardState.learning.index; // Default to learning
 
   return {
     DatabaseConstants.colReviewId: id,
     DatabaseConstants.colCardId: cardId,
     DatabaseConstants.colReviewedAt: ts,
-    DatabaseConstants.colRating: ratingIndex, // int
+    DatabaseConstants.colRating: ratingValue, // 1–4, as the server stores it
     DatabaseConstants.colScheduledDays: 1,
     DatabaseConstants.colElapsedDays: 0,
     DatabaseConstants.colState: stateIndex, // int
