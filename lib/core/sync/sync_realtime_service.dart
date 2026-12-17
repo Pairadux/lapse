@@ -33,7 +33,11 @@ class SyncRealtimeService {
   ///
   /// Retries with exponential backoff (1s, 2s, 4s) on failure. A newer
   /// call to [subscribe] cancels any in-flight retry from a previous call.
-  Future<void> subscribe(String userId, {int attempt = 0, int? generation}) async {
+  Future<void> subscribe(
+    String userId, {
+    int attempt = 0,
+    int? generation,
+  }) async {
     final gen = generation ?? ++_generation;
 
     // A newer subscribe() or dispose() was called — abandon this attempt.
@@ -67,9 +71,7 @@ class SyncRealtimeService {
       _channel?.onBroadcast(event: 'sync_change', callback: (_) => _onChange());
       debugPrint('[SyncRealtime] Subscribed to user:$userId:sync');
     } catch (e) {
-      debugPrint(
-        '[SyncRealtime] Subscribe attempt ${attempt + 1} failed: $e',
-      );
+      debugPrint('[SyncRealtime] Subscribe attempt ${attempt + 1} failed: $e');
 
       if (attempt + 1 < _maxAttempts && gen == _generation && !_disposed) {
         final delay = Duration(seconds: 1 << attempt); // 1s, 2s, 4s
@@ -77,9 +79,7 @@ class SyncRealtimeService {
         return subscribe(userId, attempt: attempt + 1, generation: gen);
       }
 
-      debugPrint(
-        '[SyncRealtime] Giving up after ${attempt + 1} attempt(s)',
-      );
+      debugPrint('[SyncRealtime] Giving up after ${attempt + 1} attempt(s)');
     }
   }
 

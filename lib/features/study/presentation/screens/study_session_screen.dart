@@ -889,7 +889,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
               onPressed: () async {
                 await _flushPendingWrite();
                 _invalidateDeckProviders();
-                unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
+                unawaited(
+                  ref.read(dueReminderSchedulerProvider).rescheduleAll(),
+                );
                 if (mounted) context.pop();
               },
               child: const Text('Done'),

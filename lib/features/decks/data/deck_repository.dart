@@ -333,7 +333,8 @@ class DeckRepository {
       Future<Deck> getOrCreate(String name, String? deckParentId) async {
         final rows = await txn.query(
           DatabaseConstants.tableDecks,
-          where: '${DatabaseConstants.colDeckName} = ? AND '
+          where:
+              '${DatabaseConstants.colDeckName} = ? AND '
               '${DatabaseConstants.colParentId} ${deckParentId == null ? 'IS NULL' : '= ?'} AND '
               '${DatabaseConstants.colIsDeleted} = 0',
           whereArgs: [name, ?deckParentId],

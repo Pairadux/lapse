@@ -138,7 +138,7 @@ Map<String, dynamic> remoteCardRow({
     DatabaseConstants.colScheduledDays: 0,
     DatabaseConstants.colReps: 0,
     DatabaseConstants.colLapses: 0,
-    DatabaseConstants.colCardState: 0,  // CardState.newCard.index
+    DatabaseConstants.colCardState: 0, // CardState.newCard.index
   };
 }
 
@@ -151,16 +151,16 @@ Map<String, dynamic> remoteReviewRow({
 }) {
   final ts = (reviewedAt ?? DateTime.now()).toUtc().toIso8601String();
   final ratingIndex = Rating.values.firstWhere((r) => r.name == rating).index;
-  final stateIndex = CardState.learning.index;  // Default to learning
+  final stateIndex = CardState.learning.index; // Default to learning
 
   return {
     DatabaseConstants.colReviewId: id,
     DatabaseConstants.colCardId: cardId,
     DatabaseConstants.colReviewedAt: ts,
-    DatabaseConstants.colRating: ratingIndex,  // int
+    DatabaseConstants.colRating: ratingIndex, // int
     DatabaseConstants.colScheduledDays: 1,
     DatabaseConstants.colElapsedDays: 0,
-    DatabaseConstants.colState: stateIndex,  // int
+    DatabaseConstants.colState: stateIndex, // int
     DatabaseConstants.colUserId: userId,
   };
 }
@@ -555,7 +555,9 @@ void main() {
         ),
       );
       final card = await cardRepo.getById('card-1');
-      await cardRepo.markSynced({'card-1': card!.updatedAt.toUtc().toIso8601String()});
+      await cardRepo.markSynced({
+        'card-1': card!.updatedAt.toUtc().toIso8601String(),
+      });
 
       // Remote has updated front/back
       tableBuilders[DatabaseConstants.tableCards]!.setResult([
@@ -679,41 +681,48 @@ void main() {
       expect(review.syncStatus, SyncStatus.synced);
     });
 
-    test('batch inserts multiple reviews with ConflictAlgorithm.ignore', () async {
-      await insertDeck(id: 'deck-1');
-      await insertCard(id: 'card-1', deckId: 'deck-1');
-      // Insert one local review that will conflict with remote
-      final now = DateTime.now();
-      await reviewRepo.addReview(
-        Review(
-          reviewId: 'review-1',
-          cardId: 'card-1',
-          reviewedAt: now,
-          rating: Rating.good,
-          scheduledDays: 1,
-          elapsedDays: 0,
-          state: CardState.learning,
-        ),
-      );
+    test(
+      'batch inserts multiple reviews with ConflictAlgorithm.ignore',
+      () async {
+        await insertDeck(id: 'deck-1');
+        await insertCard(id: 'card-1', deckId: 'deck-1');
+        // Insert one local review that will conflict with remote
+        final now = DateTime.now();
+        await reviewRepo.addReview(
+          Review(
+            reviewId: 'review-1',
+            cardId: 'card-1',
+            reviewedAt: now,
+            rating: Rating.good,
+            scheduledDays: 1,
+            elapsedDays: 0,
+            state: CardState.learning,
+          ),
+        );
 
-      // Remote has same review-1 (duplicate) + new review-2
-      tableBuilders[DatabaseConstants.tableReviews]!.setResult([
-        remoteReviewRow(id: 'review-1', reviewedAt: now, rating: 'good'),
-        remoteReviewRow(id: 'review-2', reviewedAt: now.add(const Duration(seconds: 1)), rating: 'good'),
-      ]);
+        // Remote has same review-1 (duplicate) + new review-2
+        tableBuilders[DatabaseConstants.tableReviews]!.setResult([
+          remoteReviewRow(id: 'review-1', reviewedAt: now, rating: 'good'),
+          remoteReviewRow(
+            id: 'review-2',
+            reviewedAt: now.add(const Duration(seconds: 1)),
+            rating: 'good',
+          ),
+        ]);
 
-      final service = buildService();
-      await service.pull();
+        final service = buildService();
+        await service.pull();
 
-      // Both should be present; review-1 unchanged (ignored), review-2 inserted
-      final db = await helper.database;
-      final reviews = await db.query(
-        DatabaseConstants.tableReviews,
-        where: '${DatabaseConstants.colReviewId} IN (?, ?)',
-        whereArgs: ['review-1', 'review-2'],
-      );
-      expect(reviews, hasLength(2));
-    });
+        // Both should be present; review-1 unchanged (ignored), review-2 inserted
+        final db = await helper.database;
+        final reviews = await db.query(
+          DatabaseConstants.tableReviews,
+          where: '${DatabaseConstants.colReviewId} IN (?, ?)',
+          whereArgs: ['review-1', 'review-2'],
+        );
+        expect(reviews, hasLength(2));
+      },
+    );
 
     test('review pull uses reviewed_at, not updated_at, for cursor', () async {
       await insertDeck(id: 'deck-1');
@@ -767,7 +776,9 @@ void main() {
       final cols = await db.rawQuery(
         "PRAGMA table_info(${DatabaseConstants.tableReviews})",
       );
-      final hasIsDeleted = cols.any((col) => col['name'] == DatabaseConstants.colIsDeleted);
+      final hasIsDeleted = cols.any(
+        (col) => col['name'] == DatabaseConstants.colIsDeleted,
+      );
       expect(hasIsDeleted, isFalse);
     });
   });
@@ -796,7 +807,8 @@ void main() {
 
     test('overwrites local synced summary with remote', () async {
       final now = DateTime.now();
-      final dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final dateStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       await summaryRepo.add(
         ReviewSessionSummary(
           id: 'summary-1',
@@ -816,7 +828,9 @@ void main() {
       );
       final existing = await summaryRepo.getAll();
       final existingRow = existing.firstWhere((s) => s.id == 'summary-1');
-      await summaryRepo.markSynced({'summary-1': existingRow.updatedAt.toUtc().toIso8601String()});
+      await summaryRepo.markSynced({
+        'summary-1': existingRow.updatedAt.toUtc().toIso8601String(),
+      });
 
       tableBuilders[DatabaseConstants.tableReviewSessionSummary]!.setResult([
         remoteSessionRow(
@@ -843,7 +857,8 @@ void main() {
 
     test('summaries show conflict resolution: remote wins if newer', () async {
       final now = DateTime.now();
-      final dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final dateStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
       await summaryRepo.add(
         ReviewSessionSummary(
@@ -891,8 +906,15 @@ void main() {
   group('paginated pull', () {
     test('fetches exactly 1000 deck rows in single page', () async {
       final rows = List.generate(1000, (i) {
-        final ts = DateTime.now().add(Duration(seconds: i)).toUtc().toIso8601String();
-        return remoteDecRow(id: 'deck-$i', name: 'Deck $i', updatedAt: DateTime.parse(ts));
+        final ts = DateTime.now()
+            .add(Duration(seconds: i))
+            .toUtc()
+            .toIso8601String();
+        return remoteDecRow(
+          id: 'deck-$i',
+          name: 'Deck $i',
+          updatedAt: DateTime.parse(ts),
+        );
       });
 
       tableBuilders[DatabaseConstants.tableDecks]!.setResult(rows);
@@ -903,15 +925,26 @@ void main() {
 
       // All 1000 should be in local DB
       final db = await helper.database;
-      final countResult = await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseConstants.tableDecks}');
-      final count = countResult.isEmpty ? 0 : (countResult.first['COUNT(*)'] as int);
+      final countResult = await db.rawQuery(
+        'SELECT COUNT(*) FROM ${DatabaseConstants.tableDecks}',
+      );
+      final count = countResult.isEmpty
+          ? 0
+          : (countResult.first['COUNT(*)'] as int);
       expect(count, 1000);
     });
 
     test('paginates 2500 deck rows across 3 pages', () async {
       final allRows = List.generate(2500, (i) {
-        final ts = DateTime.now().add(Duration(seconds: i)).toUtc().toIso8601String();
-        return remoteDecRow(id: 'deck-$i', name: 'Deck $i', updatedAt: DateTime.parse(ts));
+        final ts = DateTime.now()
+            .add(Duration(seconds: i))
+            .toUtc()
+            .toIso8601String();
+        return remoteDecRow(
+          id: 'deck-$i',
+          name: 'Deck $i',
+          updatedAt: DateTime.parse(ts),
+        );
       });
 
       tableBuilders[DatabaseConstants.tableDecks]!.setResult(allRows);
@@ -922,15 +955,22 @@ void main() {
 
       // All 2500 rows should be present
       final db = await helper.database;
-      final countResult = await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseConstants.tableDecks}');
-      final count = countResult.isEmpty ? 0 : (countResult.first['COUNT(*)'] as int);
+      final countResult = await db.rawQuery(
+        'SELECT COUNT(*) FROM ${DatabaseConstants.tableDecks}',
+      );
+      final count = countResult.isEmpty
+          ? 0
+          : (countResult.first['COUNT(*)'] as int);
       expect(count, 2500);
     });
 
     test('pull stops at empty page', () async {
       // Return 500 rows (less than page size), then next call returns empty
       final rows = List.generate(500, (i) {
-        final ts = DateTime.now().add(Duration(seconds: i)).toUtc().toIso8601String();
+        final ts = DateTime.now()
+            .add(Duration(seconds: i))
+            .toUtc()
+            .toIso8601String();
         return remoteDecRow(id: 'deck-$i', updatedAt: DateTime.parse(ts));
       });
 
@@ -941,8 +981,12 @@ void main() {
       expect(result, isTrue);
 
       final db = await helper.database;
-      final countResult = await db.rawQuery('SELECT COUNT(*) FROM ${DatabaseConstants.tableDecks}');
-      final count = countResult.isEmpty ? 0 : (countResult.first['COUNT(*)'] as int);
+      final countResult = await db.rawQuery(
+        'SELECT COUNT(*) FROM ${DatabaseConstants.tableDecks}',
+      );
+      final count = countResult.isEmpty
+          ? 0
+          : (countResult.first['COUNT(*)'] as int);
       expect(count, 500);
     });
   });

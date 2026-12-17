@@ -129,10 +129,7 @@ class _DeckPickerDialogState extends State<DeckPickerDialog> {
             child: Text(widget.confirmLabel),
           )
         else
-          TextButton(
-            onPressed: null,
-            child: Text(widget.confirmLabel),
-          ),
+          TextButton(onPressed: null, child: Text(widget.confirmLabel)),
       ],
     );
   }
@@ -147,13 +144,16 @@ class _DeckPickerDialogState extends State<DeckPickerDialog> {
 
     final widgets = <Widget>[];
     for (final deck in children) {
-      widgets.add(_buildTile(
-        label: deck.deckName,
-        icon: Icons.folder_outlined,
-        id: deck.deckId,
-        indent: depth + 1,
-        isCurrent: !widget.allowReselect && widget.currentParentId == deck.deckId,
-      ));
+      widgets.add(
+        _buildTile(
+          label: deck.deckName,
+          icon: Icons.folder_outlined,
+          id: deck.deckId,
+          indent: depth + 1,
+          isCurrent:
+              !widget.allowReselect && widget.currentParentId == deck.deckId,
+        ),
+      );
       widgets.addAll(_buildTree(childrenMap, deck.deckId, depth + 1));
     }
     return widgets;
@@ -201,10 +201,11 @@ class _DeckPickerDialogState extends State<DeckPickerDialog> {
                       color: isCurrent
                           ? AppColors.textTertiary
                           : isNewSelection
-                              ? AppColors.primary
-                              : AppColors.textPrimary,
-                      fontWeight:
-                          isNewSelection ? FontWeight.w600 : FontWeight.normal,
+                          ? AppColors.primary
+                          : AppColors.textPrimary,
+                      fontWeight: isNewSelection
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

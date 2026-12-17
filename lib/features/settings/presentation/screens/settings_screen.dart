@@ -90,19 +90,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _sections = [
-      _Section(label: 'Account', icon: Icons.person_outline),       // 0
-      _Section(label: 'Sync', icon: Icons.cloud_outlined),          // 1
-      _Section(label: 'Study', icon: Icons.school_outlined),        // 2
+      _Section(label: 'Account', icon: Icons.person_outline), // 0
+      _Section(label: 'Sync', icon: Icons.cloud_outlined), // 1
+      _Section(label: 'Study', icon: Icons.school_outlined), // 2
       _Section(label: 'Notifications', icon: Icons.notifications_outlined), // 3
-      _Section(label: 'Appearance', icon: Icons.palette_outlined),  // 4
-      _Section(label: 'Data', icon: Icons.storage_outlined),        // 5
-      _Section(label: 'About', icon: Icons.info_outline),           // 6
+      _Section(label: 'Appearance', icon: Icons.palette_outlined), // 4
+      _Section(label: 'Data', icon: Icons.storage_outlined), // 5
+      _Section(label: 'About', icon: Icons.info_outline), // 6
     ];
     _navItems = const [
-      _NavItem(label: 'User', icon: Icons.person_outline, sectionIndices: [0, 1]),
-      _NavItem(label: 'Study', icon: Icons.school_outlined, sectionIndices: [2]),
+      _NavItem(
+        label: 'User',
+        icon: Icons.person_outline,
+        sectionIndices: [0, 1],
+      ),
+      _NavItem(
+        label: 'Study',
+        icon: Icons.school_outlined,
+        sectionIndices: [2],
+      ),
       _NavItem(label: 'App', icon: Icons.apps_outlined, sectionIndices: [3, 4]),
-      _NavItem(label: 'Data', icon: Icons.storage_outlined, sectionIndices: [5]),
+      _NavItem(
+        label: 'Data',
+        icon: Icons.storage_outlined,
+        sectionIndices: [5],
+      ),
       _NavItem(label: 'About', icon: Icons.info_outline, sectionIndices: [6]),
     ];
     _scrollController.addListener(_onScroll);
@@ -167,8 +179,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // Find the section whose header is closest to the top of the viewport.
     int closest = 0;
     double closestDistance = double.infinity;
-    final appBarBottom =
-        MediaQuery.of(context).padding.top + kToolbarHeight;
+    final appBarBottom = MediaQuery.of(context).padding.top + kToolbarHeight;
 
     for (var i = 0; i < _sections.length; i++) {
       final keyContext = _sections[i].key.currentContext;
@@ -723,18 +734,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Icon(
                   section.icon,
                   size: 18,
-                  color:
-                      isActive ? AppColors.primary : AppColors.textSecondary,
+                  color: isActive ? AppColors.primary : AppColors.textSecondary,
                 ),
                 const SizedBox(width: Spacing.md),
                 Text(
                   section.label,
                   style: TextStyle(
                     fontSize: 13,
-                    color:
-                        isActive ? AppColors.primary : AppColors.textSecondary,
-                    fontWeight:
-                        isActive ? FontWeight.w600 : FontWeight.normal,
+                    color: isActive
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
                   ),
                 ),
               ],
@@ -774,8 +784,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Icon(
                       nav.icon,
                       size: 22,
-                      color:
-                          isActive ? AppColors.primary : AppColors.textTertiary,
+                      color: isActive
+                          ? AppColors.primary
+                          : AppColors.textTertiary,
                     ),
                   ),
                 ),
@@ -832,9 +843,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: color,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(color: color),
         ),
         const SizedBox(height: Spacing.sm),
         Divider(color: color?.withValues(alpha: 0.4)),
@@ -873,10 +884,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.cloud_off_outlined,
-            color: AppColors.textTertiary,
-          ),
+          const Icon(Icons.cloud_off_outlined, color: AppColors.textTertiary),
           const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
@@ -1056,9 +1064,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           maxLength: 6,
           textAlign: TextAlign.center,
           autofocus: true,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            letterSpacing: 8,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(letterSpacing: 8),
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: const InputDecoration(
             hintText: '000000',
@@ -1500,9 +1508,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           decoration: BoxDecoration(
             color: AppColors.error.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            border: Border.all(
-              color: AppColors.error.withValues(alpha: 0.4),
-            ),
+            border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
           ),
           child: Column(
             children: [
@@ -1592,9 +1598,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             size: 18,
             color: AppColors.textTertiary,
           ),
-          onTap: () => launchUrl(
-            Uri.parse('https://github.com/Pairadux/lapse'),
-          ),
+          onTap: () =>
+              launchUrl(Uri.parse('https://github.com/Pairadux/lapse')),
         ),
         const SizedBox(height: Spacing.md),
         _SettingsTile(
@@ -1609,9 +1614,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             size: 18,
             color: AppColors.textTertiary,
           ),
-          onTap: () => launchUrl(
-            Uri.parse('https://github.com/Pairadux/lapse/issues'),
-          ),
+          onTap: () =>
+              launchUrl(Uri.parse('https://github.com/Pairadux/lapse/issues')),
         ),
         const SizedBox(height: Spacing.md),
         _SettingsTile(

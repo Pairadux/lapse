@@ -48,11 +48,13 @@ class DeckListScreen extends ConsumerWidget {
         ],
       ),
       drawer: kDebugMode
-          ? DevDrawer(onDataChanged: () {
-              ref.invalidate(deckListProvider);
-              ref.invalidate(deckDetailProvider);
-              ref.invalidate(cardListProvider);
-            })
+          ? DevDrawer(
+              onDataChanged: () {
+                ref.invalidate(deckListProvider);
+                ref.invalidate(deckDetailProvider);
+                ref.invalidate(cardListProvider);
+              },
+            )
           : null,
       body: asyncDecks.when(
         loading: () => const SizedBox.shrink(),
@@ -88,10 +90,7 @@ class _DeckList extends ConsumerWidget {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(
-        top: Spacing.sm,
-        bottom: Spacing.sm + 80,
-      ),
+      padding: const EdgeInsets.only(top: Spacing.sm, bottom: Spacing.sm + 80),
       itemCount: decks.length,
       itemBuilder: (context, index) {
         final item = decks[index];
@@ -141,8 +140,9 @@ class _DeckList extends ConsumerWidget {
         case ContextMenuAction.move:
           final deckRepo = ref.read(deckRepositoryProvider);
           final allDecks = await deckRepo.getAll();
-          final excludeIds =
-              (await deckRepo.getDescendantIds(deck.deckId)).toSet();
+          final excludeIds = (await deckRepo.getDescendantIds(
+            deck.deckId,
+          )).toSet();
 
           if (!context.mounted) return;
           final targetId = await DeckPickerDialog.show(
@@ -172,8 +172,9 @@ class _DeckList extends ConsumerWidget {
             return;
           }
 
-          final deckToMove =
-              deck.copyWith(parentId: Optional.value(newParentId));
+          final deckToMove = deck.copyWith(
+            parentId: Optional.value(newParentId),
+          );
           await deckRepo.update(deckToMove);
           ref.invalidate(deckListProvider);
           ref.read(syncServiceProvider.notifier).schedulePush();
@@ -183,8 +184,7 @@ class _DeckList extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        AppSnackBar.show(context, 'Action failed: $e',
-);
+        AppSnackBar.show(context, 'Action failed: $e');
       }
     }
   }

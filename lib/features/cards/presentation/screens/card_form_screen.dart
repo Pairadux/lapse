@@ -141,8 +141,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
             : _createdCount > 0
             ? '${_createdCount + 1} cards created'
             : 'Card created';
-        AppSnackBar.show(context, label,
-            duration: const Duration(seconds: 2));
+        AppSnackBar.show(context, label, duration: const Duration(seconds: 2));
         context.pop();
       }
     } finally {

@@ -54,7 +54,8 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Routes.cardBrowser,
-      pageBuilder: (context, state) => buildPage(state, const CardBrowserScreen()),
+      pageBuilder: (context, state) =>
+          buildPage(state, const CardBrowserScreen()),
     ),
     GoRoute(
       path: Routes.deckNew,

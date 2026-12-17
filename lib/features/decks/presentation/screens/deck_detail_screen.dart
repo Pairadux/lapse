@@ -83,9 +83,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     if (extentAfter > loadMoreThreshold) return;
 
     final detail = ref.read(deckDetailProvider(widget.deckId)).asData?.value;
-    if (detail == null ||
-        !detail.hasMoreCards ||
-        detail.isLoadingMoreCards) {
+    if (detail == null || !detail.hasMoreCards || detail.isLoadingMoreCards) {
       return;
     }
 
@@ -199,8 +197,9 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
         case ContextMenuAction.move:
           final deckRepo = ref.read(deckRepositoryProvider);
           final allDecks = await deckRepo.getAll();
-          final excludeIds =
-              (await deckRepo.getDescendantIds(deck.deckId)).toSet();
+          final excludeIds = (await deckRepo.getDescendantIds(
+            deck.deckId,
+          )).toSet();
 
           if (!mounted) return;
           final targetId = await DeckPickerDialog.show(
@@ -318,8 +317,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
         if (e is DeckNotFoundException) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
-              AppSnackBar.show(context, 'Deck not found',
-    );
+              AppSnackBar.show(context, 'Deck not found');
               context.pop();
             }
           });
@@ -492,16 +490,17 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
           SliverPadding(
             padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
             sliver: SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                if (index < detail.cards.length) {
-                  return _buildCardItem(detail.cards[index]);
-                }
-                return _buildLoadMoreIndicator(
-                  isLoading: detail.isLoadingMoreCards,
-                );
-              },
-              childCount:
-                  detail.cards.length + (detail.hasMoreCards ? 1 : 0)),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index < detail.cards.length) {
+                    return _buildCardItem(detail.cards[index]);
+                  }
+                  return _buildLoadMoreIndicator(
+                    isLoading: detail.isLoadingMoreCards,
+                  );
+                },
+                childCount: detail.cards.length + (detail.hasMoreCards ? 1 : 0),
+              ),
             ),
           ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 80)),

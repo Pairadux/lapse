@@ -60,9 +60,7 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                   ],
                   onChanged: (newDeckId) {
                     onFiltersChanged(
-                      filters.copyWith(
-                        selectedDeckId: () => newDeckId,
-                      ),
+                      filters.copyWith(selectedDeckId: () => newDeckId),
                     );
                   },
                 );
@@ -88,19 +86,14 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                         .toList(),
                     onChanged: (newSort) {
                       if (newSort != null) {
-                        onFiltersChanged(
-                          filters.copyWith(sortBy: newSort),
-                        );
+                        onFiltersChanged(filters.copyWith(sortBy: newSort));
                       }
                     },
                   ),
                 ],
               ),
             ] else ...[
-              Text(
-                'Sort by:',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text('Sort by:', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: Spacing.sm),
               Wrap(
                 spacing: Spacing.sm,
@@ -137,19 +130,14 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                         .toList(),
                     onChanged: (newState) {
                       if (newState != null) {
-                        onFiltersChanged(
-                          filters.copyWith(cardState: newState),
-                        );
+                        onFiltersChanged(filters.copyWith(cardState: newState));
                       }
                     },
                   ),
                 ],
               ),
             ] else ...[
-              Text(
-                'Card state:',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text('Card state:', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: Spacing.sm),
               Wrap(
                 spacing: Spacing.sm,
