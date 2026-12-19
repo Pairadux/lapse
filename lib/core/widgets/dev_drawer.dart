@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/sync/sync_pull_service.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
@@ -276,7 +277,7 @@ class DevDrawer extends StatelessWidget {
     final importer = DeckImportService(deckRepo, CardRepository());
 
     try {
-      await importer.importDeckFromCSV(
+      final result = await importer.importDeckFromCSV(
         file,
         parentDeckId: parentId.isEmpty ? null : parentId,
         skipDuplicates: skipDuplicates,
@@ -284,7 +285,11 @@ class DevDrawer extends StatelessWidget {
       if (context.mounted) {
         Navigator.pop(context);
         onDataChanged?.call();
-        AppSnackBar.show(context, 'Import complete');
+        if (result.skippedRows.isEmpty) {
+          AppSnackBar.show(context, _importSummary(result));
+        } else {
+          _showSkippedRowsDialog(context, result);
+        }
       }
     } catch (e) {
       if (context.mounted) {
@@ -292,6 +297,58 @@ class DevDrawer extends StatelessWidget {
         AppSnackBar.show(context, 'Import failed: $e');
       }
     }
+  }
+
+  static String _importSummary(ImportResult result) {
+    final cards = result.importedCount == 1 ? 'card' : 'cards';
+    final summary = 'Imported ${result.importedCount} $cards';
+    if (result.duplicateCount == 0) return summary;
+    return '$summary, skipped ${result.duplicateCount} duplicate'
+        '${result.duplicateCount == 1 ? '' : 's'}';
+  }
+
+  /// Lists the rows an import skipped, with the reason for each.
+  void _showSkippedRowsDialog(BuildContext context, ImportResult result) {
+    final skipped = result.skippedRows;
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Import finished'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${_importSummary(result)}. '
+                'Skipped ${skipped.length} row${skipped.length == 1 ? '' : 's'}:',
+              ),
+              const SizedBox(height: Spacing.sm),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: skipped.length,
+                  itemBuilder: (context, index) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+                    child: Text(
+                      'Row ${skipped[index].rowNumber}: '
+                      '${skipped[index].reason}',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Shows import options dialog. Returns `true` to skip duplicates,

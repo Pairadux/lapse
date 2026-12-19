@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:csv/csv.dart';
-import 'package:flutter/foundation.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
+import 'package:lapse/features/decks/domain/deck.dart';
 
 class DeckImportService {
   final DeckRepository _deckRepository;
@@ -16,21 +16,29 @@ class DeckImportService {
   /// When [parentDeckId] is null, decks are created from the root.
   /// When [skipDuplicates] is true, cards whose front text already
   /// exists in the target deck are skipped.
-  Future<void> importDeckFromCSV(
+  ///
+  /// Rows the app couldn't save or sync are skipped before anything is
+  /// created, and listed in the result's [ImportResult.skippedRows].
+  Future<ImportResult> importDeckFromCSV(
     File csvFile, {
     String? parentDeckId,
     bool skipDuplicates = false,
   }) async {
     final content = csvFile.readAsStringSync();
-    final cards = parseCsv(content);
-    await _createCardsInDecks(
-      cards,
+    final parsed = parseCsv(content);
+    final (:imported, :duplicates) = await _createCardsInDecks(
+      parsed.cards,
       parentDeckId: parentDeckId,
       skipDuplicates: skipDuplicates,
     );
+    return ImportResult(
+      importedCount: imported,
+      duplicateCount: duplicates,
+      skippedRows: parsed.skipped,
+    );
   }
 
-  Future<void> _createCardsInDecks(
+  Future<({int imported, int duplicates})> _createCardsInDecks(
     List<CardData> cards, {
     String? parentDeckId,
     bool skipDuplicates = false,
@@ -40,6 +48,8 @@ class DeckImportService {
       cardsByDeck.putIfAbsent(card.path, () => []).add(card);
     }
 
+    var imported = 0;
+    var duplicates = 0;
     for (final entry in cardsByDeck.entries) {
       final deck = await _deckRepository.getOrCreateByPath(
         entry.key,
@@ -54,6 +64,7 @@ class DeckImportService {
 
       for (final cardData in entry.value) {
         if (existingFronts != null && existingFronts.contains(cardData.front)) {
+          duplicates++;
           continue;
         }
         final card = Flashcard.newCard(
@@ -62,33 +73,74 @@ class DeckImportService {
           back: cardData.back,
         );
         await _cardRepository.create(card);
+        imported++;
       }
     }
+    return (imported: imported, duplicates: duplicates);
   }
 
-  List<CardData> parseCsv(String content) {
+  /// Parses `deck path, front, back` rows after a header row.
+  ///
+  /// Blank rows are ignored. Rows that fail [_problemWith] are returned in
+  /// `skipped`, numbered as a spreadsheet shows them (the header is row 1).
+  ({List<CardData> cards, List<SkippedRow> skipped}) parseCsv(String content) {
     final normalized = content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
     final rows = const CsvToListConverter(eol: '\n').convert(normalized);
 
-    return rows
-        .skip(1)
-        .where((row) {
-          if (row.length < 3) {
-            debugPrint(
-              'Skipping malformed CSV row (expected 3 columns, got ${row.length}): $row',
-            );
-            return false;
-          }
-          return true;
-        })
-        .map((row) {
-          return CardData(
-            path: row[0].toString(),
-            front: row[1].toString(),
-            back: row[2].toString(),
-          );
-        })
-        .toList();
+    final cards = <CardData>[];
+    final skipped = <SkippedRow>[];
+    for (var i = 1; i < rows.length; i++) {
+      final row = rows[i];
+      final rowNumber = i + 1;
+      if (row.every((field) => field.toString().trim().isEmpty)) continue;
+
+      if (row.length < 3) {
+        skipped.add(
+          SkippedRow(
+            rowNumber,
+            'expected 3 columns (deck, front, back), found ${row.length}',
+          ),
+        );
+        continue;
+      }
+
+      final card = CardData(
+        path: row[0].toString(),
+        front: row[1].toString(),
+        back: row[2].toString(),
+      );
+      final problem = _problemWith(card);
+      if (problem != null) {
+        skipped.add(SkippedRow(rowNumber, problem));
+      } else {
+        cards.add(card);
+      }
+    }
+    return (cards: cards, skipped: skipped);
+  }
+
+  /// Why [card] can't be imported, or null if it can.
+  ///
+  /// Lengths count UTF-16 code units, which is never less than what the card
+  /// and deck editors count, so anything imported can also be edited.
+  static String? _problemWith(CardData card) {
+    if (card.path.trim().isEmpty) return 'deck path is empty';
+    final names = card.path.split('::');
+    if (names.any((name) => name.trim().isEmpty)) {
+      return 'deck path "${card.path}" has an empty deck name';
+    }
+    if (names.any((name) => name.length > Deck.maxNameLength)) {
+      return 'a deck name is longer than ${Deck.maxNameLength} characters';
+    }
+    if (card.front.trim().isEmpty) return 'front is empty';
+    if (card.back.trim().isEmpty) return 'back is empty';
+    if (card.front.length > Flashcard.maxTextLength) {
+      return 'front is longer than ${Flashcard.maxTextLength} characters';
+    }
+    if (card.back.length > Flashcard.maxTextLength) {
+      return 'back is longer than ${Flashcard.maxTextLength} characters';
+    }
+    return null;
   }
 }
 
@@ -97,4 +149,29 @@ class CardData {
   final String front;
   final String back;
   CardData({required this.path, required this.front, required this.back});
+}
+
+/// A CSV row an import left out, and why.
+class SkippedRow {
+  /// The row's number as a spreadsheet shows it: the header is row 1.
+  final int rowNumber;
+  final String reason;
+
+  const SkippedRow(this.rowNumber, this.reason);
+}
+
+/// What an import did.
+class ImportResult {
+  final int importedCount;
+
+  /// Cards left out because their front already existed in the target deck.
+  final int duplicateCount;
+
+  final List<SkippedRow> skippedRows;
+
+  const ImportResult({
+    required this.importedCount,
+    required this.duplicateCount,
+    required this.skippedRows,
+  });
 }
