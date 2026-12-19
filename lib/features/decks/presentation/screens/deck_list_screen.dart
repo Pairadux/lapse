@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +10,7 @@ import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/presentation/providers/card_list_provider.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
-import 'package:lapse/core/widgets/dev_drawer.dart';
+import 'package:lapse/core/widgets/app_drawer.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
@@ -31,7 +30,7 @@ class DeckListScreen extends ConsumerWidget {
         leading: Builder(
           builder: (ctx) => IconButton(
             icon: const Icon(Icons.menu),
-            onPressed: kDebugMode ? () => Scaffold.of(ctx).openDrawer() : null,
+            onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
         title: const Text('Decks'),
@@ -47,15 +46,13 @@ class DeckListScreen extends ConsumerWidget {
           ),
         ],
       ),
-      drawer: kDebugMode
-          ? DevDrawer(
-              onDataChanged: () {
-                ref.invalidate(deckListProvider);
-                ref.invalidate(deckDetailProvider);
-                ref.invalidate(cardListProvider);
-              },
-            )
-          : null,
+      drawer: AppDrawer(
+        onDataChanged: () {
+          ref.invalidate(deckListProvider);
+          ref.invalidate(deckDetailProvider);
+          ref.invalidate(cardListProvider);
+        },
+      ),
       body: asyncDecks.when(
         loading: () => const SizedBox.shrink(),
         error: (e, _) => Center(child: Text('Failed to load decks: $e')),

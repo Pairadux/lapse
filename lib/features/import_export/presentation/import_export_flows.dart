@@ -38,37 +38,42 @@ abstract class ImportExportFlows {
     );
     if (selectedId == null) return;
     final selectedDeck = allDecks.firstWhere((d) => d.deckId == selectedId);
-    final exporter = DeckExportService();
-    final csv = await exporter.exportDeckWithRepositories(
-      selectedDeck,
-      cardRepo,
-      deckRepo,
-    );
-
-    final safeName = selectedDeck.deckName.replaceAll(
-      RegExp(r'[<>:"/\\|?*]'),
-      '_',
-    );
     var exported = false;
-
-    if (Platform.isAndroid || Platform.isIOS) {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/$safeName.csv');
-      await file.writeAsString(csv);
-      await Share.shareXFiles([XFile(file.path, mimeType: 'text/csv')]);
-      exported = true;
-    } else {
-      final location = await getSaveLocation(
-        suggestedName: '$safeName.csv',
-        acceptedTypeGroups: [
-          const XTypeGroup(label: 'CSV', extensions: ['csv']),
-        ],
+    try {
+      final exporter = DeckExportService();
+      final csv = await exporter.exportDeckWithRepositories(
+        selectedDeck,
+        cardRepo,
+        deckRepo,
       );
-      if (location != null) {
-        final file = File(location.path);
+
+      final safeName = selectedDeck.deckName.replaceAll(
+        RegExp(r'[<>:"/\\|?*]'),
+        '_',
+      );
+
+      if (Platform.isAndroid || Platform.isIOS) {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/$safeName.csv');
         await file.writeAsString(csv);
+        await Share.shareXFiles([XFile(file.path, mimeType: 'text/csv')]);
         exported = true;
+      } else {
+        final location = await getSaveLocation(
+          suggestedName: '$safeName.csv',
+          acceptedTypeGroups: [
+            const XTypeGroup(label: 'CSV', extensions: ['csv']),
+          ],
+        );
+        if (location != null) {
+          final file = File(location.path);
+          await file.writeAsString(csv);
+          exported = true;
+        }
       }
+    } catch (e) {
+      if (context.mounted) AppSnackBar.show(context, 'Export failed: $e');
+      return;
     }
     if (exported && context.mounted) {
       AppSnackBar.show(context, 'Export complete');
