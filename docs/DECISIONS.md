@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-19 — Due reminders are iPhone/Android/macOS only (P1-17)
+- **Decision:** `NotificationService.isSupported` is true only on Android, iOS, and macOS (the platforms it configures). Everywhere else, Linux included, the service does nothing, and Settings → Notifications shows "Not available on this platform" with no controls.
+- **Why:** `flutter_local_notifications` can't schedule notifications on Linux (`zonedSchedule` is unimplemented there), and the app usually isn't running at reminder time anyway. Adding Linux init settings alone would stop the error but leave a reminder switch that never fires. The owner's reminders come from the iPhone.
+
 ## 2026-12-18 — `integration_test` is a dev dependency
 - **Decision:** add Flutter's `integration_test` (SDK package; pulls in `flutter_driver`, `webdriver`, `sync_http`, `process`) as a dev dependency, with a smoke test in `integration_test/` that drives the real `main()` on Linux. Run it only through `just smoke`, which points `XDG_DATA_HOME` at a temp folder and leaves out `env.json`. It isn't part of CI yet.
 - **Why:** the owner wants to test the app thoroughly end to end; widget tests can't cover startup, navigation, and real timing. Dev-only, so nothing ships in app builds. The sandbox matters: startup migrates and purges the local database.
