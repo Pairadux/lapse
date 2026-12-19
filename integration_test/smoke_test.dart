@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/main.dart' as app;
 
 const shotDir = String.fromEnvironment('SHOT_DIR');
@@ -43,19 +44,21 @@ void main() {
     }
   }
 
-  /// Pumps frames until [finder] matches. `pumpAndSettle` can't be used:
-  /// loading indicators animate forever.
+  /// Pumps frames until [finder] matches, or with [gone] until it matches
+  /// nothing. `pumpAndSettle` can't be used: loading indicators animate
+  /// forever.
   Future<void> pumpUntil(
     WidgetTester tester,
     Finder finder, {
+    bool gone = false,
     Duration timeout = const Duration(seconds: 60),
   }) async {
     final end = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(end)) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (finder.evaluate().isNotEmpty) return;
+      if (finder.evaluate().isEmpty == gone) return;
     }
-    throw TestFailure('Timed out waiting for $finder');
+    throw TestFailure('Timed out waiting for $finder${gone ? ' to go' : ''}');
   }
 
   Future<void> shot(WidgetTester tester, String name) async {
@@ -174,10 +177,13 @@ void main() {
     expect(visibleFront(), first);
 
     // Leave the session normally, so teardown doesn't dispose the app with
-    // the study screen still open.
+    // the study screen still open. Its app bar also shows "Spanish", so wait
+    // for the screen itself to go; one more frame then runs the sync resume
+    // it schedules on dispose, while the app is still alive.
     await tester.tap(find.byIcon(Icons.close));
     await pumpUntil(tester, find.text('End'));
     await tester.tap(find.text('End'));
-    await pumpUntil(tester, find.text('Spanish'));
+    await pumpUntil(tester, find.byType(StudySessionScreen), gone: true);
+    await tester.pump();
   });
 }
