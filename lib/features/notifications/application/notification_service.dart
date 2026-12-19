@@ -16,8 +16,21 @@ class NotificationService {
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
+  /// Whether due reminders work on this platform.
+  ///
+  /// The plugin can't schedule notifications on Linux, and this service only
+  /// sets it up for Android, iOS, and macOS. Elsewhere every method is a no-op
+  /// and [requestPermissions] reports `false`.
+  static bool get isSupported =>
+      !kIsWeb &&
+      const {
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }.contains(defaultTargetPlatform);
+
   Future<void> initialize() async {
-    if (_initialized) return;
+    if (_initialized || !isSupported) return;
     tz_data.initializeTimeZones();
 
     try {
@@ -46,6 +59,7 @@ class NotificationService {
   }
 
   Future<bool> requestPermissions() async {
+    if (!isSupported) return false;
     await initialize();
     var granted = true;
 
@@ -86,6 +100,7 @@ class NotificationService {
   }
 
   Future<void> cancelDueReminders(Iterable<int> ids) async {
+    if (!isSupported) return;
     await initialize();
     for (final id in ids) {
       await _plugin.cancel(id);
@@ -98,8 +113,8 @@ class NotificationService {
     required String body,
     required DateTime whenLocal,
   }) async {
+    if (!isSupported || !whenLocal.isAfter(DateTime.now())) return;
     await initialize();
-    if (!whenLocal.isAfter(DateTime.now())) return;
 
     final details = NotificationDetails(
       android: const AndroidNotificationDetails(
@@ -113,21 +128,13 @@ class NotificationService {
       macOS: const DarwinNotificationDetails(),
     );
 
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        tz.TZDateTime.from(whenLocal, tz.local),
-        details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
-    } on UnimplementedError {
-      if (kDebugMode) {
-        debugPrint(
-          '[NotificationService] zonedSchedule unsupported on this platform.',
-        );
-      }
-    }
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      tz.TZDateTime.from(whenLocal, tz.local),
+      details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 }

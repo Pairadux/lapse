@@ -63,4 +63,25 @@ void main() {
       expect(find.text(removed), findsNothing, reason: removed);
     }
   });
+
+  testWidgets('offers reminder controls where reminders are supported', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+
+    expect(find.text('Reminder time'), findsOneWidget);
+    expect(find.text('Not available on this platform'), findsNothing);
+  });
+
+  testWidgets(
+    'says reminders are unavailable on Linux',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      await pumpSettings(tester);
+
+      expect(find.text('Due card reminders'), findsOneWidget);
+      expect(find.text('Not available on this platform'), findsOneWidget);
+      expect(find.text('Reminder time'), findsNothing);
+    },
+  );
 }

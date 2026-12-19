@@ -17,6 +17,7 @@ import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../auth/application/auth_service.dart';
+import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 
 /// Obsidian-inspired settings screen with sectioned layout.
@@ -1197,6 +1198,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // ─── Notifications section ───────────────────────────────────────────────
 
   Widget _buildNotificationsSection() {
+    if (!NotificationService.isSupported) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('Notifications', _sections[2].key),
+          const _SettingsTile(
+            leading: Icon(
+              Icons.notifications_off_outlined,
+              color: AppColors.textSecondary,
+            ),
+            title: 'Due card reminders',
+            subtitle: 'Not available on this platform',
+          ),
+        ],
+      );
+    }
+
     final settingsAsync = ref.watch(notificationSettingsProvider);
     final notifier = ref.read(notificationSettingsProvider.notifier);
 
