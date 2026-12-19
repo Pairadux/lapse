@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-18 — CSV import validates rows before creating anything (P1-04c)
+- **Decision:** the importer skips rows with an empty side, a side over `Flashcard.maxTextLength` (300), or a deck path with an empty name or a name over `Deck.maxNameLength` (50), and reports each by spreadsheet row number. Lengths count UTF-16 code units (`String.length`), which is never less than the editors' grapheme count or the server's code-point count, so an imported card always fits both. Fields stay text (`shouldParseNumbers: false`).
+- **Why:** an empty deck path threw mid-import after earlier rows were saved, and rows over the limits would reach the server only to be parked as rejected. The cost of code units: emoji-heavy text near the limit is skipped slightly early. The csv parser's default turned `007` into `7`.
+
 ## 2026-12-17 — Server review pruning runs as SECURITY DEFINER (P1-04b)
 - **Decision:** migration `20261217190339_prune_reviews.sql` drops `enforce_review_limit` and adds `prune_reviews_after_insert`, a statement-level `AFTER INSERT` trigger. It deletes each inserting account's reviews beyond the newest 10,000 by `reviewed_at`, using the existing `(user_id, reviewed_at)` index. The function is `SECURITY DEFINER` with an empty `search_path`. Devices call `ReviewRepository.pruneToNewest()` at startup.
 - **Why:** clients have no DELETE privilege or policy on reviews (they stay append-only from the client's side), so the trigger must run as the table owner. It only acts on accounts whose rows just passed the insert policy (`user_id = auth.uid()`), so no account can prune another's reviews. Statement-level means one prune per upload page instead of per row.
