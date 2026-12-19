@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-18 — Learning cards return on their step, with a 20-minute learn-ahead (P1-05)
+- **Decision:** `StudySessionService` picks the next card by time: a learning card whose step has passed comes first (earliest due), then the next due card in queue order. When only cards still waiting out a step are left, the earliest is shown early if it's due within 20 minutes (`learnAheadLimit`, Anki's default); otherwise the session ends and those cards stay due for next time.
+- **Why:** the owner chose Anki-style learn-ahead over a countdown wait or ending the session. With the default 1m/10m steps the session never waits; a short session still shows an "Again" card again almost immediately, which the owner accepted.
+
 ## 2026-12-18 — CSV import validates rows before creating anything (P1-04c)
 - **Decision:** the importer skips rows with an empty side, a side over `Flashcard.maxTextLength` (300), or a deck path with an empty name or a name over `Deck.maxNameLength` (50), and reports each by spreadsheet row number. Lengths count UTF-16 code units (`String.length`), which is never less than the editors' grapheme count or the server's code-point count, so an imported card always fits both. Fields stay text (`shouldParseNumbers: false`).
 - **Why:** an empty deck path threw mid-import after earlier rows were saved, and rows over the limits would reach the server only to be parked as rejected. The cost of code units: emoji-heavy text near the limit is skipped slightly early. The csv parser's default turned `007` into `7`.
