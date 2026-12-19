@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-18 — Import, export, and stats live in an app drawer (P1-06)
+- **Decision:** the ☰ button opens `AppDrawer` in every build (All cards, Stats, Import, Export, Settings); debug tools sit below it in debug builds only. The drawer is attached only where the menu button shows (the deck list), never on screens with a back button. Stats moved from `/dev/stats` to `/stats`.
+- **Why:** the owner chose the drawer over a Settings "Data" section or in-context menus; it reuses the existing button, which did nothing in release builds. On iOS, an edge-swipe drawer on a back-button screen would fight the swipe-back gesture.
+
 ## 2026-12-18 — Learning cards return on their step, with a 20-minute learn-ahead (P1-05)
 - **Decision:** `StudySessionService` picks the next card by time: a learning card whose step has passed comes first (earliest due), then the next due card in queue order. When only cards still waiting out a step are left, the earliest is shown early if it's due within 20 minutes (`learnAheadLimit`, Anki's default); otherwise the session ends and those cards stay due for next time.
 - **Why:** the owner chose Anki-style learn-ahead over a countdown wait or ending the session. With the default 1m/10m steps the session never waits; a short session still shows an "Again" card again almost immediately, which the owner accepted.
