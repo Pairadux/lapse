@@ -9,6 +9,15 @@ import 'package:lapse/core/widgets/gradient_box.dart';
 /// The gradient sweeps from primary violet (bottom-left) to secondary pink
 /// (top-right) — matching the Lapse logo palette.
 class CardStack extends StatelessWidget {
+  static const backgroundGradient = LinearGradient(
+    begin: Alignment.bottomLeft,
+    end: Alignment.topRight,
+    colors: [
+      Color(0xBF8B5CF6), // primary violet
+      Color(0xBFF472B6), // secondary pink
+    ],
+  );
+
   final Widget topCard;
   final int remainingCards;
 
@@ -26,14 +35,7 @@ class CardStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GradientBox(
-      gradient: const LinearGradient(
-        begin: Alignment.bottomLeft,
-        end: Alignment.topRight,
-        colors: [
-          Color(0xBF8B5CF6), // primary violet
-          Color(0xBFF472B6), // secondary pink
-        ],
-      ),
+      gradient: backgroundGradient,
       child: Padding(
         padding: const EdgeInsets.all(Spacing.md),
         child: _buildStack(),
