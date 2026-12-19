@@ -2,10 +2,10 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-17 · **Phase:** 1 — Key bugs & usability (approved as a phase)
+**Last updated:** 2026-12-18 · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a done in #199, part b in review). Both server migrations are applied and recorded in the migration history.
+- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a done in #199, part b in #200; part c next). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
 - 2026-12-17 desktop run (debug build from `main`, real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload), and the startup purge removed 5 cards and 2 decks deleted more than 7 days earlier. **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state after the migrations: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards.
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
@@ -13,23 +13,18 @@
 - Owner's devices: Linux desktop + iPhone. The owner is enrolling in the Apple Developer Program; TestFlight signing and upload wait on that (P1-11).
 
 ## Active work
-- Branch `fix/review-pruning` (**P1-04b**) — PR open. **The server migration is not applied yet.**
-  - Device: `ReviewRepository.pruneToNewest()` (default `keepNewest = 10000`) runs at startup in `main.dart`, after `purgeTombstones`.
-  - Server: `supabase/migrations/20261217190339_prune_reviews.sql` drops `enforce_review_limit` and adds the `SECURITY DEFINER` statement trigger `prune_reviews_after_insert` (see DECISIONS). Session summaries keep their 5,000 limit.
-  - Tests: a `pruneToNewest` group in `review_repository_test.dart`. The server trigger can't be exercised locally, and production holds only 23 reviews, so only its installation can be verified there.
+- None in flight. P1-04b (#200) is merged: devices trim reviews to the newest 10,000 at startup (`ReviewRepository.pruneToNewest()`), and the server's `prune_reviews_after_insert` trigger keeps each account's newest 10,000. Verified on the server: that trigger exists, `enforce_review_limit` is gone, and `prune_reviews` is `SECURITY DEFINER` with an empty `search_path`. Pruning itself is unexercised (production holds 23 reviews).
 
 ## Next step
-1. Owner OK → `npx supabase db push --remote --dry-run` should list only `20261217190339_prune_reviews.sql`; then `just db-push`. Verify read-only that `prune_reviews_after_insert` exists and `enforce_review_limit` doesn't: `select tgname from pg_trigger where tgrelid = 'public.reviews'::regclass and not tgisinternal`.
-2. Merge P1-04b. The order doesn't matter here: the client change is independent of the server one.
-3. **P1-04c**: CSV import validation (empty sides, card text over 300 characters, deck names over 50) with a skipped-rows report; overview first.
-4. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
+1. **P1-04c**: CSV import validation (empty sides, card text over 300 characters, deck names over 50, empty path segments) with a skipped-rows report. Overview already posted to the owner 2026-12-18; Phase 1 is approved, so proceed. Today an empty deck path throws mid-import, after earlier decks and cards were created.
+2. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
 
 ## Open questions for the owner
 - None.
 
 ## Gotchas
 - **Migrations go through `db push` only**, never just the SQL editor; otherwise the history doesn't record them and a later push re-runs them. If something was applied by hand, record it with `npx supabase migration repair --status applied <version>`.
-- Supabase CLI is 3.x (via `npx`) and this checkout is linked. Commands target the local Docker stack unless given `--remote`; the `just db-*` recipes pass it where needed. `npx supabase db query --remote --read-only "..."` inspects server data safely.
+- Supabase CLI is 3.x (via `npx`) and this checkout is linked. Login is two-step: `npx supabase login` prints a link (with `session_id=`), then the owner runs `npx supabase login --session <id> --code <code>` in their own terminal. In agent mode, hosted changes (`db push --remote`) refuse to run without `--yes`; pass it only after the owner's OK. Commands target the local Docker stack unless given `--remote`; the `just db-*` recipes pass it where needed. `npx supabase db query --remote --read-only "..."` inspects server data safely.
 - Merging: only `gh pr merge --rebase` works (the ruleset blocks squash), and the `check` job must be green.
 - `flutter analyze` reports `deprecated_member_use` infos (34 as of P1-03) until P1-09; use `--no-fatal-infos` (CI does). New files that import `material.dart` add one each.
 - Never read or commit `env.json` (Supabase secrets); its shape is in `env.example.json`. Likewise never read `~/.local/share/co.lapseapp.lapse/shared_preferences.json` — it holds the Supabase session.
