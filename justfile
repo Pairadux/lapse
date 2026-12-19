@@ -34,6 +34,10 @@ test *args:
 test-coverage:
     flutter test --coverage
 
+# Drive the real app on Linux (integration_test/) against a throwaway data folder, without Supabase
+smoke *args:
+    XDG_DATA_HOME=$(mktemp -d) flutter test integration_test -d linux {{args}}
+
 # Analyze code
 analyze:
     flutter analyze
