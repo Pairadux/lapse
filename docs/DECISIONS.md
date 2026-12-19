@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-18 — Settings shows only working controls (P1-07)
+- **Decision:** placeholders are removed rather than kept as "coming soon": the Study section (new cards/day, FSRS parameters), the Appearance section (theme, tooltips, reduced motion), Google/Apple sign-in, delete account, and the per-window reminder switches. Each lives on as a Phase 2 or Deferred roadmap entry instead.
+- **Why:** controls that only answer "not yet implemented" make it hard to tell what the app does. **Before any public App Store release, in-app account deletion must exist** (Apple requires it for apps that create accounts); it's deferred with the other public-launch work.
+
 ## 2026-12-18 — Import, export, and stats live in an app drawer (P1-06)
 - **Decision:** the ☰ button opens `AppDrawer` in every build (All cards, Stats, Import, Export, Settings); debug tools sit below it in debug builds only. The drawer is attached only where the menu button shows (the deck list), never on screens with a back button. Stats moved from `/dev/stats` to `/stats`.
 - **Why:** the owner chose the drawer over a Settings "Data" section or in-context menus; it reuses the existing button, which did nothing in release builds. On iOS, an edge-swipe drawer on a back-button screen would fight the swipe-back gesture.
