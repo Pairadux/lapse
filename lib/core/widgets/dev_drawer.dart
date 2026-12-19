@@ -156,19 +156,14 @@ class DevDrawer extends StatelessWidget {
     );
 
     // -- Max-length content: names and card text at the enforced limits --
-    // These lengths must stay in sync with the limits in DeckFormScreen
-    // and CardFormScreen (currently 50 and 300 respectively).
-    const maxDeckNameLength = 50;
-    const maxCardTextLength = 300;
-
-    final maxNameDeck = Deck.create(deckName: 'A' * maxDeckNameLength);
+    final maxNameDeck = Deck.create(deckName: 'A' * Deck.maxNameLength);
     await deckRepo.create(maxNameDeck);
 
     await cardRepo.create(
       Flashcard.newCard(
         deckId: maxNameDeck.deckId,
-        front: 'F' * maxCardTextLength,
-        back: 'B' * maxCardTextLength,
+        front: 'F' * Flashcard.maxTextLength,
+        back: 'B' * Flashcard.maxTextLength,
       ),
     );
 

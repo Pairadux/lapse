@@ -26,8 +26,6 @@ class DeckFormScreen extends ConsumerStatefulWidget {
 }
 
 class _DeckFormScreenState extends ConsumerState<DeckFormScreen> {
-  static const int maxDeckNameLength = 50;
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   DeckRepository get _repo => ref.read(deckRepositoryProvider);
@@ -127,7 +125,7 @@ class _DeckFormScreenState extends ConsumerState<DeckFormScreen> {
                 autofocus: true,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _save(),
-                maxLength: maxDeckNameLength,
+                maxLength: Deck.maxNameLength,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 decoration: const InputDecoration(
                   labelText: 'Deck name',

@@ -36,8 +36,6 @@ class CardFormScreen extends ConsumerStatefulWidget {
 }
 
 class _CardFormScreenState extends ConsumerState<CardFormScreen> {
-  static const int maxCardTextLength = 300;
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _frontController;
   late final TextEditingController _backController;
@@ -310,7 +308,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           autofocus: true,
           onChanged: (_) => setState(() {}),
           maxLines: 4,
-          maxLength: maxCardTextLength,
+          maxLength: Flashcard.maxTextLength,
           maxLengthEnforcement: MaxLengthEnforcement.enforced,
           decoration: const InputDecoration(
             labelText: 'Front',
@@ -326,7 +324,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           controller: _backController,
           onChanged: (_) => setState(() {}),
           maxLines: 4,
-          maxLength: maxCardTextLength,
+          maxLength: Flashcard.maxTextLength,
           maxLengthEnforcement: MaxLengthEnforcement.enforced,
           decoration: const InputDecoration(
             labelText: 'Back',

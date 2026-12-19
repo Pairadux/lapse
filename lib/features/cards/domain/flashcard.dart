@@ -6,6 +6,10 @@ import 'package:lapse/core/database/database_constants.dart';
 enum CardState { newCard, learning, review, relearning }
 
 class Flashcard extends Equatable {
+  /// Longest front or back text the app accepts. The server allows 2,000;
+  /// the app keeps 300 until longer text is tested on cards (ROADMAP P1-08).
+  static const int maxTextLength = 300;
+
   final String cardId; // UUID
   final String deckId; // Parent deck
   final String front; // Question/prompt side
