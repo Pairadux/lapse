@@ -8,7 +8,7 @@ class NotificationService {
   static const String dueChannelId = 'due_reminders';
   static const String dueChannelName = 'Due reminders';
   static const String dueChannelDescription =
-      'Reminders for cards due in 1 week, 1 day, and today.';
+      'Reminders on days when cards are due.';
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;

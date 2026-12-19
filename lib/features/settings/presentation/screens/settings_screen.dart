@@ -93,11 +93,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _sections = [
       _Section(label: 'Account', icon: Icons.person_outline), // 0
       _Section(label: 'Sync', icon: Icons.cloud_outlined), // 1
-      _Section(label: 'Study', icon: Icons.school_outlined), // 2
-      _Section(label: 'Notifications', icon: Icons.notifications_outlined), // 3
-      _Section(label: 'Appearance', icon: Icons.palette_outlined), // 4
-      _Section(label: 'Data', icon: Icons.storage_outlined), // 5
-      _Section(label: 'About', icon: Icons.info_outline), // 6
+      _Section(label: 'Notifications', icon: Icons.notifications_outlined), // 2
+      _Section(label: 'Data', icon: Icons.storage_outlined), // 3
+      _Section(label: 'About', icon: Icons.info_outline), // 4
     ];
     _navItems = const [
       _NavItem(
@@ -105,18 +103,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         icon: Icons.person_outline,
         sectionIndices: [0, 1],
       ),
-      _NavItem(
-        label: 'Study',
-        icon: Icons.school_outlined,
-        sectionIndices: [2],
-      ),
-      _NavItem(label: 'App', icon: Icons.apps_outlined, sectionIndices: [3, 4]),
+      _NavItem(label: 'App', icon: Icons.apps_outlined, sectionIndices: [2]),
       _NavItem(
         label: 'Data',
         icon: Icons.storage_outlined,
-        sectionIndices: [5],
+        sectionIndices: [3],
       ),
-      _NavItem(label: 'About', icon: Icons.info_outline, sectionIndices: [6]),
+      _NavItem(label: 'About', icon: Icons.info_outline, sectionIndices: [4]),
     ];
     _scrollController.addListener(_onScroll);
     _updateAuthState();
@@ -818,11 +811,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: Spacing.xxxl),
               _buildSyncSection(),
               const SizedBox(height: Spacing.xxxl),
-              _buildStudySection(),
-              const SizedBox(height: Spacing.xxxl),
               _buildNotificationsSection(),
-              const SizedBox(height: Spacing.xxxl),
-              _buildAppearanceSection(),
               const SizedBox(height: Spacing.xxxl),
               _buildDataSection(),
               const SizedBox(height: Spacing.xxxl),
@@ -979,59 +968,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: const Text('Forgot password?'),
             ),
           ],
-        ),
-        const SizedBox(height: Spacing.lg),
-        _buildOAuthDivider(),
-        const SizedBox(height: Spacing.lg),
-        _buildOAuthButtons(),
-      ],
-    );
-  }
-
-  Widget _buildOAuthDivider() {
-    return Row(
-      children: [
-        const Expanded(child: Divider()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-          child: Text(
-            'or',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
-          ),
-        ),
-        const Expanded(child: Divider()),
-      ],
-    );
-  }
-
-  Widget _buildOAuthButtons() {
-    return Column(
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () {
-              _showError('Google sign-in is not yet available.');
-            },
-            icon: const Text(
-              'G',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            label: const Text('Continue with Google'),
-          ),
-        ),
-        const SizedBox(height: Spacing.sm),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () {
-              _showError('Apple sign-in is not yet available.');
-            },
-            icon: const Icon(Icons.apple, size: 20),
-            label: const Text('Continue with Apple'),
-          ),
         ),
       ],
     );
@@ -1258,114 +1194,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  // ─── Study section ────────────────────────────────────────────────────
-
-  Widget _buildStudySection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionHeader('Study', _sections[2].key),
-        _SettingsTile(
-          leading: const Icon(
-            Icons.add_circle_outline,
-            color: AppColors.textSecondary,
-          ),
-          title: 'New cards per day',
-          subtitle: 'Maximum number of new cards introduced daily',
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md,
-              vertical: Spacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(Spacing.radiusSm),
-              border: Border.all(color: AppColors.outline),
-            ),
-            child: const Text(
-              '20',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-        ),
-        const SizedBox(height: Spacing.md),
-        _SettingsTile(
-          leading: const Icon(
-            Icons.tune_outlined,
-            color: AppColors.textSecondary,
-          ),
-          title: 'FSRS parameters',
-          subtitle: 'Advanced scheduling algorithm settings',
-          trailing: const Icon(
-            Icons.chevron_right,
-            color: AppColors.textTertiary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Appearance section ───────────────────────────────────────────────
-
-  Widget _buildAppearanceSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionHeader('Appearance', _sections[4].key),
-        _SettingsTile(
-          leading: const Icon(
-            Icons.dark_mode_outlined,
-            color: AppColors.textSecondary,
-          ),
-          title: 'Theme',
-          subtitle: 'Choose between dark and light mode',
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md,
-              vertical: Spacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(Spacing.radiusSm),
-              border: Border.all(color: AppColors.outline),
-            ),
-            child: const Text(
-              'Dark',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-        ),
-        const SizedBox(height: Spacing.md),
-        _SettingsTile(
-          leading: const Icon(
-            Icons.touch_app_outlined,
-            color: AppColors.textSecondary,
-          ),
-          title: 'Tooltips',
-          subtitle: 'Show helpful hints on hover',
-          trailing: Switch(
-            value: false,
-            onChanged: (_) =>
-                _showError('Tooltip settings not yet implemented.'),
-          ),
-        ),
-        const SizedBox(height: Spacing.md),
-        _SettingsTile(
-          leading: const Icon(
-            Icons.animation_outlined,
-            color: AppColors.textSecondary,
-          ),
-          title: 'Reduced motion',
-          subtitle: 'Minimize animations throughout the app',
-          trailing: Switch(
-            value: false,
-            onChanged: (_) => _showError('Reduced motion not yet implemented.'),
-          ),
-        ),
-      ],
-    );
-  }
-
   // ─── Notifications section ───────────────────────────────────────────────
 
   Widget _buildNotificationsSection() {
@@ -1376,7 +1204,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       loading: () => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader('Notifications', _sections[3].key),
+          _buildSectionHeader('Notifications', _sections[2].key),
           const _SettingsTile(
             leading: Icon(
               Icons.notifications_outlined,
@@ -1394,7 +1222,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       error: (error, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader('Notifications', _sections[3].key),
+          _buildSectionHeader('Notifications', _sections[2].key),
           _SettingsTile(
             leading: const Icon(Icons.error_outline, color: AppColors.error),
             title: 'Failed to load notification settings',
@@ -1418,15 +1246,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionHeader('Notifications', _sections[3].key),
+            _buildSectionHeader('Notifications', _sections[2].key),
             _SettingsTile(
               leading: const Icon(
                 Icons.notifications_outlined,
                 color: AppColors.textSecondary,
               ),
               title: 'Due card reminders',
-              subtitle:
-                  'Get alerts for cards due today, tomorrow, and in 1 week',
+              subtitle: 'Get a reminder on days when cards are due',
               trailing: Switch(
                 value: settings.enabled,
                 onChanged: (value) async {
@@ -1481,48 +1308,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }
                   : null,
             ),
-            const SizedBox(height: Spacing.md),
-            _SettingsTile(
-              leading: const Icon(
-                Icons.today_outlined,
-                color: AppColors.textSecondary,
-              ),
-              title: 'Due today',
-              subtitle: 'Notify when cards are due today',
-              trailing: Switch(
-                value: false,
-                onChanged: (_) =>
-                    _showError('Reminder window settings not yet implemented.'),
-              ),
-            ),
-            const SizedBox(height: Spacing.md),
-            _SettingsTile(
-              leading: const Icon(
-                Icons.event_available_outlined,
-                color: AppColors.textSecondary,
-              ),
-              title: '1 day before',
-              subtitle: 'Notify one day before cards are due',
-              trailing: Switch(
-                value: false,
-                onChanged: (_) =>
-                    _showError('Reminder window settings not yet implemented.'),
-              ),
-            ),
-            const SizedBox(height: Spacing.md),
-            _SettingsTile(
-              leading: const Icon(
-                Icons.date_range_outlined,
-                color: AppColors.textSecondary,
-              ),
-              title: '1 week before',
-              subtitle: 'Notify one week before cards are due',
-              trailing: Switch(
-                value: false,
-                onChanged: (_) =>
-                    _showError('Reminder window settings not yet implemented.'),
-              ),
-            ),
           ],
         );
       },
@@ -1552,12 +1337,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildDataSection() {
-    final isSignedIn = _authService.currentSession != null;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('Data', _sections[5].key, color: AppColors.error),
+        _buildSectionHeader('Data', _sections[3].key, color: AppColors.error),
         Container(
           padding: const EdgeInsets.all(Spacing.lg),
           decoration: BoxDecoration(
@@ -1584,28 +1367,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   child: const Text('Delete'),
                 ),
               ),
-              if (isSignedIn) ...[
-                const SizedBox(height: Spacing.md),
-                _SettingsTile(
-                  leading: const Icon(
-                    Icons.person_off_outlined,
-                    color: AppColors.error,
-                  ),
-                  title: 'Delete account',
-                  subtitle:
-                      'Permanently delete your account and all synced data',
-                  trailing: OutlinedButton(
-                    onPressed: () {
-                      _showError('Account deletion is not yet available.');
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                    ),
-                    child: const Text('Delete'),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -1619,7 +1380,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('About', _sections[6].key),
+        _buildSectionHeader('About', _sections[4].key),
         const _SettingsTile(
           leading: Icon(Icons.school_outlined, color: AppColors.primary),
           title: 'Lapse',
