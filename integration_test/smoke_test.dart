@@ -1,0 +1,183 @@
+/// End-to-end smoke test that drives the real app (`main()`) on desktop.
+///
+/// It runs startup for real, which migrates and purges the local database,
+/// so run it only through `just smoke`: that points it at a throwaway data
+/// folder and leaves out `env.json` (no Supabase, so nothing syncs).
+///
+/// ```sh
+/// just smoke --dart-define=SHOT_DIR=/tmp/lapse-shots
+/// ```
+///
+/// `SHOT_DIR` is optional; when set, screenshots are written there. The
+/// study check waits out a real one-minute learning step.
+library;
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:lapse/main.dart' as app;
+
+const shotDir = String.fromEnvironment('SHOT_DIR');
+
+/// Fronts of the mock data's cards under the "Spanish" deck.
+const spanishFronts = [
+  'Hola',
+  'Adiós',
+  'Gracias',
+  'Por favor',
+  'Buenos días',
+  'Ser vs Estar',
+  'Preterite vs Imperfect',
+];
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> settle(WidgetTester tester, [int frames = 20]) async {
+    for (var i = 0; i < frames; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// Pumps frames until [finder] matches. `pumpAndSettle` can't be used:
+  /// loading indicators animate forever.
+  Future<void> pumpUntil(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(end)) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (finder.evaluate().isNotEmpty) return;
+    }
+    throw TestFailure('Timed out waiting for $finder');
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    if (shotDir.isEmpty) return;
+    await settle(tester);
+    final view = tester.binding.renderViews.first;
+    final layer = view.debugLayer! as OffsetLayer;
+    final image = await layer.toImage(view.paintBounds);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    Directory(shotDir).createSync(recursive: true);
+    File('$shotDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+  }
+
+  String visibleFront() {
+    final shown = spanishFronts
+        .where((f) => find.text(f, findRichText: true).evaluate().isNotEmpty)
+        .toList();
+    expect(shown, hasLength(1), reason: 'visible fronts: $shown');
+    return shown.single;
+  }
+
+  Future<void> openDrawer(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.menu));
+    await settle(tester);
+  }
+
+  /// Flips the current card and rates it with the on-screen buttons. Taps,
+  /// unlike key presses, work while the window doesn't have OS focus.
+  Future<void> rate(WidgetTester tester, String button) async {
+    await tester.tap(find.text('Tap to reveal'));
+    await settle(tester);
+    await tester.tap(find.text(button));
+    await settle(tester, 30);
+  }
+
+  testWidgets('drawer, stats, settings, and learning steps', (tester) async {
+    app.main();
+    await pumpUntil(tester, find.text('Decks'));
+    await shot(tester, '01_home_empty');
+
+    // Drawer (a debug build also shows the developer section).
+    await openDrawer(tester);
+    for (final label in [
+      'All cards',
+      'Stats',
+      'Import',
+      'Export',
+      'Settings',
+      'Developer',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await shot(tester, '02_drawer');
+
+    await tester.tap(find.text('Load Mock Data'));
+    await pumpUntil(tester, find.text('Load'));
+    await tester.tap(find.text('Load'));
+    await pumpUntil(tester, find.text('Spanish'));
+    await shot(tester, '03_home_mock_data');
+
+    // Stats from the drawer.
+    await openDrawer(tester);
+    await tester.tap(find.text('Stats'));
+    await pumpUntil(tester, find.text('Review Stats'));
+    await shot(tester, '04_stats');
+    await tester.pageBack();
+    await pumpUntil(tester, find.text('Spanish'));
+
+    // Settings from the drawer: only sections with working controls.
+    await openDrawer(tester);
+    await tester.tap(find.text('Settings'));
+    await pumpUntil(tester, find.text('Account'));
+    await shot(tester, '05_settings');
+    for (final section in [
+      'Account',
+      'Sync',
+      'Notifications',
+      'Data',
+      'About',
+    ]) {
+      expect(find.text(section), findsWidgets, reason: section);
+    }
+    for (final removed in [
+      'New cards per day',
+      'FSRS parameters',
+      'Tooltips',
+      'Reduced motion',
+      'Continue with Google',
+      'Delete account',
+      '1 week before',
+    ]) {
+      expect(find.text(removed), findsNothing, reason: removed);
+    }
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await pumpUntil(tester, find.text('Spanish'));
+
+    // Study: an Again card comes back once its one-minute step has passed,
+    // ahead of cards that haven't been shown yet.
+    await tester.tap(find.text('Spanish'));
+    await pumpUntil(tester, find.text('Study'));
+    await tester.tap(find.text('Study'));
+    await pumpUntil(tester, find.text('Tap to reveal'));
+    final first = visibleFront();
+    await shot(tester, '06_study_first_card');
+
+    await rate(tester, 'Again');
+    expect(visibleFront(), isNot(first));
+
+    final stepPassed = DateTime.now().add(const Duration(seconds: 65));
+    while (DateTime.now().isBefore(stepPassed)) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await rate(tester, 'Good');
+    await shot(tester, '07_study_again_card_back');
+    expect(visibleFront(), first);
+
+    // Leave the session normally, so teardown doesn't dispose the app with
+    // the study screen still open.
+    await tester.tap(find.byIcon(Icons.close));
+    await pumpUntil(tester, find.text('End'));
+    await tester.tap(find.text('End'));
+    await pumpUntil(tester, find.text('Spanish'));
+  });
+}
