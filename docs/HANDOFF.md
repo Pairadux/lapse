@@ -5,7 +5,7 @@
 **Last updated:** 2026-12-18 · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a done in #199, part b in #200, part c in review). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), and P1-10 are done; P1-05 is in review. All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
 - 2026-12-17 desktop run (debug build from `main`, real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload), and the startup purge removed 5 cards and 2 decks deleted more than 7 days earlier. **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state after the migrations: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards.
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
@@ -13,16 +13,15 @@
 - Owner's devices: Linux desktop + iPhone. The owner is enrolling in the Apple Developer Program; TestFlight signing and upload wait on that (P1-11).
 
 ## Active work
-- Branch `fix/csv-import-validation` (**P1-04c**) — PR open. Merging it finishes P1-04.
-  - `DeckImportService.parseCsv` now returns `(cards, skipped)`; `importDeckFromCSV` returns an `ImportResult` (imported, duplicates, skipped rows with spreadsheet row numbers). Blank rows are ignored silently.
-  - The dev drawer shows "Imported N cards" as a toast, or a dialog listing skipped rows.
-  - Limits moved to `Flashcard.maxTextLength` and `Deck.maxNameLength`; the form screens and dev drawer use them.
-  - Also fixed: the csv parser turned number-like fields into numbers (`007` became `7`).
-  - Tests: `test/features/import_export/import_service_test.dart`. Not checked by hand: import is reachable only through the debug drawer's file picker.
+- Branch `fix/learning-step-requeue` (**P1-05**) — PR open.
+  - `StudySessionService._orderUpcoming` picks the next card by time (see DECISIONS, 2026-12-18). It runs in `startSession` and after every rating; the clock is injectable (`clock:`) for tests.
+  - `StudySessionScreen` now takes its card list from the started session (`_cards = _session.cards`), since `startSession` may reorder.
+  - Tests: a `learning steps` group in `study_session_service_test.dart`; three of its six tests fail on the old service.
+  - Not checked by hand: the study flow needs real input on the app window.
 
 ## Next step
-1. Owner OK → merge P1-04c, then mark P1-04 done in ROADMAP.
-2. Next Phase 1 item (owner's pick; P1-05 learning steps is the next study-correctness bug). Overview first.
+1. Owner OK → merge P1-05.
+2. Next Phase 1 item (owner's pick). Remaining: P1-06 import/export/stats in release builds, P1-07 settings that do nothing, P1-09 material_ui migration, P1-12 verify nested-deck back navigation, P1-13 tooling deprecations, P1-15 Linux window icon. Overview first.
 3. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
 
 ## Open questions for the owner
@@ -35,6 +34,7 @@
 - `flutter analyze` reports `deprecated_member_use` infos (34 as of P1-03) until P1-09; use `--no-fatal-infos` (CI does). New files that import `material.dart` add one each.
 - Never read or commit `env.json` (Supabase secrets); its shape is in `env.example.json`. Likewise never read `~/.local/share/co.lapseapp.lapse/shared_preferences.json` — it holds the Supabase session.
 - Running the app headless for checks: `flutter build linux --debug --dart-define-from-file=env.json`, then `timeout 75 build/linux/x64/debug/bundle/lapse > log 2>&1` (a window opens on the owner's desktop). Startup migrates and purges the real local database, so back it up first.
+- `StudySessionScreen` mirrors the session in its own `_cards` / `_currentIndex`; they must stay in step with `_session` (rating and undo both set `_cards` from a session).
 - Riverpod 3 throws if `ref` is used in `dispose()`. Capture what you need in `initState`.
 - go_router's `context.pop()` is imperative and ignores `PopScope`; only system back (`maybePop`) is intercepted.
 - Widget tests run on a desktop host, so `isDesktop` is true: the study screen shows rating buttons and accepts Space / 1–4 keys rather than swipes.
