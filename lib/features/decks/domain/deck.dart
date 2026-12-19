@@ -4,6 +4,9 @@ import 'package:uuid/uuid.dart';
 import 'package:lapse/core/database/database_constants.dart';
 
 class Deck extends Equatable {
+  /// Longest deck name the app accepts. The server allows 100.
+  static const int maxNameLength = 50;
+
   final String deckId; // UUID, generated on creation
   final String? parentId; // ID of parent (optional)
   final String deckName; // Deck title (required)
