@@ -83,7 +83,8 @@ At the end of every work unit — and before a session ends or context runs low:
 - **Routing:** GoRouter, flat routes in `lib/core/routing/`. Deck routes pass data through `extra` maps. Page transitions: 150ms crossfade on desktop, Cupertino on iOS, Zoom on Android.
 - **Scheduling:** the `fsrs` package behind `FsrsService`; `StudySessionService` builds the session queue.
 - **Sync:** `lib/core/sync/` — see [`docs/design/sync-and-auth.md`](docs/design/sync-and-auth.md).
-- **Debug-only:** `DevDrawer` and the `/debug` and `/dev/*` routes, gated by `kDebugMode`.
+- **Navigation drawer:** `AppDrawer` (All cards, Stats, Import, Export, Settings), on screens with a menu button only — currently the deck list.
+- **Debug-only:** `DevToolsSection` (bottom of the drawer) and the `/debug` and `/dev/*` routes, gated by `kDebugMode`.
 - **Commands:** `just run` (with `env.json` dart defines), `just test`, `just analyze`, `just format`, `just db-push`, `just bump` (see `justfile`).
 
 ## Code style
@@ -138,6 +139,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
 | `docs/design/ui.md` | Study session visuals, deck detail layout, desktop title bar |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
+| `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/setup/testflight.md` | One-time App Store Connect / TestFlight setup |
 | `docs/note-card-rework-plan.md` | Paused Note/Card split plan (see DECISIONS before resuming) |
 | `docs/fsrs_deep_dive.md`, `docs/fsrs_implementation_guide.md` | FSRS background |
