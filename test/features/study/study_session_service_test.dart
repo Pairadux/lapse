@@ -140,4 +140,139 @@ void main() {
       expect(session.isComplete, isTrue);
     });
   });
+
+  group('learning steps', () {
+    // FSRS schedules from the real time of each rating; the injected clock
+    // decides which cards count as due when the next card is picked.
+    late DateTime now;
+    late StudySessionService service;
+
+    setUp(() {
+      now = DateTime.now();
+      service = StudySessionService(clock: () => now);
+    });
+
+    Flashcard card(
+      String id, {
+      CardState state = CardState.newCard,
+      Duration dueAgo = const Duration(minutes: 1),
+    }) {
+      final created = DateTime.now().subtract(const Duration(days: 30));
+      return Flashcard(
+        cardId: id,
+        deckId: 'deck-1',
+        front: id,
+        back: id,
+        createdAt: created,
+        updatedAt: created,
+        dueDate: DateTime.now().subtract(dueAgo),
+        stability: state == CardState.newCard ? 0.0 : 5.0,
+        difficulty: state == CardState.newCard ? 0.0 : 5.0,
+        elapsedDays: 0,
+        scheduledDays: 0,
+        reps: state == CardState.newCard ? 0 : 3,
+        lapses: 0,
+        lastReview: state == CardState.newCard ? null : created,
+        cardState: state,
+        step: state == CardState.learning ? 0 : null,
+      );
+    }
+
+    List<String> upcomingIds(StudySession session) =>
+        session.cards.skip(session.currentIndex).map((c) => c.cardId).toList();
+
+    test('an Again card waits out its step while other cards are due', () {
+      final session = service.startSession('deck-1', [
+        card('a'),
+        card('b'),
+        card('c'),
+      ]);
+
+      final result = service.rateCard(
+        session,
+        session.currentCard!,
+        Rating.again,
+      );
+
+      expect(upcomingIds(result.session), ['b', 'c', 'a']);
+    });
+
+    test(
+      'a learning card comes back once its step has passed, ahead of the queue',
+      () {
+        var session = service.startSession('deck-1', [
+          card('a'),
+          card('b'),
+          card('c'),
+        ]);
+        session = service
+            .rateCard(session, session.currentCard!, Rating.again)
+            .session;
+
+        now = DateTime.now().add(const Duration(minutes: 2));
+        session = service
+            .rateCard(session, session.currentCard!, Rating.good)
+            .session;
+
+        expect(upcomingIds(session), ['a', 'c', 'b']);
+      },
+    );
+
+    test('shows a waiting card early when nothing else is due', () {
+      final session = service.startSession('deck-1', [card('a')]);
+
+      final result = service.rateCard(
+        session,
+        session.currentCard!,
+        Rating.again,
+      );
+
+      expect(result.session.isComplete, isFalse);
+      expect(result.session.currentCard!.cardId, 'a');
+      expect(result.session.currentCard!.dueDate.isAfter(now), isTrue);
+    });
+
+    test('ends when the cards left are due beyond the learn-ahead limit', () {
+      // Good puts a new card on its 10-minute step from the real time; moving
+      // the clock back 15 minutes puts that step 25 minutes away.
+      now = DateTime.now().subtract(const Duration(minutes: 15));
+      final session = service.startSession('deck-1', [
+        card('a', dueAgo: const Duration(minutes: 20)),
+      ]);
+
+      final result = service.rateCard(
+        session,
+        session.currentCard!,
+        Rating.good,
+      );
+
+      expect(result.session.isComplete, isTrue);
+    });
+
+    test('graduated cards leave the session', () {
+      final session = service.startSession('deck-1', [card('a')]);
+
+      final result = service.rateCard(
+        session,
+        session.currentCard!,
+        Rating.easy,
+      );
+
+      expect(result.updatedCard.cardState, CardState.review);
+      expect(result.session.isComplete, isTrue);
+    });
+
+    test('startSession puts due learning cards before other due cards', () {
+      final session = service.startSession('deck-1', [
+        card(
+          'review',
+          state: CardState.review,
+          dueAgo: const Duration(days: 1),
+        ),
+        card('learning', state: CardState.learning),
+      ]);
+
+      expect(upcomingIds(session), ['learning', 'review']);
+    });
+  });
 }

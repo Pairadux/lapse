@@ -6,16 +6,22 @@ import 'package:lapse/features/cards/domain/flashcard.dart';
 
 /// Manages study session flow and card rating
 class StudySessionService {
+  /// How early a learning card may be shown when nothing else is due.
+  /// Matches Anki's default learn-ahead limit.
+  static const learnAheadLimit = Duration(minutes: 20);
+
   final FsrsService _fsrsService;
+  final DateTime Function() _now;
 
-  StudySessionService({FsrsService? fsrsService})
-    : _fsrsService = fsrsService ?? FsrsService();
+  StudySessionService({FsrsService? fsrsService, DateTime Function()? clock})
+    : _fsrsService = fsrsService ?? FsrsService(),
+      _now = clock ?? DateTime.now;
 
-  /// Initialize a new study session
+  /// Initialize a new study session over [cards], due cards first.
   StudySession startSession(String deckId, List<Flashcard> cards) {
     return StudySession(
       deckId: deckId,
-      cards: cards,
+      cards: _orderUpcoming(cards, _now()),
       currentIndex: 0,
       completedReviews: [],
       startedAt: DateTime.now(),
@@ -27,7 +33,8 @@ class StudySessionService {
   }
 
   /// Process card rating, update scheduling with FSRS, and advance session.
-  /// Learning/relearning cards are re-queued at the end of the session.
+  /// A card still in learning stays in the session and comes back once its
+  /// step has passed (see [_orderUpcoming]).
   StudySessionResult rateCard(
     StudySession session,
     Flashcard card,
@@ -80,19 +87,17 @@ class StudySessionService {
     final updatedCompletedReviews = List<Review>.from(session.completedReviews)
       ..add(review);
 
-    // Re-queue learning/relearning cards at the end so they reappear this session
-    final updatedCards = List<Flashcard>.from(session.cards);
-    final stillLearning =
-        updatedCard.cardState == CardState.learning ||
-        updatedCard.cardState == CardState.relearning;
-    if (stillLearning) {
-      updatedCards.add(updatedCard);
-    }
+    final nextIndex = session.currentIndex + 1;
+    final upcoming = session.cards.sublist(nextIndex);
+    if (_isLearning(updatedCard)) upcoming.add(updatedCard);
 
     return StudySession(
       deckId: session.deckId,
-      cards: updatedCards,
-      currentIndex: session.currentIndex + 1,
+      cards: [
+        ...session.cards.take(nextIndex),
+        ..._orderUpcoming(upcoming, _now()),
+      ],
+      currentIndex: nextIndex,
       completedReviews: updatedCompletedReviews,
       startedAt: session.startedAt,
       againCount: againCount,
@@ -101,6 +106,36 @@ class StudySessionService {
       easyCount: easyCount,
     );
   }
+
+  /// Returns [upcoming] with the card to study next moved to the front.
+  ///
+  /// In order of preference: a learning card whose step has passed (earliest
+  /// first); the first card that is due, in queue order; and, when only
+  /// cards still waiting out a step are left, the earliest of those if it's
+  /// due within [learnAheadLimit]. Returns an empty list, which ends the
+  /// session, when even that card is further away.
+  static List<Flashcard> _orderUpcoming(
+    List<Flashcard> upcoming,
+    DateTime now,
+  ) {
+    bool isDue(Flashcard card) => !card.dueDate.isAfter(now);
+    Flashcard? earliest(Iterable<Flashcard> cards) => cards.isEmpty
+        ? null
+        : cards.reduce((a, b) => b.dueDate.isBefore(a.dueDate) ? b : a);
+
+    final next =
+        earliest(upcoming.where((card) => _isLearning(card) && isDue(card))) ??
+        upcoming.where(isDue).firstOrNull ??
+        earliest(upcoming);
+    if (next == null || next.dueDate.isAfter(now.add(learnAheadLimit))) {
+      return [];
+    }
+    return [next, ...upcoming.where((card) => !identical(card, next))];
+  }
+
+  static bool _isLearning(Flashcard card) =>
+      card.cardState == CardState.learning ||
+      card.cardState == CardState.relearning;
 }
 
 class StudySessionResult {
