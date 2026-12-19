@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-18 — `integration_test` is a dev dependency
+- **Decision:** add Flutter's `integration_test` (SDK package; pulls in `flutter_driver`, `webdriver`, `sync_http`, `process`) as a dev dependency, with a smoke test in `integration_test/` that drives the real `main()` on Linux. Run it only through `just smoke`, which points `XDG_DATA_HOME` at a temp folder and leaves out `env.json`. It isn't part of CI yet.
+- **Why:** the owner wants to test the app thoroughly end to end; widget tests can't cover startup, navigation, and real timing. Dev-only, so nothing ships in app builds. The sandbox matters: startup migrates and purges the local database.
+
 ## 2026-12-18 — Settings shows only working controls (P1-07)
 - **Decision:** placeholders are removed rather than kept as "coming soon": the Study section (new cards/day, FSRS parameters), the Appearance section (theme, tooltips, reduced motion), Google/Apple sign-in, delete account, and the per-window reminder switches. Each lives on as a Phase 2 or Deferred roadmap entry instead.
 - **Why:** controls that only answer "not yet implemented" make it hard to tell what the app does. **Before any public App Store release, in-app account deletion must exist** (Apple requires it for apps that create accounts); it's deferred with the other public-launch work.
