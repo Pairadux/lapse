@@ -5,7 +5,7 @@
 **Last updated:** 2026-12-18 · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a done in #199, part b in #200; part c next). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- Phase 0 is done (#193, #194). Phase 1: P1-01 (#195), P1-02 (#196), P1-03 (#197), and P1-10 are done; P1-04 is in progress (part a done in #199, part b in #200, part c in review). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
 - 2026-12-17 desktop run (debug build from `main`, real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload), and the startup purge removed 5 cards and 2 decks deleted more than 7 days earlier. **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state after the migrations: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards.
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
@@ -13,11 +13,17 @@
 - Owner's devices: Linux desktop + iPhone. The owner is enrolling in the Apple Developer Program; TestFlight signing and upload wait on that (P1-11).
 
 ## Active work
-- None in flight. P1-04b (#200) is merged: devices trim reviews to the newest 10,000 at startup (`ReviewRepository.pruneToNewest()`), and the server's `prune_reviews_after_insert` trigger keeps each account's newest 10,000. Verified on the server: that trigger exists, `enforce_review_limit` is gone, and `prune_reviews` is `SECURITY DEFINER` with an empty `search_path`. Pruning itself is unexercised (production holds 23 reviews).
+- Branch `fix/csv-import-validation` (**P1-04c**) — PR open. Merging it finishes P1-04.
+  - `DeckImportService.parseCsv` now returns `(cards, skipped)`; `importDeckFromCSV` returns an `ImportResult` (imported, duplicates, skipped rows with spreadsheet row numbers). Blank rows are ignored silently.
+  - The dev drawer shows "Imported N cards" as a toast, or a dialog listing skipped rows.
+  - Limits moved to `Flashcard.maxTextLength` and `Deck.maxNameLength`; the form screens and dev drawer use them.
+  - Also fixed: the csv parser turned number-like fields into numbers (`007` became `7`).
+  - Tests: `test/features/import_export/import_service_test.dart`. Not checked by hand: import is reachable only through the debug drawer's file picker.
 
 ## Next step
-1. **P1-04c**: CSV import validation (empty sides, card text over 300 characters, deck names over 50, empty path segments) with a skipped-rows report. Overview already posted to the owner 2026-12-18; Phase 1 is approved, so proceed. Today an empty deck path throws mid-import, after earlier decks and cards were created.
-2. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
+1. Owner OK → merge P1-04c, then mark P1-04 done in ROADMAP.
+2. Next Phase 1 item (owner's pick; P1-05 learning steps is the next study-correctness bug). Overview first.
+3. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
 
 ## Open questions for the owner
 - None.
