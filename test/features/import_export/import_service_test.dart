@@ -128,6 +128,14 @@ void main() {
       expect(parsed.skipped, isEmpty);
     });
 
+    test('keeps number-like fields as text', () {
+      final parsed = importer.parseCsv('${header}2024,007,1.50');
+
+      expect(parsed.cards.single.path, '2024');
+      expect(parsed.cards.single.front, '007');
+      expect(parsed.cards.single.back, '1.50');
+    });
+
     test('numbers rows as records, so quoted line breaks stay one row', () {
       final parsed = importer.parseCsv(
         '${header}Spanish,"line one\nline two",b\nSpanish,,b',

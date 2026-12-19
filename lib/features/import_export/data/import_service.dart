@@ -85,7 +85,10 @@ class DeckImportService {
   /// `skipped`, numbered as a spreadsheet shows them (the header is row 1).
   ({List<CardData> cards, List<SkippedRow> skipped}) parseCsv(String content) {
     final normalized = content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-    final rows = const CsvToListConverter(eol: '\n').convert(normalized);
+    final rows = const CsvToListConverter(
+      eol: '\n',
+      shouldParseNumbers: false,
+    ).convert(normalized);
 
     final cards = <CardData>[];
     final skipped = <SkippedRow>[];
