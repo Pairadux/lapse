@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
+import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
@@ -446,11 +447,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       child: FractionallySizedBox(
         alignment: Alignment.centerLeft,
         widthFactor: _progress,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [AppColors.primary, AppColors.secondary],
-            ),
+        child: const GradientBox(
+          gradient: LinearGradient(
+            colors: [AppColors.primary, AppColors.secondary],
           ),
         ),
       ),

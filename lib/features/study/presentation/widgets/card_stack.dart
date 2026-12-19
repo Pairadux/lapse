@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/widgets/gradient_box.dart';
 
 /// Renders a diagonal gradient background with 1-2 "shadow" cards behind
 /// the [topCard] to create a stacked-deck illusion.
@@ -24,16 +25,14 @@ class CardStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [
-            Color(0xBF8B5CF6), // primary violet
-            Color(0xBFF472B6), // secondary pink
-          ],
-        ),
+    return GradientBox(
+      gradient: const LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [
+          Color(0xBF8B5CF6), // primary violet
+          Color(0xBFF472B6), // secondary pink
+        ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.md),
