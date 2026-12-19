@@ -226,12 +226,12 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
       if (mounted) {
         setState(() {
-          _cards = allCards;
-          _initialCardCount = allCards.length;
           _session = _studySessionService.startSession(
             widget.deckIds.first,
-            _cards,
+            allCards,
           );
+          _cards = _session.cards;
+          _initialCardCount = _cards.length;
           _isLoading = false;
         });
       }
