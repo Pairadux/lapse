@@ -1,0 +1,171 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:lapse/core/database/database_helper.dart';
+import 'package:lapse/features/cards/data/card_repository.dart';
+import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/decks/data/deck_repository.dart';
+import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/import_export/data/import_service.dart';
+
+void main() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  const header = 'deck,front,back\n';
+
+  late DatabaseHelper helper;
+  late DeckRepository deckRepo;
+  late CardRepository cardRepo;
+  late DeckImportService importer;
+  late Directory tempDir;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    helper = DatabaseHelper.forTesting(dbName: 'test_import.db');
+    deckRepo = DeckRepository(dbHelper: helper);
+    cardRepo = CardRepository(dbHelper: helper);
+    importer = DeckImportService(deckRepo, cardRepo);
+    tempDir = Directory.systemTemp.createTempSync('lapse_import_test');
+  });
+
+  tearDown(() async {
+    await helper.close();
+    final dbPath = await getDatabasesPath();
+    await deleteDatabase(join(dbPath, 'test_import.db'));
+    tempDir.deleteSync(recursive: true);
+  });
+
+  File writeCsv(String content) =>
+      File(join(tempDir.path, 'import.csv'))..writeAsStringSync(content);
+
+  Map<int, String> skippedByRow(List<SkippedRow> rows) => {
+    for (final row in rows) row.rowNumber: row.reason,
+  };
+
+  group('parseCsv', () {
+    test('keeps valid rows and skips none', () {
+      final parsed = importer.parseCsv(
+        '${header}Spanish::Verbs,hablar,to speak',
+      );
+
+      expect(parsed.skipped, isEmpty);
+      expect(parsed.cards, hasLength(1));
+      expect(parsed.cards.single.path, 'Spanish::Verbs');
+      expect(parsed.cards.single.front, 'hablar');
+      expect(parsed.cards.single.back, 'to speak');
+    });
+
+    test('skips rows with fewer than 3 columns', () {
+      final parsed = importer.parseCsv('${header}Spanish,hola\nSpanish,a,b');
+
+      expect(parsed.cards, hasLength(1));
+      expect(skippedByRow(parsed.skipped), {
+        2: 'expected 3 columns (deck, front, back), found 2',
+      });
+    });
+
+    test('skips rows with an empty or blank side', () {
+      final parsed = importer.parseCsv(
+        '${header}Spanish,,b\nSpanish,a,"   "\nSpanish,a,b',
+      );
+
+      expect(parsed.cards, hasLength(1));
+      expect(skippedByRow(parsed.skipped), {
+        2: 'front is empty',
+        3: 'back is empty',
+      });
+    });
+
+    test('skips sides longer than the card limit and keeps the limit', () {
+      final max = 'x' * Flashcard.maxTextLength;
+      final over = 'x' * (Flashcard.maxTextLength + 1);
+      final parsed = importer.parseCsv(
+        '${header}Spanish,$over,b\nSpanish,a,$over\nSpanish,$max,$max',
+      );
+
+      expect(parsed.cards, hasLength(1));
+      expect(skippedByRow(parsed.skipped), {
+        2: 'front is longer than 300 characters',
+        3: 'back is longer than 300 characters',
+      });
+    });
+
+    test('skips empty deck paths and empty deck names', () {
+      final parsed = importer.parseCsv(
+        '$header,a,b\n"  ",a,b\nSpanish::::Verbs,a,b\nSpanish::,a,b',
+      );
+
+      expect(parsed.cards, isEmpty);
+      expect(skippedByRow(parsed.skipped), {
+        2: 'deck path is empty',
+        3: 'deck path is empty',
+        4: 'deck path "Spanish::::Verbs" has an empty deck name',
+        5: 'deck path "Spanish::" has an empty deck name',
+      });
+    });
+
+    test('skips deck names longer than the deck limit and keeps the limit', () {
+      final max = 'd' * Deck.maxNameLength;
+      final over = 'd' * (Deck.maxNameLength + 1);
+      final parsed = importer.parseCsv(
+        '${header}Spanish::$over,a,b\n$max::Verbs,a,b',
+      );
+
+      expect(parsed.cards.single.path, '$max::Verbs');
+      expect(skippedByRow(parsed.skipped), {
+        2: 'a deck name is longer than 50 characters',
+      });
+    });
+
+    test('ignores blank rows without reporting them', () {
+      final parsed = importer.parseCsv('${header}Spanish,a,b\n\n,,\n');
+
+      expect(parsed.cards, hasLength(1));
+      expect(parsed.skipped, isEmpty);
+    });
+
+    test('numbers rows as records, so quoted line breaks stay one row', () {
+      final parsed = importer.parseCsv(
+        '${header}Spanish,"line one\nline two",b\nSpanish,,b',
+      );
+
+      expect(parsed.cards.single.front, 'line one\nline two');
+      expect(skippedByRow(parsed.skipped), {3: 'front is empty'});
+    });
+  });
+
+  group('importDeckFromCSV', () {
+    test('an invalid row does not stop the rows after it', () async {
+      final file = writeCsv(
+        '${header}Spanish,uno,one\n,dos,two\nFrench,un,one',
+      );
+
+      final result = await importer.importDeckFromCSV(file);
+
+      expect(result.importedCount, 2);
+      expect(result.duplicateCount, 0);
+      expect(skippedByRow(result.skippedRows), {3: 'deck path is empty'});
+      final deckNames = (await deckRepo.getAll()).map((d) => d.deckName);
+      expect(deckNames, unorderedEquals(['Spanish', 'French']));
+    });
+
+    test('counts duplicates it skips', () async {
+      final file = writeCsv('${header}Spanish,uno,one\nSpanish,dos,two');
+      await importer.importDeckFromCSV(file);
+
+      final result = await importer.importDeckFromCSV(
+        writeCsv('${header}Spanish,uno,one\nSpanish,tres,three'),
+        skipDuplicates: true,
+      );
+
+      expect(result.importedCount, 1);
+      expect(result.duplicateCount, 1);
+      final spanish = (await deckRepo.getAll()).single;
+      expect(await cardRepo.getByDeckId(spanish.deckId), hasLength(3));
+    });
+  });
+}
