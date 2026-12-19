@@ -39,7 +39,7 @@ final appRouter = GoRouter(
           buildPage(state, const DebugWidgetScreen()),
     ),
     GoRoute(
-      path: Routes.devStats,
+      path: Routes.stats,
       pageBuilder: (context, state) =>
           buildPage(state, const ReviewStatsScreen()),
     ),

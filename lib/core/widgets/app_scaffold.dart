@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../routing/routes.dart';
-import 'dev_drawer.dart';
+import 'app_drawer.dart';
 
 class AppScaffold extends StatelessWidget {
   final String title;
@@ -47,9 +46,7 @@ class AppScaffold extends StatelessWidget {
             : Builder(
                 builder: (context) => IconButton(
                   icon: const Icon(Icons.menu),
-                  onPressed: kDebugMode
-                      ? () => Scaffold.of(context).openDrawer()
-                      : null,
+                  onPressed: () => Scaffold.of(context).openDrawer(),
                 ),
               ),
         actions: [
@@ -61,7 +58,9 @@ class AppScaffold extends StatelessWidget {
             ),
         ],
       ),
-      drawer: kDebugMode ? DevDrawer(onDataChanged: onDataChanged) : null,
+      // Only with the menu button: on iOS an edge-swipe drawer would
+      // fight the swipe-back gesture.
+      drawer: showBackButton ? null : AppDrawer(onDataChanged: onDataChanged),
       body: body,
       floatingActionButton: floatingActionButton,
     );

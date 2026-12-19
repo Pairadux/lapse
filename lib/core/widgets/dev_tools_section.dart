@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/sync/sync_pull_service.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
+import 'package:lapse/core/widgets/drawer_route_item.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
-import 'package:lapse/features/import_export/presentation/import_export_flows.dart';
 
-class DevDrawer extends StatelessWidget {
+/// Debug-only tools, shown at the bottom of the app drawer in debug builds.
+class DevToolsSection extends StatelessWidget {
   final VoidCallback? onDataChanged;
 
-  const DevDrawer({super.key, this.onDataChanged});
+  const DevToolsSection({super.key, this.onDataChanged});
 
   Future<void> _clearDatabase(BuildContext context) async {
     final confirmed = await ConfirmDialog.show(
@@ -184,126 +185,53 @@ class DevDrawer extends StatelessWidget {
     );
   }
 
-  /// Closes the drawer, then runs [flow] on the screen behind it, so the
-  /// flow's dialogs outlive the drawer.
-  void _runOnScreen(
-    BuildContext context,
-    Future<void> Function(BuildContext screenContext) flow,
-  ) {
-    final scaffold = Scaffold.of(context);
-    scaffold.closeDrawer();
-    flow(scaffold.context);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          DrawerHeader(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  'Dev Navigation',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Navigate between screens',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.lg,
+            Spacing.sm,
+            Spacing.lg,
+            Spacing.xs,
           ),
-          _DrawerItem(
-            icon: Icons.bug_report,
-            label: 'Widget Preview',
-            route: Routes.debug,
+          child: Text(
+            'Developer',
+            style: Theme.of(context).textTheme.labelMedium,
           ),
-          _DrawerItem(
-            icon: Icons.bar_chart,
-            label: 'Review Stats',
-            route: Routes.devStats,
-          ),
-          _DrawerItem(
-            icon: Icons.cloud_outlined,
-            label: 'Supabase Dev',
-            route: Routes.devSupabase,
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.dataset_outlined),
-            title: const Text('Load Mock Data'),
-            onTap: () => _loadMockData(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_forever),
-            title: const Text('Clear Database'),
-            onTap: () => _clearDatabase(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.notifications_outlined),
-            title: const Text('Trigger Snackbar'),
-            onTap: () {
-              Scaffold.of(context).closeDrawer();
-              AppSnackBar.show(context, 'Test snackbar message');
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.file_upload_outlined),
-            title: const Text('Import'),
-            onTap: () => _runOnScreen(
-              context,
-              (screen) => ImportExportFlows.importCsv(
-                screen,
-                onImported: onDataChanged,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.file_download_outlined),
-            title: const Text('Export'),
-            onTap: () => _runOnScreen(context, ImportExportFlows.exportDeck),
-          ),
-          const Divider(),
-          const _AnimationSpeedSlider(),
-        ],
-      ),
-    );
-  }
-}
-
-class _DrawerItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String route;
-
-  const _DrawerItem({
-    required this.icon,
-    required this.label,
-    required this.route,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final currentRoute = GoRouterState.of(context).uri.toString();
-    final isActive = currentRoute == route;
-
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      selected: isActive,
-      onTap: () {
-        Navigator.pop(context);
-        context.push(route);
-      },
+        ),
+        const DrawerRouteItem(
+          icon: Icons.bug_report,
+          label: 'Widget Preview',
+          route: Routes.debug,
+        ),
+        const DrawerRouteItem(
+          icon: Icons.cloud_outlined,
+          label: 'Supabase Dev',
+          route: Routes.devSupabase,
+        ),
+        ListTile(
+          leading: const Icon(Icons.dataset_outlined),
+          title: const Text('Load Mock Data'),
+          onTap: () => _loadMockData(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.delete_forever),
+          title: const Text('Clear Database'),
+          onTap: () => _clearDatabase(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.notifications_outlined),
+          title: const Text('Trigger Snackbar'),
+          onTap: () {
+            Scaffold.of(context).closeDrawer();
+            AppSnackBar.show(context, 'Test snackbar message');
+          },
+        ),
+        const _AnimationSpeedSlider(),
+      ],
     );
   }
 }
@@ -329,11 +257,13 @@ class _AnimationSpeedSliderState extends State<_AnimationSpeedSlider> {
             children: [
               const Icon(Icons.slow_motion_video, size: 20),
               const SizedBox(width: 8),
-              Text(
-                'Animation Slowdown',
-                style: Theme.of(context).textTheme.bodyMedium,
+              Expanded(
+                child: Text(
+                  'Animation Slowdown',
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
               ),
-              const Spacer(),
               Text(
                 _dilation == 1.0
                     ? 'Off'
