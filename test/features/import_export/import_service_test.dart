@@ -82,6 +82,38 @@ void main() {
       });
     });
 
+    test('skips rows with extra fields, where a separator needed quotes', () {
+      final parsed = importer.parseCsv(
+        '${header}Spanish,hablar, conversar,to speak\n'
+        'Spanish, "hablar, conversar", to speak\n'
+        'Spanish,uno,one,,',
+      );
+
+      expect(parsed.cards.single.front, 'uno');
+      const reason =
+          'expected 3 columns, found 4: a field containing a comma needs quotes';
+      expect(skippedByRow(parsed.skipped), {2: reason, 3: reason});
+    });
+
+    test('names the separator that needed quotes', () {
+      final parsed = importer.parseCsv('Spanish;a;b;c');
+
+      expect(skippedByRow(parsed.skipped), {
+        1:
+            'expected 3 columns, found 4: '
+            'a field containing a semicolon needs quotes',
+      });
+    });
+
+    test('keeps extra columns the header names', () {
+      final parsed = importer.parseCsv(
+        'deck,front,back,notes\nSpanish,uno,one,a note',
+      );
+
+      expect(parsed.cards.single.back, 'one');
+      expect(parsed.skipped, isEmpty);
+    });
+
     test('skips rows with an empty or blank side', () {
       final parsed = importer.parseCsv(
         '${header}Spanish,,b\nSpanish,a,"   "\nSpanish,a,b',
