@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Start Phase 2 with P1-12 still open
+- **Decision:** the owner started Phase 2 while P1-12 (needs a phone) and the owner-blocked P1-11 and P1-14 remain open in Phase 1.
+- **Why:** no agent can finish them yet, and none blocks Phase 2 work. They're picked up when a phone build or the owner's time allows.
+
 ## 2026-12-20 — Migrate to material_ui now, bridging packages that haven't (P1-09)
 - **Decision:** the app imports `material_ui` / `cupertino_ui` everywhere. `MaterialUiCompatibilityBridge` (in `main.dart`'s `MaterialApp.builder`) gives packages still on the legacy `flutter/material.dart` the app theme, and `appMarkdownStyleSheet` (the only legacy import left) builds markdown styles from it. Dialog and drawer barriers stay `Colors.black54`; `LoadingIndicator` became `AppLoadingIndicator`. CI fails on infos again, superseding the 2026-12-17 `--no-fatal-infos` entry.
 - **Why:** owner's choice over waiting for flutter_markdown_plus, modern_titlebar_buttons, fl_chart, toastification, supabase_flutter, and window_manager to migrate: go_router 18 and every later release require `material_ui`, so the app would mix the two libraries either way. `material_ui` is a separate, newer copy of Material whose 1.12 lightened Material 3 barriers to 32%; keeping 54% leaves the migration with no visible change (smoke-test screenshots are pixel-identical to `main`). Adopting the new default is a separate design decision. `material_ui` 1.14 exports its own `LoadingIndicator`; the `App` prefix matches `AppScaffold` and `AppSnackBar` and spares every import a `hide`.
