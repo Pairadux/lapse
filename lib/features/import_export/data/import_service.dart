@@ -95,23 +95,35 @@ class DeckImportService {
     });
   }
 
-  /// Parses `deck path, front, back` rows after a header row.
+  /// Parses `deck path, front, back` rows.
   ///
-  /// Blank rows are ignored. Rows that fail [_problemWith] are returned in
-  /// `skipped`, numbered as a spreadsheet shows them (the header is row 1).
+  /// The first non-blank row is skipped as a header only if it names the
+  /// columns `deck`, `front`, `back` (any case). Blank rows are ignored. Rows
+  /// that fail [_problemWith] are returned in `skipped`, numbered as a
+  /// spreadsheet shows them (the first row is row 1).
   ({List<CardData> cards, List<SkippedRow> skipped}) parseCsv(String content) {
-    final normalized = content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final withoutBom = content.startsWith(_byteOrderMark)
+        ? content.substring(1)
+        : content;
+    final normalized = withoutBom
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n');
     final rows = const CsvToListConverter(
       eol: '\n',
       shouldParseNumbers: false,
     ).convert(normalized);
 
+    final firstRow = rows.indexWhere((row) => !_isBlank(row));
+    final headerRow = firstRow != -1 && _isHeader(rows[firstRow])
+        ? firstRow
+        : null;
+
     final cards = <CardData>[];
     final skipped = <SkippedRow>[];
-    for (var i = 1; i < rows.length; i++) {
+    for (var i = 0; i < rows.length; i++) {
       final row = rows[i];
       final rowNumber = i + 1;
-      if (row.every((field) => field.toString().trim().isEmpty)) continue;
+      if (i == headerRow || _isBlank(row)) continue;
 
       if (row.length < 3) {
         skipped.add(
@@ -136,6 +148,24 @@ class DeckImportService {
       }
     }
     return (cards: cards, skipped: skipped);
+  }
+
+  /// Excel's "CSV UTF-8" starts the file with one; it would hide the header.
+  static const _byteOrderMark = '\uFEFF';
+
+  static const _headerNames = ['deck', 'front', 'back'];
+
+  static bool _isBlank(List<dynamic> row) =>
+      row.every((field) => field.toString().trim().isEmpty);
+
+  static bool _isHeader(List<dynamic> row) {
+    if (row.length < _headerNames.length) return false;
+    for (var i = 0; i < _headerNames.length; i++) {
+      if (row[i].toString().trim().toLowerCase() != _headerNames[i]) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// Why [card] can't be imported, or null if it can.
@@ -172,7 +202,7 @@ class CardData {
 
 /// A CSV row an import left out, and why.
 class SkippedRow {
-  /// The row's number as a spreadsheet shows it: the header is row 1.
+  /// The row's number as a spreadsheet shows it: the first row is row 1.
   final int rowNumber;
   final String reason;
 

@@ -150,6 +150,34 @@ void main() {
       expect(parsed.cards.single.back, '1.50');
     });
 
+    test('imports the first row when it is not a header', () {
+      final parsed = importer.parseCsv('Spanish,uno,one\nSpanish,,two');
+
+      expect(parsed.cards.single.front, 'uno');
+      expect(skippedByRow(parsed.skipped), {2: 'front is empty'});
+    });
+
+    test('recognizes a header in any case, with spaces around names', () {
+      final parsed = importer.parseCsv(' Deck , FRONT,Back\nSpanish,uno,one');
+
+      expect(parsed.cards.single.front, 'uno');
+      expect(parsed.skipped, isEmpty);
+    });
+
+    test('recognizes a header after a byte order mark', () {
+      final parsed = importer.parseCsv('\uFEFF${header}Spanish,uno,one');
+
+      expect(parsed.cards.single.path, 'Spanish');
+      expect(parsed.skipped, isEmpty);
+    });
+
+    test('recognizes a header after blank lines', () {
+      final parsed = importer.parseCsv('\n\n${header}Spanish,uno,one\n,a,b');
+
+      expect(parsed.cards.single.front, 'uno');
+      expect(skippedByRow(parsed.skipped), {5: 'deck path is empty'});
+    });
+
     test('numbers rows as records, so quoted line breaks stay one row', () {
       final parsed = importer.parseCsv(
         '${header}Spanish,"line one\nline two",b\nSpanish,,b',
