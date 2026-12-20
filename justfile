@@ -14,6 +14,30 @@ device target:
 build-apk:
     flutter build apk --dart-define-from-file=env.json
 
+# Create the Android upload key and store it as GitHub secrets (once; back up what it prints)
+android-keystore:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir="$HOME/.local/share/lapse-android-signing"
+    keystore="$dir/lapse-upload.jks"
+    if [ -e "$keystore" ]; then
+        echo "$keystore already exists; not replacing it (builds signed with a new key can't update installed ones)." >&2
+        exit 1
+    fi
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+    LAPSE_KEYSTORE_PASSWORD=$(openssl rand -base64 24)
+    export LAPSE_KEYSTORE_PASSWORD
+    keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias upload \
+        -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Lapse" \
+        -storepass:env LAPSE_KEYSTORE_PASSWORD
+    printf '%s\n' "$LAPSE_KEYSTORE_PASSWORD" > "$dir/password.txt"
+    chmod 600 "$keystore" "$dir/password.txt"
+    base64 -w0 "$keystore" | gh secret set ANDROID_KEYSTORE_BASE64
+    printf '%s' "$LAPSE_KEYSTORE_PASSWORD" | gh secret set ANDROID_KEYSTORE_PASSWORD
+    echo "Upload key created and stored as GitHub secrets."
+    echo "Back up both files (e.g. in your password manager): $keystore and $dir/password.txt"
+
 # Build release iOS
 build-ios:
     flutter build ios --dart-define-from-file=env.json
