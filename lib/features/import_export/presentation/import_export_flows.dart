@@ -123,7 +123,7 @@ abstract class ImportExportFlows {
       );
       onImported?.call();
       if (context.mounted) {
-        if (result.skippedRows.isEmpty) {
+        if (result.skipped.isEmpty) {
           AppSnackBar.show(context, _importSummary(result));
         } else {
           _showSkippedRowsDialog(context, result);
@@ -149,7 +149,7 @@ abstract class ImportExportFlows {
     BuildContext context,
     ImportResult result,
   ) {
-    final skipped = result.skippedRows;
+    final skipped = result.skipped;
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -172,7 +172,7 @@ abstract class ImportExportFlows {
                   itemBuilder: (context, index) => Padding(
                     padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
                     child: Text(
-                      'Row ${skipped[index].rowNumber}: '
+                      '${skipped[index].location}: '
                       '${skipped[index].reason}',
                     ),
                   ),

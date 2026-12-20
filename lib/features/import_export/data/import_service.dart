@@ -25,7 +25,7 @@ class DeckImportService {
   /// exists in the target deck, or comes earlier in the file, are skipped.
   ///
   /// Rows the app couldn't save or sync are skipped before anything is
-  /// created, and listed in the result's [ImportResult.skippedRows]. The
+  /// created, and listed in the result's [ImportResult.skipped]. The
   /// rest are written in one transaction: if any write fails, nothing is
   /// saved.
   ///
@@ -45,7 +45,7 @@ class DeckImportService {
     return ImportResult(
       importedCount: imported,
       duplicateCount: duplicates,
-      skippedRows: parsed.skipped,
+      skipped: parsed.skipped,
     );
   }
 
@@ -110,7 +110,9 @@ class DeckImportService {
   /// names and sides are trimmed, as the editors trim them. Rows that fail
   /// [_problemWith] are returned in `skipped`, numbered as a spreadsheet
   /// shows them (the first row is row 1).
-  ({List<CardData> cards, List<SkippedRow> skipped}) parseCsv(String content) {
+  ({List<CardData> cards, List<SkippedEntry> skipped}) parseCsv(
+    String content,
+  ) {
     final withoutBom = content.startsWith(_byteOrderMark)
         ? content.substring(1)
         : content;
@@ -131,16 +133,16 @@ class DeckImportService {
     final columns = headerRow == null ? 3 : rows[headerRow].length;
 
     final cards = <CardData>[];
-    final skipped = <SkippedRow>[];
+    final skipped = <SkippedEntry>[];
     for (var i = 0; i < rows.length; i++) {
       final row = rows[i];
-      final rowNumber = i + 1;
+      final location = 'Row ${i + 1}';
       if (i == headerRow || _isBlank(row)) continue;
 
       if (row.length < 3) {
         skipped.add(
-          SkippedRow(
-            rowNumber,
+          SkippedEntry(
+            location,
             'expected 3 columns (deck, front, back), found ${row.length}',
           ),
         );
@@ -150,8 +152,8 @@ class DeckImportService {
           .skip(columns)
           .any((field) => field.toString().trim().isNotEmpty)) {
         skipped.add(
-          SkippedRow(
-            rowNumber,
+          SkippedEntry(
+            location,
             'expected $columns columns, found ${row.length}: '
             'a field containing ${_separators[separator]} needs quotes',
           ),
@@ -166,7 +168,7 @@ class DeckImportService {
       );
       final problem = _problemWith(card);
       if (problem != null) {
-        skipped.add(SkippedRow(rowNumber, problem));
+        skipped.add(SkippedEntry(location, problem));
       } else {
         cards.add(card);
       }
@@ -255,13 +257,14 @@ class CardData {
   CardData({required this.path, required this.front, required this.back});
 }
 
-/// A CSV row an import left out, and why.
-class SkippedRow {
-  /// The row's number as a spreadsheet shows it: the first row is row 1.
-  final int rowNumber;
+/// Something in an import file that was left out, and why.
+class SkippedEntry {
+  /// Where it is in the file, e.g. "Row 3": rows are numbered as a
+  /// spreadsheet shows them, from 1.
+  final String location;
   final String reason;
 
-  const SkippedRow(this.rowNumber, this.reason);
+  const SkippedEntry(this.location, this.reason);
 }
 
 /// Why an import couldn't start, worded to follow "Import failed: ".
@@ -282,11 +285,11 @@ class ImportResult {
   /// or came earlier in the file.
   final int duplicateCount;
 
-  final List<SkippedRow> skippedRows;
+  final List<SkippedEntry> skipped;
 
   const ImportResult({
     required this.importedCount,
     required this.duplicateCount,
-    required this.skippedRows,
+    required this.skipped,
   });
 }
