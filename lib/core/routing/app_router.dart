@@ -6,6 +6,7 @@ import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dar
 import 'package:lapse/features/decks/presentation/screens/deck_form_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
 import 'package:lapse/features/cards/presentation/screens/card_browser_screen.dart';
+import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/settings/presentation/screens/settings_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/screens/review_stats_screen.dart';
@@ -56,6 +57,10 @@ final appRouter = GoRouter(
       path: Routes.cardBrowser,
       pageBuilder: (context, state) =>
           buildPage(state, const CardBrowserScreen()),
+    ),
+    GoRoute(
+      path: Routes.importCards,
+      pageBuilder: (context, state) => buildPage(state, const ImportScreen()),
     ),
     GoRoute(
       path: Routes.deckNew,
