@@ -11,6 +11,20 @@ import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/import_export/data/import_service.dart';
 
+/// Fails the [failOn]th card it creates, after creating the ones before it.
+class _FailingCardRepository extends CardRepository {
+  _FailingCardRepository({super.dbHelper, required this.failOn});
+
+  final int failOn;
+  int _created = 0;
+
+  @override
+  Future<Flashcard> create(Flashcard card, {Transaction? txn}) {
+    if (++_created == failOn) throw StateError('disk full');
+    return super.create(card, txn: txn);
+  }
+}
+
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
@@ -28,7 +42,7 @@ void main() {
     helper = DatabaseHelper.forTesting(dbName: 'test_import.db');
     deckRepo = DeckRepository(dbHelper: helper);
     cardRepo = CardRepository(dbHelper: helper);
-    importer = DeckImportService(deckRepo, cardRepo);
+    importer = DeckImportService(deckRepo, cardRepo, dbHelper: helper);
     tempDir = Directory.systemTemp.createTempSync('lapse_import_test');
   });
 
@@ -174,6 +188,22 @@ void main() {
       expect(result.duplicateCount, 1);
       final spanish = (await deckRepo.getAll()).single;
       expect(await cardRepo.getByDeckId(spanish.deckId), hasLength(3));
+    });
+
+    test('a failed write saves nothing, not even the decks', () async {
+      final failing = DeckImportService(
+        deckRepo,
+        _FailingCardRepository(dbHelper: helper, failOn: 3),
+        dbHelper: helper,
+      );
+      final file = writeCsv(
+        '${header}Spanish,uno,one\nSpanish,dos,two\nFrench,un,one',
+      );
+
+      await expectLater(failing.importDeckFromCSV(file), throwsStateError);
+
+      expect(await deckRepo.getAll(), isEmpty);
+      expect(await cardRepo.getAllCards(), isEmpty);
     });
   });
 }
