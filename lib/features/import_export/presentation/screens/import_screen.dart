@@ -217,6 +217,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       showBackButton: true,
       showSettingsButton: false,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: ListView(
