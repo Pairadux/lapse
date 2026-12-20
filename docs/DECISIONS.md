@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — JSON import skips and reports unknown fields
+- **Decision:** a JSON deck or card with a field Lapse doesn't read (e.g. `"hint"`) is skipped and listed with the field's name; an unknown field at the top level fails the import. Values must be strings (`42` is refused, not converted). The format is `{"decks": [{"deck": path, "cards": [{"front", "back"}]}]}`, grouped by deck so the AI writes each path once, and detected by content rather than file extension.
+- **Why:** the owner's choice: no text is lost without notice, and the AI prompt (`docs/import-format.md`) lists the only allowed fields. Converting numbers could alter them (`1.50` → `1.5`). Content detection lets the same parser serve pasted text (unit 3); a `[` counts as JSON only when an object follows, since a CSV deck name may start with one (`[N5] Vocab`).
+
 ## 2026-12-20 — Import for AI-generated decks: JSON plus hardened CSV, paste and preview
 - **Decision:** the owner's answers to the import review (`docs/design/import.md`). JSON becomes the documented format for AI output; CSV stays for export and round-trips, with its gaps fixed. Import gains pasted text and a preview before saving; undo is left out. Card sides stay capped at 300 characters, and the format spec says so. Cards stay front/back, and the format leaves room for a card type later. The work lands in three units, in order: CSV hardening with a one-transaction write, JSON import with a written spec, then paste and preview.
 - **Why:** JSON either parses or fails at an exact position, while CSV quoting mistakes misparse silently. Paste matters most on the iPhone, where AI output lives in a chat app. Undo needs import batches tracked in the schema; a preview catches most mistakes before anything is written. Short sides suit study, and raising the cap later is easy (P1-08). Reverse and cloze cards would wait on the paused Note/Card split.

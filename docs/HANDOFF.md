@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (import unit 1 in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-20 (import unit 2 in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
@@ -16,12 +16,13 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **PR #214, `fix/csv-import-hardening`** (import review, unit 1 of 3): header detection, `,` / `;` / tab separators, trimmed deck names and sides, extra-field rows reported, in-file duplicates, a clear non-UTF-8 error, one transaction for the whole import. Waiting on CI and the owner's OK to merge. Not tried by hand in the running app (`just smoke` doesn't cover import).
+- **PR #215, `feat/json-import`** (import review, unit 2 of 3): JSON import detected by content, errors with line/column or `Deck 2, card 5`, unknown fields skipped and reported (owner's choice), picker offers `.json` / `.csv` / `.tsv` / `.txt`, and **`docs/import-format.md`**, a ready-to-paste AI prompt with fixed rules (the owner asked for one to feed the AI). Waiting on CI and the owner's OK to merge. Not tried by hand in the running app (`just smoke` can't drive the native file picker).
+- Unit 1 (CSV hardening, #214) is merged.
 
 ## Next step
-1. Merge #214 after the owner's OK.
-2. **Import unit 2, JSON import and a format spec**: needs its own OK. Proposed shape, grouped by deck: `{"decks": [{"deck": "Spanish::Verbs", "cards": [{"front": "…", "back": "…"}]}]}`. Errors give a line and column, or "deck 2, card 5: …". The spec goes in `docs/import-format.md`: layout, the 300-character cap, line breaks, and which Markdown renders (check `flutter_markdown_plus` first). The picker gains `.json`, and probably `.tsv` / `.txt` now that tabs are read. Reuse `_problemWith` and the transaction write from unit 1.
-3. **Import unit 3, paste and preview**: needs its own OK. Destination → file or pasted text (format detected) → preview ("62 cards in 3 new decks, 4 duplicates, 2 rows skipped", reasons listed; the skip-duplicates toggle moves here) → Import. Plus a "Copy AI instructions" button. The preview needs a read-only plan step (which decks are new, which fronts duplicate) split from the write.
+1. Merge #215 after the owner's OK.
+2. **Import unit 3, paste and preview**: needs its own OK. Destination → file or pasted text (`DeckImportService.parse` already detects the format) → preview ("62 cards in 3 new decks, 4 duplicates, 2 skipped", reasons listed; the skip-duplicates toggle moves here) → Import. Plus a **Copy AI instructions** button. Its text must come from one source shared with `docs/import-format.md` (e.g. move the prompt to an asset and have the doc link to it, or a test that checks they match). The preview needs a read-only plan step (which decks are new, which fronts duplicate) split from the transaction write in `_createCardsInDecks`.
+3. Candidate for later (not import): a single Enter in the card editor renders as a space, because `MarkdownBody` keeps soft line breaks off. Users likely expect a new line.
 4. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
@@ -29,8 +30,8 @@
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
-- None blocking. The import answers (JSON + hardened CSV; paste and preview, no undo; keep 300; front/back only) are in DECISIONS.
-- Minor, noted in #214: import compares fronts exactly, while the card editor's duplicate check ignores case. Left alone unless the owner wants them to match.
+- None blocking. Import decisions are in DECISIONS (2026-12-20, two entries).
+- Minor: import compares fronts exactly, while the card editor's duplicate check ignores case. Left alone unless the owner wants them to match.
 
 ## Gotchas
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
