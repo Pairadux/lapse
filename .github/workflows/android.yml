@@ -33,7 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner's default JDK (25) is newer than Gradle 8.14 supports.
+      # Pinned so runner image updates can't break the build (the image moved
+      # to JDK 25 before this project's Gradle supported it).
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
