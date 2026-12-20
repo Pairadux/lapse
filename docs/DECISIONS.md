@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Android test builds: signed APK on a rolling GitHub pre-release, built in CI only (P1-18)
+- **Decision:** a manual run of `android.yml` builds an APK signed with an upload key (GitHub secrets, created once by `just android-keystore`) and replaces the `android-test` pre-release. The version code is the workflow run number. Testers sign up on the same Supabase project. No Android SDK on the owner's machine; PRs touching Android get a CI compile check.
+- **Why:** the owner's brother wants to test on Android. The owner chose a GitHub pre-release over Google Play internal testing ($25 account, more setup) and Firebase App Distribution, and CI-only builds over installing the Android SDK locally. One rolling pre-release keeps a single download link; a fixed upload key lets each build install over the last. Per-user row limits and RLS already separate accounts. Android stays a test target: the 1.0 goal is still Linux + iPhone.
+
 ## 2026-12-20 — Keep the app ID; bridge it to the desktop file with `StartupWMClass` (P1-15)
 - **Decision:** the Linux app ID stays `co.lapseapp.lapse`; the packaged `co.lapseapp.Lapse.desktop` gets `StartupWMClass=co.lapseapp.lapse` so desktops can match the running window to its entry and icon.
 - **Why:** `path_provider` names the data folder after the app ID (`~/.local/share/co.lapseapp.lapse`), so renaming the ID to match the desktop file would strand existing data. On Wayland the icon an app sets on its own window is ignored; bars and launchers find the icon through the installed desktop entry, so `setIcon` only helps on X11.

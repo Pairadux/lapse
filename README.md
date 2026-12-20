@@ -69,6 +69,10 @@ yay -S lapse-appimage
 
 Download the latest `.zip` from [GitHub Releases](https://github.com/Pairadux/lapse/releases), extract, and run `lapse.exe`.
 
+### Android (test builds)
+
+On the phone, open the [`android-test` pre-release](https://github.com/Pairadux/lapse/releases/tag/android-test), download `lapse.apk`, open it, and allow installs from your browser when Android asks. Newer test builds install over the old one and keep your data.
+
 ### Linux (Other)
 
 Download the latest `.AppImage` from [GitHub Releases](https://github.com/Pairadux/lapse/releases), make it executable, and run it:
