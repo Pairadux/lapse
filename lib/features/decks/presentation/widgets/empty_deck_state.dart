@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
 
 class EmptyDeckState extends StatelessWidget {

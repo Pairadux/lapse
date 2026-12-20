@@ -1,5 +1,6 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
+import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 import 'spacing.dart';
 
@@ -134,12 +135,16 @@ abstract class AppTheme {
       ),
       behavior: SnackBarBehavior.floating,
     ),
+    // material_ui dims behind Material 3 dialogs and drawers with the
+    // scheme's scrim at 32%; keep the 54% black the app was designed with.
     dialogTheme: DialogThemeData(
+      barrierColor: Colors.black54,
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Spacing.radiusXl),
       ),
     ),
+    drawerTheme: const DrawerThemeData(scrimColor: Colors.black54),
     popupMenuTheme: PopupMenuThemeData(
       color: AppColors.surfaceElevated,
       shape: RoundedRectangleBorder(

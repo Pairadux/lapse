@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:modern_titlebar_buttons/modern_titlebar_buttons.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:lapse/core/theme/app_colors.dart';

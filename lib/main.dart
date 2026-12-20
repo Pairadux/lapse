@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toastification/toastification.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -115,7 +115,13 @@ class LapseApp extends ConsumerWidget {
             );
           }
 
-          return _ConnectivityToast(child: content);
+          // Gives packages still on the legacy Material library (markdown,
+          // title bar buttons, charts) the app's theme. Remove once they all
+          // build on material_ui.
+          // ignore: deprecated_member_use
+          return MaterialUiCompatibilityBridge(
+            child: _ConnectivityToast(child: content),
+          );
         },
       ),
     );
