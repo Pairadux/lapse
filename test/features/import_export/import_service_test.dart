@@ -409,13 +409,13 @@ void main() {
     );
   });
 
-  group('importDeckFromCSV', () {
+  group('importFile', () {
     test('an invalid row does not stop the rows after it', () async {
       final file = writeCsv(
         '${header}Spanish,uno,one\n,dos,two\nFrench,un,one',
       );
 
-      final result = await importer.importDeckFromCSV(file);
+      final result = await importer.importFile(file);
 
       expect(result.importedCount, 2);
       expect(result.duplicateCount, 0);
@@ -426,9 +426,9 @@ void main() {
 
     test('counts duplicates it skips', () async {
       final file = writeCsv('${header}Spanish,uno,one\nSpanish,dos,two');
-      await importer.importDeckFromCSV(file);
+      await importer.importFile(file);
 
-      final result = await importer.importDeckFromCSV(
+      final result = await importer.importFile(
         writeCsv('${header}Spanish,uno,one\nSpanish,tres,three'),
         skipDuplicates: true,
       );
@@ -440,7 +440,7 @@ void main() {
     });
 
     test('skips a card repeated within the file', () async {
-      final result = await importer.importDeckFromCSV(
+      final result = await importer.importFile(
         writeCsv('Spanish,uno,one\nSpanish,uno,ONE\nFrench,uno,one'),
         skipDuplicates: true,
       );
@@ -450,7 +450,7 @@ void main() {
     });
 
     test('imports repeats when not skipping duplicates', () async {
-      final result = await importer.importDeckFromCSV(
+      final result = await importer.importFile(
         writeCsv('Spanish,uno,one\nSpanish,uno,one'),
       );
 
@@ -459,9 +459,9 @@ void main() {
     });
 
     test('spaces around deck names reuse the existing decks', () async {
-      await importer.importDeckFromCSV(writeCsv('Spanish::Verbs,uno,one'));
+      await importer.importFile(writeCsv('Spanish::Verbs,uno,one'));
 
-      await importer.importDeckFromCSV(
+      await importer.importFile(
         writeCsv('Spanish :: Verbs,dos,two\n Spanish ,tres,three'),
       );
 
@@ -479,7 +479,7 @@ void main() {
         ..writeAsBytesSync(latin1.encode('Español,uno,one'));
 
       await expectLater(
-        importer.importDeckFromCSV(file),
+        importer.importFile(file),
         throwsA(
           isA<ImportException>().having(
             (e) => e.toString(),
@@ -489,6 +489,27 @@ void main() {
         ),
       );
       expect(await deckRepo.getAll(), isEmpty);
+    });
+
+    test('imports a JSON file', () async {
+      final file = File(join(tempDir.path, 'import.json'))
+        ..writeAsStringSync(
+          '{"decks": [{"deck": "Spanish::Verbs", "cards": ['
+          '{"front": "hablar", "back": "to speak"}, {"front": "", "back": "b"}'
+          ']}]}',
+        );
+
+      final result = await importer.importFile(file);
+
+      expect(result.importedCount, 1);
+      expect(skippedAt(result.skipped), {'Deck 1, card 2': 'front is empty'});
+      final verbs = (await deckRepo.getAll()).singleWhere(
+        (d) => d.deckName == 'Verbs',
+      );
+      expect(
+        (await cardRepo.getByDeckId(verbs.deckId)).single.back,
+        'to speak',
+      );
     });
 
     test('a failed write saves nothing, not even the decks', () async {
@@ -501,7 +522,7 @@ void main() {
         '${header}Spanish,uno,one\nSpanish,dos,two\nFrench,un,one',
       );
 
-      await expectLater(failing.importDeckFromCSV(file), throwsStateError);
+      await expectLater(failing.importFile(file), throwsStateError);
 
       expect(await deckRepo.getAll(), isEmpty);
       expect(await cardRepo.getAllCards(), isEmpty);

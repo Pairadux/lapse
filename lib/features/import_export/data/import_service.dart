@@ -18,25 +18,27 @@ class DeckImportService {
     DatabaseHelper? dbHelper,
   }) : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
-  /// Imports cards from a CSV file, optionally under [parentDeckId].
+  /// Imports cards from a JSON or CSV file (see [parse]), optionally under
+  /// [parentDeckId].
   ///
   /// When [parentDeckId] is null, decks are created from the root.
   /// When [skipDuplicates] is true, cards whose front text already
   /// exists in the target deck, or comes earlier in the file, are skipped.
   ///
-  /// Rows the app couldn't save or sync are skipped before anything is
+  /// Entries the app couldn't save or sync are skipped before anything is
   /// created, and listed in the result's [ImportResult.skipped]. The
   /// rest are written in one transaction: if any write fails, nothing is
   /// saved.
   ///
-  /// Throws [ImportException] if the file isn't UTF-8 text.
-  Future<ImportResult> importDeckFromCSV(
-    File csvFile, {
+  /// Throws [ImportException] if the file isn't UTF-8 text or isn't JSON
+  /// that [parseJson] can read.
+  Future<ImportResult> importFile(
+    File file, {
     String? parentDeckId,
     bool skipDuplicates = false,
   }) async {
-    final content = _decodeUtf8(await csvFile.readAsBytes());
-    final parsed = parseCsv(content);
+    final content = _decodeUtf8(await file.readAsBytes());
+    final parsed = parse(content);
     final (:imported, :duplicates) = await _createCardsInDecks(
       parsed.cards,
       parentDeckId: parentDeckId,
