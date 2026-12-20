@@ -141,6 +141,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/design/ui.md` | Study session visuals, deck detail layout, desktop title bar |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
+| `docs/import-format.md` | The JSON and CSV import formats, and the prompt that makes an AI write importable decks |
 | `docs/setup/testflight.md` | One-time App Store Connect / TestFlight setup |
 | `docs/setup/android.md` | Android test builds: upload key, publishing, installing on a tester's phone |
 | `docs/note-card-rework-plan.md` | Paused Note/Card split plan (see DECISIONS before resuming) |

@@ -1,0 +1,76 @@
+# Import format and AI prompt
+
+Lapse imports cards from **JSON** (the format to ask an AI for) or **CSV** (what Lapse exports). This page gives a prompt that makes an AI write JSON Lapse can import without edits, then the rules for people.
+
+## Using the prompt
+
+1. Copy the prompt below into a new chat, then add what you want, for example: *"60 cards on Spanish irregular preterite verbs, deck Spanish::Verbs::Preterite."* To avoid pasting it every time, save it once as the custom instructions of a project or assistant in your AI app. Every chat there then follows it.
+2. Copy the JSON block from the reply and save it as a `.json` file. On the iPhone, save it to Files. (Pasting straight into Lapse is planned.)
+3. In Lapse: drawer → **Import**, pick the destination deck, then the file. Lapse lists anything it skipped, with where it is (e.g. *Deck 2, card 5: back is empty*). If an import fails partway, nothing is saved.
+
+## The prompt
+
+````text
+You are writing flashcards for Lapse, a spaced-repetition app that imports them from JSON. Follow these rules exactly.
+
+OUTPUT
+- Put the cards in one JSON code block, in exactly this shape:
+
+{
+  "decks": [
+    {
+      "deck": "Spanish::Verbs",
+      "cards": [
+        { "front": "hablar", "back": "to speak" },
+        { "front": "comer", "back": "to eat" }
+      ]
+    }
+  ]
+}
+
+- If the cards don't fit in one reply, end the block after a complete deck with valid, closed JSON, and say so. I'll ask for the rest in a new block. Lapse can't read JSON that is cut off.
+
+FIELDS
+- Use only these fields: "decks" at the top, "deck" and "cards" on each deck, "front" and "back" on each card. Lapse skips any deck or card with another field, so no "hint", "notes", "tags", "id" or "type".
+- "deck" is the deck's path: deck names separated by "::" for sub-decks, e.g. "Spanish::Verbs::Irregular". Each name is 1 to 50 characters. Lapse creates these decks under the deck I import into, so don't add an extra top-level deck unless I ask. Put all the cards for one deck in one entry.
+- "front" and "back" are always strings in double quotes, even for numbers ("42", not 42), and are never empty.
+
+LENGTH
+- Each front and each back is at most 300 characters, counting Markdown symbols. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
+
+TEXT AND FORMATTING
+- Escape text as JSON requires: \" for a double quote, \\ for a backslash, \n for a line break.
+- Cards display Markdown. A single \n inside a paragraph shows as a space, so use \n\n to start a new line, or a list with each "- " item on its own line.
+- Use only **bold**, *italics*, `inline code`, lists, > quotes, links, and code blocks fenced with ```.
+- Don't use LaTeX or $...$ math (write x^2 or x²), HTML, images, tables, or headings.
+
+GOOD CARDS
+- One fact or idea per card: the front asks or cues, the back answers briefly.
+- Make each front specific enough to have one right answer.
+- Don't repeat a front within a deck.
+````
+
+## What import does
+
+- **Decks:** each path is created under the destination deck you pick. A deck that already exists there (same name, same parent) is reused.
+- **Trimming:** spaces around deck names and around each side are removed, as the editors remove them. `Spanish :: Verbs` is the same deck as `Spanish::Verbs`.
+- **Duplicates:** with *Skip duplicate cards* on, a card is skipped if its front already exists in its deck or appears earlier in the file. Fronts are compared exactly, so `Hablar` and `hablar` differ.
+- **Skipped and listed:** a deck or card with a missing or unknown field, a front, back or deck that isn't a quoted string, an empty side, a side over 300 characters, an empty deck name or one over 50 characters, or a deck with no cards.
+- **Whole import fails, with a message:** the file isn't UTF-8; the JSON isn't valid (the message gives the line and column); there's no `"decks"` list at the top; or the top level has another field. Nothing is saved, and the same goes for a failure while saving.
+- Lapse treats the file as JSON when it starts with `{`, or with `[` followed by `{`. Anything else is read as CSV.
+
+## CSV
+
+Lapse exports CSV and imports it back. For AI output, JSON is safer: a quoting mistake in CSV can shift text between columns.
+
+- Three columns, `deck,front,back`, with `deck` a path as above. A header row is optional, and is recognised only if it reads `deck,front,back` (any letter case).
+- Columns are separated by commas, semicolons or tabs: whichever comes first in the file, outside quotes.
+- Put a field in double quotes if it contains the separator, a double quote, or a line break, and double any quotes inside it: `"He said ""hola"", then left"`.
+- A row with more columns than the header names (or three, without a header) is skipped, since that usually means a field needed quotes. Extra columns that the header names are ignored.
+- Skipped rows are numbered as a spreadsheet shows them, from 1.
+
+## Markdown on cards
+
+Cards render GitHub-flavoured Markdown (`flutter_markdown_plus`, default settings). A single line break inside a paragraph renders as a space; a blank line starts a new paragraph. Links open in the browser. LaTeX isn't supported. Tables, headings and images do render but haven't been checked on the study card, so the prompt leaves them out.
+
+*For maintainers:* keep the prompt in step with the code. The limits come from `Flashcard.maxTextLength` and `Deck.maxNameLength`, and the fields from `DeckImportService.parseJson`.
