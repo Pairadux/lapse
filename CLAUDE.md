@@ -56,7 +56,7 @@ For UI or behavior changes, also run the app (`just run`) and say what was check
 ### 6. Pull request
 - Push, then `gh pr create` against `main`. **Always add labels** (a type such as `bug` / `enhancement` / `documentation` / `infrastructure`, plus an area such as `study` / `cards` / `decks` / `auth/sync`).
 - Title: conventional-commit style. Body: roadmap item ID, the What / Effect on the app overview, verification done, follow-ups.
-- CI must be green: `ci.yml` (format, analyze, test) on every PR, and `testflight.yml` (iOS compile check) on PRs touching `ios/` or `pubspec.*`.
+- CI must be green: `ci.yml` (format, analyze, test) on every PR, `testflight.yml` (iOS compile check) on PRs touching `ios/` or `pubspec.*`, and `android.yml` (APK compile check) on PRs touching `android/` or `pubspec.*`.
 
 ### 7. Merge — only after the owner's OK
 ```bash

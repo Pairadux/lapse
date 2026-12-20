@@ -5,32 +5,33 @@
 **Last updated:** 2026-12-20 · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-16 (#207), P1-17 (#206). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
-- **Remaining Phase 1:** P1-09 material_ui migration, P1-12 verify nested-deck back navigation, P1-13 tooling deprecations. Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
+- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- **Remaining Phase 1:** P1-09 material_ui migration, P1-12 verify nested-deck back navigation, P1-13 tooling deprecations, P1-18 Android test builds (in review). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
 - `flutter-release-check.yml` (weekly, Mondays 15:00 UTC) ran by hand after #207 merged and passed (stable is 3.50.3). It fails once Flutter 3.52 is stable — then remove `GradientBox` (Phase 2 Engineering item).
 - 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards (as of 2026-12-17; nothing has synced since).
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
 - The `main` ruleset requires a PR, rebase-merge, and a green `check` (see DECISIONS).
-- Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. TestFlight signing and upload wait on Apple enrollment (P1-11).
+- Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother tests on Android (P1-18). TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **P1-15** on `fix/linux-window-icon` — PR open, **waiting for the owner's merge OK**.
-  - `assets/icons/icon-other.png` is now bundled (`windowIconAsset` in `main.dart`; `test/window_icon_test.dart` fails if it isn't). The GTK "Error loading icon" warning is gone. The PR touches `pubspec.yaml`, so the iOS compile check runs too.
-  - `StartupWMClass=co.lapseapp.lapse` added to the packaged desktop file (owner asked for it). Unverified: nothing is installed on the owner's machine.
-  - On the owner's Hyprland setup nothing visible changes: Wayland ignores app-set window icons and their waybar has no taskbar.
-  - Also fixed the smoke test's timing: without `SHOT_DIR` it tapped mid-transition and failed at the second drawer open; it had only passed because screenshot pauses gave transitions time. `pumpUntil` now settles 0.5 s after each match. `just smoke` passed 3/3 (2 without screenshots, 1 with).
-- **Next, owner-requested (not yet a roadmap item): Android builds** so the owner's brother can test on his Android phone. Needs an overview and answers on distribution and signing before work starts.
+- **P1-18** on `feat/android-test-builds` — PR open, **waiting for the owner's merge OK**.
+  - Manifest: `INTERNET` (release builds had none: no sign-in or sync), `RECEIVE_BOOT_COMPLETED`, the plugin's two scheduled-notification receivers, label "Lapse". Gradle: core library desugaring (the notifications plugin requires it), release signing from `android/key.properties` (falls back to the debug key when absent).
+  - `.github/workflows/android.yml`: PRs touching `android/` or `pubspec.*` → debug-signed compile check; manual runs → APK signed with the upload key, published by replacing the `android-test` pre-release (version code = run number).
+  - `just android-keystore`: the owner runs it once (`! just android-keystore`); it creates the key in `~/.local/share/lapse-android-signing/`, sets the two `ANDROID_KEYSTORE_*` secrets, and the owner backs up the keystore and password file. Claude never sees the password.
+  - Verified so far: the PR's CI compile check (the first Android build in this repo's CI). **Not verified:** any run on a device; reminders on Android; the signed publish path (needs the secrets, and manual runs only work once the workflow is on `main`).
+  - If the app crashes at launch on Android 12L+, suspect the desugaring/WindowManager issue in the flutter_local_notifications README (flutter#110658).
 
 ## Next step
-1. Owner OK → merge `fix/linux-window-icon`.
-2. Android testing builds — post the overview, settle distribution (APK vs Play testing) and signing, add it to ROADMAP, then branch.
-3. Remaining Phase 1: P1-12 needs a mobile check (an Android build would help); P1-13 is CI/CLI housekeeping; P1-09 is the largest (no runtime change).
-4. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
-5. Owner priority for later (Phase 2): making import ready for AI-generated decks — brief in `docs/design/import.md`.
+1. Owner OK → merge `feat/android-test-builds`.
+2. Owner runs `just android-keystore` and backs up the two files; then `gh workflow run android.yml`, check the run, and send the brother the `android-test` link.
+3. With the brother's phone: sign up, sync, a study session, reminders; P1-12 (nested-deck back navigation) can be checked there too.
+4. Remaining Phase 1: P1-13 is CI/CLI housekeeping (also covers `actions/checkout@v4` in the new workflow); P1-09 is the largest (no runtime change).
+5. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
+6. Owner priority for later (Phase 2): making import ready for AI-generated decks — brief in `docs/design/import.md`.
 
 ## Open questions for the owner
-- Android distribution and signing (see Next step 2).
+- None pending.
 
 ## Gotchas
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
