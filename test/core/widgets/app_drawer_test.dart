@@ -8,20 +8,32 @@ import 'package:lapse/core/widgets/app_drawer.dart';
 void main() {
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
-  Future<void> pumpOpenDrawer(WidgetTester tester) async {
+  Future<void> pumpOpenDrawer(
+    WidgetTester tester, {
+    VoidCallback? onDataChanged,
+  }) async {
     final router = GoRouter(
       routes: [
         GoRoute(
           path: Routes.home,
           builder: (_, _) => Scaffold(
             key: scaffoldKey,
-            drawer: const AppDrawer(),
+            drawer: AppDrawer(onDataChanged: onDataChanged),
             body: const Text('home'),
           ),
         ),
         GoRoute(
           path: Routes.stats,
           builder: (_, _) => const Scaffold(body: Text('stats screen')),
+        ),
+        GoRoute(
+          path: Routes.importCards,
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.pop(true),
+              child: const Text('finish import'),
+            ),
+          ),
         ),
       ],
     );
@@ -56,5 +68,22 @@ void main() {
 
     expect(find.text('stats screen'), findsOneWidget);
     expect(scaffoldKey.currentState!.isDrawerOpen, isFalse);
+  });
+
+  testWidgets('Import opens the import screen and refreshes after it', (
+    tester,
+  ) async {
+    var refreshes = 0;
+    await pumpOpenDrawer(tester, onDataChanged: () => refreshes++);
+
+    await tester.tap(find.text('Import'));
+    await tester.pumpAndSettle();
+    expect(refreshes, 0);
+
+    await tester.tap(find.text('finish import'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('home'), findsOneWidget);
+    expect(refreshes, 1);
   });
 }

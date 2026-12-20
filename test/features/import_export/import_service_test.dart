@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -36,7 +35,6 @@ void main() {
   late DeckRepository deckRepo;
   late CardRepository cardRepo;
   late DeckImportService importer;
-  late Directory tempDir;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -44,18 +42,26 @@ void main() {
     deckRepo = DeckRepository(dbHelper: helper);
     cardRepo = CardRepository(dbHelper: helper);
     importer = DeckImportService(deckRepo, cardRepo, dbHelper: helper);
-    tempDir = Directory.systemTemp.createTempSync('lapse_import_test');
   });
 
   tearDown(() async {
     await helper.close();
     final dbPath = await getDatabasesPath();
     await deleteDatabase(join(dbPath, 'test_import.db'));
-    tempDir.deleteSync(recursive: true);
   });
 
-  File writeCsv(String content) =>
-      File(join(tempDir.path, 'import.csv'))..writeAsStringSync(content);
+  /// Plans and commits [content], as the import screen does.
+  Future<ImportPlan> importText(
+    String content, {
+    bool skipDuplicates = false,
+  }) async {
+    final plan = await importer.plan(
+      importer.parse(content),
+      skipDuplicates: skipDuplicates,
+    );
+    await importer.commit(plan);
+    return plan;
+  }
 
   Map<String, String> skippedAt(List<SkippedEntry> entries) => {
     for (final entry in entries) entry.location: entry.reason,
@@ -411,7 +417,7 @@ void main() {
 
   group('plan', () {
     test('lists the decks it would create, and writes nothing', () async {
-      await importer.importFile(writeCsv('Spanish,uno,one'));
+      await importText('Spanish,uno,one');
 
       final plan = await importer.plan(
         importer.parseCsv(
@@ -429,7 +435,7 @@ void main() {
     });
 
     test('looks for decks under the destination', () async {
-      await importer.importFile(writeCsv('Spanish,uno,one\nLanguages,a,b'));
+      await importText('Spanish,uno,one\nLanguages,a,b');
       final languages = (await deckRepo.getAll()).singleWhere(
         (d) => d.deckName == 'Languages',
       );
@@ -443,7 +449,7 @@ void main() {
     });
 
     test('a deck whose cards are all duplicates is not counted', () async {
-      await importer.importFile(writeCsv('Spanish,uno,one'));
+      await importText('Spanish,uno,one');
 
       final plan = await importer.plan(
         importer.parseCsv('Spanish::Verbs,uno,one\nSpanish,uno,one'),
@@ -471,61 +477,55 @@ void main() {
     });
   });
 
-  group('importFile', () {
+  group('plan and commit', () {
     test('an invalid row does not stop the rows after it', () async {
-      final file = writeCsv(
+      final plan = await importText(
         '${header}Spanish,uno,one\n,dos,two\nFrench,un,one',
       );
 
-      final result = await importer.importFile(file);
-
-      expect(result.importedCount, 2);
-      expect(result.duplicateCount, 0);
-      expect(skippedAt(result.skipped), {'Row 3': 'deck path is empty'});
+      expect(plan.cards, hasLength(2));
+      expect(plan.duplicateCount, 0);
+      expect(skippedAt(plan.skipped), {'Row 3': 'deck path is empty'});
       final deckNames = (await deckRepo.getAll()).map((d) => d.deckName);
       expect(deckNames, unorderedEquals(['Spanish', 'French']));
     });
 
     test('counts duplicates it skips', () async {
-      final file = writeCsv('${header}Spanish,uno,one\nSpanish,dos,two');
-      await importer.importFile(file);
+      await importText('${header}Spanish,uno,one\nSpanish,dos,two');
 
-      final result = await importer.importFile(
-        writeCsv('${header}Spanish,uno,one\nSpanish,tres,three'),
+      final plan = await importText(
+        '${header}Spanish,uno,one\nSpanish,tres,three',
         skipDuplicates: true,
       );
 
-      expect(result.importedCount, 1);
-      expect(result.duplicateCount, 1);
+      expect(plan.cards, hasLength(1));
+      expect(plan.duplicateCount, 1);
       final spanish = (await deckRepo.getAll()).single;
       expect(await cardRepo.getByDeckId(spanish.deckId), hasLength(3));
     });
 
     test('skips a card repeated within the file', () async {
-      final result = await importer.importFile(
-        writeCsv('Spanish,uno,one\nSpanish,uno,ONE\nFrench,uno,one'),
+      final plan = await importText(
+        'Spanish,uno,one\nSpanish,uno,ONE\nFrench,uno,one',
         skipDuplicates: true,
       );
 
-      expect(result.importedCount, 2);
-      expect(result.duplicateCount, 1);
+      expect(plan.cards, hasLength(2));
+      expect(plan.duplicateCount, 1);
     });
 
     test('imports repeats when not skipping duplicates', () async {
-      final result = await importer.importFile(
-        writeCsv('Spanish,uno,one\nSpanish,uno,one'),
-      );
+      final plan = await importText('Spanish,uno,one\nSpanish,uno,one');
 
-      expect(result.importedCount, 2);
-      expect(result.duplicateCount, 0);
+      expect(plan.cards, hasLength(2));
+      expect(plan.duplicateCount, 0);
+      expect(await cardRepo.getAllCards(), hasLength(2));
     });
 
     test('spaces around deck names reuse the existing decks', () async {
-      await importer.importFile(writeCsv('Spanish::Verbs,uno,one'));
+      await importText('Spanish::Verbs,uno,one');
 
-      await importer.importFile(
-        writeCsv('Spanish :: Verbs,dos,two\n Spanish ,tres,three'),
-      );
+      await importText('Spanish :: Verbs,dos,two\n Spanish ,tres,three');
 
       final decks = await deckRepo.getAll();
       expect(
@@ -536,35 +536,14 @@ void main() {
       expect(await cardRepo.getByDeckId(verbs.deckId), hasLength(2));
     });
 
-    test('rejects a file that is not UTF-8, saving nothing', () async {
-      final file = File(join(tempDir.path, 'latin1.csv'))
-        ..writeAsBytesSync(latin1.encode('Español,uno,one'));
-
-      await expectLater(
-        importer.importFile(file),
-        throwsA(
-          isA<ImportException>().having(
-            (e) => e.toString(),
-            'message',
-            "the file isn't UTF-8 text. Save it as UTF-8 and try again",
-          ),
-        ),
+    test('imports JSON', () async {
+      final plan = await importText(
+        '{"decks": [{"deck": "Spanish::Verbs", "cards": ['
+        '{"front": "hablar", "back": "to speak"}, {"front": "", "back": "b"}'
+        ']}]}',
       );
-      expect(await deckRepo.getAll(), isEmpty);
-    });
 
-    test('imports a JSON file', () async {
-      final file = File(join(tempDir.path, 'import.json'))
-        ..writeAsStringSync(
-          '{"decks": [{"deck": "Spanish::Verbs", "cards": ['
-          '{"front": "hablar", "back": "to speak"}, {"front": "", "back": "b"}'
-          ']}]}',
-        );
-
-      final result = await importer.importFile(file);
-
-      expect(result.importedCount, 1);
-      expect(skippedAt(result.skipped), {'Deck 1, card 2': 'front is empty'});
+      expect(skippedAt(plan.skipped), {'Deck 1, card 2': 'front is empty'});
       final verbs = (await deckRepo.getAll()).singleWhere(
         (d) => d.deckName == 'Verbs',
       );
@@ -580,14 +559,35 @@ void main() {
         _FailingCardRepository(dbHelper: helper, failOn: 3),
         dbHelper: helper,
       );
-      final file = writeCsv(
-        '${header}Spanish,uno,one\nSpanish,dos,two\nFrench,un,one',
+      final plan = await failing.plan(
+        failing.parse(
+          '${header}Spanish,uno,one\nSpanish,dos,two\nFrench,un,one',
+        ),
       );
 
-      await expectLater(failing.importFile(file), throwsStateError);
+      await expectLater(failing.commit(plan), throwsStateError);
 
       expect(await deckRepo.getAll(), isEmpty);
       expect(await cardRepo.getAllCards(), isEmpty);
+    });
+  });
+
+  group('decodeFile', () {
+    test('reads UTF-8', () {
+      expect(DeckImportService.decodeFile(utf8.encode('Español')), 'Español');
+    });
+
+    test('rejects text that is not UTF-8', () {
+      expect(
+        () => DeckImportService.decodeFile(latin1.encode('Español,uno,one')),
+        throwsA(
+          isA<ImportException>().having(
+            (e) => e.toString(),
+            'message',
+            "the file isn't UTF-8 text. Save it as UTF-8 and try again",
+          ),
+        ),
+      );
     });
   });
 }

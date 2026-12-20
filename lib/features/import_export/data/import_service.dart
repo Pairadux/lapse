@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
@@ -20,29 +19,6 @@ class DeckImportService {
     this._cardRepository, {
     DatabaseHelper? dbHelper,
   }) : _dbHelper = dbHelper ?? DatabaseHelper.instance;
-
-  /// Imports cards from a JSON or CSV file (see [parse]), optionally under
-  /// [parentDeckId]: [plan], then [commit].
-  ///
-  /// Throws [ImportException] if the file isn't UTF-8 text or isn't JSON
-  /// that [parseJson] can read.
-  Future<ImportResult> importFile(
-    File file, {
-    String? parentDeckId,
-    bool skipDuplicates = false,
-  }) async {
-    final content = decodeFile(await file.readAsBytes());
-    final planned = await plan(
-      parse(content),
-      parentDeckId: parentDeckId,
-      skipDuplicates: skipDuplicates,
-    );
-    return ImportResult(
-      importedCount: await commit(planned),
-      duplicateCount: planned.duplicateCount,
-      skipped: planned.skipped,
-    );
-  }
 
   /// Works out what importing [parsed] under [parentDeckId] (the root when
   /// null) would do, without writing anything.
@@ -468,7 +444,8 @@ class SkippedEntry {
   const SkippedEntry(this.location, this.reason);
 }
 
-/// Why an import couldn't start, worded to follow "Import failed: ".
+/// Why an import couldn't start, worded to follow a prefix such as
+/// "Can't import: ".
 class ImportException implements Exception {
   final String message;
 
@@ -506,23 +483,6 @@ class ImportPlan {
     required this.cards,
     required this.deckCount,
     required this.newDeckPaths,
-    required this.duplicateCount,
-    required this.skipped,
-  });
-}
-
-/// What an import did.
-class ImportResult {
-  final int importedCount;
-
-  /// Cards left out because their front already existed in the target deck
-  /// or came earlier in the file.
-  final int duplicateCount;
-
-  final List<SkippedEntry> skipped;
-
-  const ImportResult({
-    required this.importedCount,
     required this.duplicateCount,
     required this.skipped,
   });
