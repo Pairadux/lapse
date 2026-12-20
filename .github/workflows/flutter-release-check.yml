@@ -1,0 +1,36 @@
+name: Flutter release check
+
+# Weekly reminder for the GradientBox workaround (lib/core/widgets/gradient_box.dart).
+# Fails, so GitHub emails the owner, once Flutter stable includes the Impeller
+# gradient fix (flutter/flutter#196997, first released in 3.52). Then: upgrade
+# Flutter, swap GradientBox back to DecoratedBox, and delete this workflow.
+
+on:
+  schedule:
+    - cron: '0 15 * * 1' # Mondays, 15:00 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  flutter-stable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare Flutter stable with the release that has the fix
+        shell: bash # -eo pipefail, so a failed download fails the step
+        env:
+          FIXED_IN: '3.52.0'
+        run: |
+          stable=$(curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json \
+            | jq -r '.current_release.stable as $hash | first(.releases[] | select(.hash == $hash)) | .version')
+          if [ -z "$stable" ]; then
+            echo "::error::Couldn't read the current Flutter stable version."
+            exit 1
+          fi
+          echo "Current Flutter stable: $stable"
+          oldest=$(printf '%s\n%s\n' "$FIXED_IN" "$stable" | sort -V | head -n1)
+          if [ "$oldest" = "$FIXED_IN" ]; then
+            echo "::error::Flutter $stable is stable and includes the Impeller gradient fix (flutter/flutter#196997). Upgrade Flutter, replace GradientBox with DecoratedBox, and delete this workflow."
+            exit 1
+          fi
+          echo "The fix isn't in stable yet."
