@@ -21,7 +21,7 @@ class DeckImportService {
   ///
   /// When [parentDeckId] is null, decks are created from the root.
   /// When [skipDuplicates] is true, cards whose front text already
-  /// exists in the target deck are skipped.
+  /// exists in the target deck, or comes earlier in the file, are skipped.
   ///
   /// Rows the app couldn't save or sync are skipped before anything is
   /// created, and listed in the result's [ImportResult.skippedRows]. The
@@ -67,18 +67,19 @@ class DeckImportService {
           txn: txn,
         );
 
-        Set<String>? existingFronts;
+        // Fronts already in the deck, plus each one imported, so a card
+        // repeated in the file counts as a duplicate too.
+        Set<String>? seenFronts;
         if (skipDuplicates) {
           final existing = await _cardRepository.getByDeckId(
             deck.deckId,
             txn: txn,
           );
-          existingFronts = existing.map((c) => c.front).toSet();
+          seenFronts = existing.map((c) => c.front).toSet();
         }
 
         for (final cardData in entry.value) {
-          if (existingFronts != null &&
-              existingFronts.contains(cardData.front)) {
+          if (seenFronts != null && !seenFronts.add(cardData.front)) {
             duplicates++;
             continue;
           }
@@ -254,7 +255,8 @@ class SkippedRow {
 class ImportResult {
   final int importedCount;
 
-  /// Cards left out because their front already existed in the target deck.
+  /// Cards left out because their front already existed in the target deck
+  /// or came earlier in the file.
   final int duplicateCount;
 
   final List<SkippedRow> skippedRows;
