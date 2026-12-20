@@ -259,6 +259,156 @@ void main() {
     });
   });
 
+  group('parseJson', () {
+    String decksJson(Object decks) => jsonEncode({'decks': decks});
+
+    Map<String, String> card(String front, String back) => {
+      'front': front,
+      'back': back,
+    };
+
+    Matcher importError(String message) => throwsA(
+      isA<ImportException>().having((e) => e.toString(), 'message', message),
+    );
+
+    test('reads decks and their cards, trimmed as in CSV', () {
+      final parsed = importer.parseJson(
+        decksJson([
+          {
+            'deck': ' Spanish :: Verbs ',
+            'cards': [card(' hablar ', 'to speak'), card('comer', 'to eat')],
+          },
+          {
+            'deck': 'French',
+            'cards': [card('un', 'one')],
+          },
+        ]),
+      );
+
+      expect(parsed.skipped, isEmpty);
+      expect(parsed.cards.map((c) => (c.path, c.front, c.back)), [
+        ('Spanish::Verbs', 'hablar', 'to speak'),
+        ('Spanish::Verbs', 'comer', 'to eat'),
+        ('French', 'un', 'one'),
+      ]);
+    });
+
+    test('reports invalid JSON with its line and column', () {
+      expect(
+        () => importer.parseJson('{"decks": [\n  {"deck": "A",, }\n]}'),
+        importError(
+          "the JSON isn't valid (unexpected character at line 2, column 16)",
+        ),
+      );
+    });
+
+    test('needs a decks list at the top level', () {
+      const message = 'the JSON needs a "decks" list at the top level';
+      expect(() => importer.parseJson('[]'), importError(message));
+      expect(() => importer.parseJson('{"deck": "A"}'), importError(message));
+      expect(() => importer.parseJson('{"decks": {}}'), importError(message));
+    });
+
+    test('rejects unknown fields at the top level', () {
+      expect(
+        () => importer.parseJson('{"title": "Verbs", "decks": []}'),
+        importError('unknown field "title" at the top level of the JSON'),
+      );
+    });
+
+    test('skips decks it cannot read, with the reason', () {
+      final parsed = importer.parseJson(
+        decksJson([
+          'Spanish',
+          {
+            'deck': 'Spanish',
+            'cards': [card('a', 'b')],
+            'description': 'verbs',
+          },
+          {
+            'cards': [card('a', 'b')],
+          },
+          {
+            'deck': 7,
+            'cards': [card('a', 'b')],
+          },
+          {
+            'deck': 'Spanish::',
+            'cards': [card('a', 'b')],
+          },
+          {'deck': 'Spanish'},
+          {'deck': 'Spanish', 'cards': <Object>[]},
+          {
+            'deck': 'French',
+            'cards': [card('un', 'one')],
+          },
+        ]),
+      );
+
+      expect(parsed.cards.single.front, 'un');
+      expect(skippedAt(parsed.skipped), {
+        'Deck 1': 'expected an object with "deck" and "cards"',
+        'Deck 2': 'unknown field "description"',
+        'Deck 3': 'missing "deck"',
+        'Deck 4': '"deck" must be text in quotes',
+        'Deck 5': 'deck path "Spanish::" has an empty deck name',
+        'Deck 6': 'missing "cards"',
+        'Deck 7': 'has no cards',
+      });
+    });
+
+    test('skips cards it cannot read, with the reason', () {
+      final parsed = importer.parseJson(
+        decksJson([
+          {
+            'deck': 'Spanish',
+            'cards': [
+              'hablar',
+              {'front': 'a', 'back': 'b', 'hint': 'h', 'example': 'e'},
+              {'back': 'b'},
+              {'front': 'a', 'back': 42},
+              {'front': 'a', 'back': '  '},
+              card('x' * (Flashcard.maxTextLength + 1), 'b'),
+              card('uno', 'one'),
+            ],
+          },
+        ]),
+      );
+
+      expect(parsed.cards.single.front, 'uno');
+      expect(skippedAt(parsed.skipped), {
+        'Deck 1, card 1': 'expected an object with "front" and "back"',
+        'Deck 1, card 2': 'unknown fields "hint", "example"',
+        'Deck 1, card 3': 'missing "front"',
+        'Deck 1, card 4': '"back" must be text in quotes',
+        'Deck 1, card 5': 'back is empty',
+        'Deck 1, card 6': 'front is longer than 300 characters',
+      });
+    });
+  });
+
+  group('parse', () {
+    test('reads JSON when the text starts with an object or a list of them', () {
+      const json =
+          '{"decks": [{"deck": "A", "cards": [{"front": "a", "back": "b"}]}]}';
+
+      expect(importer.parse('\uFEFF  $json').cards.single.path, 'A');
+      expect(
+        () => importer.parse('[\n  {"deck": "A"}]'),
+        throwsA(isA<ImportException>()),
+      );
+    });
+
+    test(
+      'reads CSV otherwise, even when a deck name starts with a bracket',
+      () {
+        final parsed = importer.parse('[N5] Vocab,taberu,to eat');
+
+        expect(parsed.cards.single.path, '[N5] Vocab');
+      },
+    );
+  });
+
   group('importDeckFromCSV', () {
     test('an invalid row does not stop the rows after it', () async {
       final file = writeCsv(
