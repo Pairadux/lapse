@@ -318,6 +318,26 @@ class DeckRepository {
     });
   }
 
+  /// The non-deleted deck named [name] directly under [parentId] (the root
+  /// when null), or null if there's none. Pass [txn] to read inside a
+  /// caller's transaction.
+  Future<Deck?> findChild(
+    String name, {
+    String? parentId,
+    Transaction? txn,
+  }) async {
+    final db = txn ?? await _dbHelper.database;
+    final rows = await db.query(
+      DatabaseConstants.tableDecks,
+      where:
+          '${DatabaseConstants.colDeckName} = ? AND '
+          '${DatabaseConstants.colParentId} ${parentId == null ? 'IS NULL' : '= ?'} AND '
+          '${DatabaseConstants.colIsDeleted} = 0',
+      whereArgs: [name, ?parentId],
+    );
+    return rows.isEmpty ? null : Deck.fromMap(rows.first);
+  }
+
   /// Finds a deck by its full path (e.g., "Parent::Child::Grandchild").
   /// Creates the deck hierarchy if it doesn't exist.
   ///
@@ -339,21 +359,12 @@ class DeckRepository {
       );
     }
 
-    Future<Deck> getOrCreate(String name, String? deckParentId) async {
-      final rows = await txn.query(
-        DatabaseConstants.tableDecks,
-        where:
-            '${DatabaseConstants.colDeckName} = ? AND '
-            '${DatabaseConstants.colParentId} ${deckParentId == null ? 'IS NULL' : '= ?'} AND '
-            '${DatabaseConstants.colIsDeleted} = 0',
-        whereArgs: [name, ?deckParentId],
-      );
-
-      if (rows.isNotEmpty) return Deck.fromMap(rows.first);
-
-      final deck = Deck.create(deckName: name, parentId: deckParentId);
-      return await create(deck, txn: txn);
-    }
+    Future<Deck> getOrCreate(String name, String? deckParentId) async =>
+        await findChild(name, parentId: deckParentId, txn: txn) ??
+        await create(
+          Deck.create(deckName: name, parentId: deckParentId),
+          txn: txn,
+        );
 
     var current = await getOrCreate(segments[0], parentId);
     for (final segment in segments.skip(1)) {
