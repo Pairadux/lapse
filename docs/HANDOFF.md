@@ -2,11 +2,11 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (P1-09) · **Phase:** 1 — Key bugs & usability (approved as a phase)
+**Last updated:** 2026-12-20 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212, awaiting merge). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
-- **Remaining Phase 1:** P1-12 verify nested-deck back navigation (mobile; needs a phone). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
+- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (mobile; needs a phone). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
 - **Android (P1-18):** CI builds the APK (`android.yml`), but **nothing has been published**: the owner hasn't created the upload key yet (no bandwidth; they'll do it when Android work comes up). Every step, including what to send the tester (the owner's brother): **`docs/setup/android.md`**. When the owner asks how to get Lapse on Android, point them there.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (Phase 2 Engineering item). It passed when run by hand on 2026-12-20 (stable 3.50.3).
 - 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
@@ -16,19 +16,31 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **P1-09** on `chore/material-ui-migration`, PR #212: `material_ui` / `cupertino_ui` everywhere, compatibility bridge for packages still on legacy Material, go_router 18, flutter_riverpod 3.5, `LoadingIndicator` → `AppLoadingIndicator`, CI analyzes without `--no-fatal-infos`. The owner approved merging #211 and starting P1-09; merging #212 needs its own OK.
+- None. `main` is clean and every branch from this session is merged.
 
 ## Next step
-1. Merge #212 once CI is green and the owner OKs it. Phase 1's only remaining agent item is **P1-12**, which needs a phone (iPhone, or the brother's Android once a build is published); otherwise ask the owner whether to start Phase 2 (needs their OK).
+1. **Import review for AI-generated decks** (owner priority; brief in `docs/design/import.md`, still accurate as of 2026-12-20). Get the owner's answers to the open questions below **before writing code**, then propose work units (likely: CSV hardening plus a pasteable format spec; the AI format and paste input; preview and a one-transaction write), each with its overview and its own OK.
 2. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
-3. Owner priority for later (Phase 2): making import ready for AI-generated decks — brief in `docs/design/import.md`.
 
 ## Open questions for the owner
-- None pending.
+Import review (Phase 2), drafted 2026-12-20; the session ended before they were asked. Ask them together, before any import code:
+1. **Format for AI output.** Today import takes only CSV (`deck,front,back` plus a header row).
+   - *Recommended:* add JSON as the documented AI format, and keep CSV for export and round-trips, fixing its gaps (missing header, `;` / tab delimiters, spaces around `::`). JSON either parses or fails at an exact position, while CSV quoting mistakes misparse silently. JSON can also gain fields later, such as tags or card type.
+   - *Alternatives:* CSV only, hardened (smallest change; quoting errors still slip through); or a simple Markdown layout (`## Deck`, `Q:` / `A:` lines), easiest to read but needing a custom parser.
+2. **Additions to the import flow** (any of):
+   - Paste text, mostly for the iPhone, where AI output otherwise has to be saved to Files first.
+   - A preview before saving ("62 cards in 3 new decks, 2 rows skipped").
+   - Undo last import; needs import batches tracked in the schema.
+
+   Writing the whole import in one transaction is planned regardless, so a failure never leaves half an import.
+3. **Card-side length cap.** It's 300 now; the server allows 2,000, and longer rows are skipped, not truncated. Options: keep 300 and tell the AI so; raise to 1,000; or raise to 2,000 (how long sides display is untested, P1-08).
+4. **Card types.**
+   - *Recommended:* front/back is enough for now, and the format leaves room for a type field.
+   - *Alternative:* reverse or cloze cards are needed, which makes the paused Note/Card split a prerequisite. Its plan must first be rewritten to migrate data instead of wiping it.
 
 ## Gotchas
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
