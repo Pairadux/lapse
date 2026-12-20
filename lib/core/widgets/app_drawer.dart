@@ -62,7 +62,7 @@ class AppDrawer extends ConsumerWidget {
               final sync = ref.read(syncServiceProvider.notifier);
               _runOnScreen(
                 context,
-                (screen) => ImportExportFlows.importCsv(
+                (screen) => ImportExportFlows.importFile(
                   screen,
                   onImported: () {
                     sync.schedulePush();

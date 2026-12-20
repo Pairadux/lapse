@@ -13,8 +13,8 @@ import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/import_export/data/export_service.dart';
 import 'package:lapse/features/import_export/data/import_service.dart';
 
-/// The CSV import and export flows: pickers, options, file I/O, and the
-/// outcome shown to the user.
+/// The import and export flows: pickers, options, file I/O, and the outcome
+/// shown to the user.
 ///
 /// Each flow shows dialogs on [BuildContext] across several awaits, so pass
 /// a context that outlives it (a screen's, not a drawer's or a menu's).
@@ -80,10 +80,10 @@ abstract class ImportExportFlows {
     }
   }
 
-  /// Imports a CSV file under a deck the user picks, then reports what was
-  /// imported and which rows were skipped. Calls [onImported] after an
-  /// import that ran, whether or not it skipped rows.
-  static Future<void> importCsv(
+  /// Imports a JSON or CSV file under a deck the user picks, then reports
+  /// what was imported and what was skipped. Calls [onImported] after an
+  /// import that ran, whether or not it skipped anything.
+  static Future<void> importFile(
     BuildContext context, {
     VoidCallback? onImported,
   }) async {
@@ -103,7 +103,7 @@ abstract class ImportExportFlows {
 
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['csv'],
+      allowedExtensions: ['json', 'csv', 'tsv', 'txt'],
     );
 
     if (result == null || result.files.isEmpty) return;
@@ -116,7 +116,7 @@ abstract class ImportExportFlows {
     final importer = DeckImportService(deckRepo, CardRepository());
 
     try {
-      final result = await importer.importDeckFromCSV(
+      final result = await importer.importFile(
         file,
         parentDeckId: parentId.isEmpty ? null : parentId,
         skipDuplicates: skipDuplicates,
@@ -144,7 +144,7 @@ abstract class ImportExportFlows {
         '${result.duplicateCount == 1 ? '' : 's'}';
   }
 
-  /// Lists the rows an import skipped, with the reason for each.
+  /// Lists what an import couldn't read or save, with the reason for each.
   static void _showSkippedRowsDialog(
     BuildContext context,
     ImportResult result,
@@ -160,10 +160,7 @@ abstract class ImportExportFlows {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${_importSummary(result)}. '
-                'Skipped ${skipped.length} row${skipped.length == 1 ? '' : 's'}:',
-              ),
+              Text("${_importSummary(result)}. Couldn't import these:"),
               const SizedBox(height: Spacing.sm),
               Flexible(
                 child: ListView.builder(
