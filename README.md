@@ -43,7 +43,7 @@ lib/
 │   ├── auth/           # Sign-in, local-data migration on sign-in
 │   ├── cards/          # Flashcard CRUD, card browser
 │   ├── decks/          # Deck management (nested hierarchy)
-│   ├── import_export/  # CSV import/export
+│   ├── import_export/  # JSON/CSV import, CSV export
 │   ├── notifications/  # Due-card reminders
 │   ├── settings/       # Settings screen
 │   └── study/          # Study sessions, FSRS scheduling
