@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:csv/csv.dart';
+import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
@@ -8,8 +9,13 @@ import 'package:lapse/features/decks/domain/deck.dart';
 class DeckImportService {
   final DeckRepository _deckRepository;
   final CardRepository _cardRepository;
+  final DatabaseHelper _dbHelper;
 
-  DeckImportService(this._deckRepository, this._cardRepository);
+  DeckImportService(
+    this._deckRepository,
+    this._cardRepository, {
+    DatabaseHelper? dbHelper,
+  }) : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
   /// Imports cards from a CSV file, optionally under [parentDeckId].
   ///
@@ -18,7 +24,9 @@ class DeckImportService {
   /// exists in the target deck are skipped.
   ///
   /// Rows the app couldn't save or sync are skipped before anything is
-  /// created, and listed in the result's [ImportResult.skippedRows].
+  /// created, and listed in the result's [ImportResult.skippedRows]. The
+  /// rest are written in one transaction: if any write fails, nothing is
+  /// saved.
   Future<ImportResult> importDeckFromCSV(
     File csvFile, {
     String? parentDeckId,
@@ -48,35 +56,43 @@ class DeckImportService {
       cardsByDeck.putIfAbsent(card.path, () => []).add(card);
     }
 
-    var imported = 0;
-    var duplicates = 0;
-    for (final entry in cardsByDeck.entries) {
-      final deck = await _deckRepository.getOrCreateByPath(
-        entry.key,
-        parentId: parentDeckId,
-      );
-
-      Set<String>? existingFronts;
-      if (skipDuplicates) {
-        final existing = await _cardRepository.getByDeckId(deck.deckId);
-        existingFronts = existing.map((c) => c.front).toSet();
-      }
-
-      for (final cardData in entry.value) {
-        if (existingFronts != null && existingFronts.contains(cardData.front)) {
-          duplicates++;
-          continue;
-        }
-        final card = Flashcard.newCard(
-          deckId: deck.deckId,
-          front: cardData.front,
-          back: cardData.back,
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      var imported = 0;
+      var duplicates = 0;
+      for (final entry in cardsByDeck.entries) {
+        final deck = await _deckRepository.getOrCreateByPath(
+          entry.key,
+          parentId: parentDeckId,
+          txn: txn,
         );
-        await _cardRepository.create(card);
-        imported++;
+
+        Set<String>? existingFronts;
+        if (skipDuplicates) {
+          final existing = await _cardRepository.getByDeckId(
+            deck.deckId,
+            txn: txn,
+          );
+          existingFronts = existing.map((c) => c.front).toSet();
+        }
+
+        for (final cardData in entry.value) {
+          if (existingFronts != null &&
+              existingFronts.contains(cardData.front)) {
+            duplicates++;
+            continue;
+          }
+          final card = Flashcard.newCard(
+            deckId: deck.deckId,
+            front: cardData.front,
+            back: cardData.back,
+          );
+          await _cardRepository.create(card, txn: txn);
+          imported++;
+        }
       }
-    }
-    return (imported: imported, duplicates: duplicates);
+      return (imported: imported, duplicates: duplicates);
+    });
   }
 
   /// Parses `deck path, front, back` rows after a header row.
