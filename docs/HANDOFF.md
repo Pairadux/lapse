@@ -2,11 +2,11 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (P1-13) · **Phase:** 1 — Key bugs & usability (approved as a phase)
+**Last updated:** 2026-12-20 (P1-09) · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211, awaiting merge). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
-- **Remaining Phase 1:** P1-09 material_ui migration, P1-12 verify nested-deck back navigation (mobile). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
+- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212, awaiting merge). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- **Remaining Phase 1:** P1-12 verify nested-deck back navigation (mobile; needs a phone). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
 - **Android (P1-18):** CI builds the APK (`android.yml`), but **nothing has been published**: the owner hasn't created the upload key yet (no bandwidth; they'll do it when Android work comes up). Every step, including what to send the tester (the owner's brother): **`docs/setup/android.md`**. When the owner asks how to get Lapse on Android, point them there.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (Phase 2 Engineering item). It passed when run by hand on 2026-12-20 (stable 3.50.3).
 - 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
@@ -16,10 +16,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **P1-13** on `chore/tooling-deprecations`, PR #211: Node 24 action majors in every workflow, and `enable_signup` → `enabled` in `supabase/config.toml`. Waiting for CI and the owner's OK to merge.
+- **P1-09** on `chore/material-ui-migration`, PR #212: `material_ui` / `cupertino_ui` everywhere, compatibility bridge for packages still on legacy Material, go_router 18, flutter_riverpod 3.5, `LoadingIndicator` → `AppLoadingIndicator`, CI analyzes without `--no-fatal-infos`. The owner approved merging #211 and starting P1-09; merging #212 needs its own OK.
 
 ## Next step
-1. Merge #211 once the owner OKs it. Then the next Phase 1 item; post the overview first (CLAUDE.md workflow): **P1-09** material_ui migration (largest; no runtime change; then drop `--no-fatal-infos`), or **P1-12**, which needs a phone (iPhone, or the brother's Android once a build is published).
+1. Merge #212 once CI is green and the owner OKs it. Phase 1's only remaining agent item is **P1-12**, which needs a phone (iPhone, or the brother's Android once a build is published); otherwise ask the owner whether to start Phase 2 (needs their OK).
 2. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
@@ -42,7 +42,8 @@
 - Android builds only in CI (no Android SDK locally; `enable-android: false` in the owner's Flutter config). Each Android fix costs a ~5-minute CI round; read the whole Gradle error, and check JDK/Gradle/AGP compatibility first (AGP 9 lint needs JDK 21). The `compileSdk` ≥ 36 override in `android/build.gradle.kts` must stay until the four plugins it names are upgraded.
 - `release.yml` runs only on `v*` tags, so its P1-13 action bumps (upload-artifact v7, download-artifact v8, action-gh-release v3) are untested until the next release. If that run fails, check those steps first.
 - Merging: only `gh pr merge --rebase` works (the ruleset blocks squash), and the `check` job must be green.
-- `flutter analyze` reports `deprecated_member_use` infos (40 as of the smoke test) until P1-09; use `--no-fatal-infos` (CI does). New files that import `material.dart` add one each.
+- **Two Material libraries (P1-09):** app code imports `package:material_ui/material_ui.dart` (and `cupertino_ui`), never `package:flutter/material.dart`; CI fails on the deprecation info. toastification, flutter_markdown_plus, fl_chart, modern_titlebar_buttons, supabase_flutter, and window_manager still use the legacy library and see the app theme only through `MaterialUiCompatibilityBridge` in `main.dart`, which maps colour scheme, text theme, density, and platform — nothing else. Their types don't mix with ours (`MarkdownStyleSheet.fromTheme` needs the legacy `ThemeData`; use `appMarkdownStyleSheet`). Widget tests have no bridge, so legacy widgets there get the default legacy theme. When all six have migrated, delete the bridge and the legacy import in `markdown_style.dart`.
+- `material_ui` is a separate, faster-moving copy of Material: upgrading it can change visual defaults (1.12 lightened Material 3 barriers, which `AppTheme` pins back to 54%). Read its CHANGELOG and compare `just smoke` screenshots before and after. Take both sets in the same session: the window size follows the Hyprland layout and changes between runs. PIL's `getbbox()` on RGBA images checks only alpha; convert to RGB before diffing.
 - Never read or commit `env.json` (Supabase secrets); its shape is in `env.example.json`. Likewise never read `~/.local/share/co.lapseapp.lapse/shared_preferences.json` — it holds the Supabase session.
 - Settings sections are indexed by hand (`_sections[n]`, `_navItems`): Account 0, Sync 1, Notifications 2, Data 3, About 4. Keep them in step when adding or removing a section.
 - `StudySessionScreen` mirrors the session in its own `_cards` / `_currentIndex`; they must stay in step with `_session` (rating and undo both set `_cards` from a session).
