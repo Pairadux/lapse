@@ -1,0 +1,103 @@
+name: Android
+
+# Builds the Android app.
+# - Manual runs: an APK signed with the upload key, published as the rolling
+#   `android-test` pre-release (one stable download link for testers). Needs
+#   the ANDROID_KEYSTORE_* secrets; create them once with `just android-keystore`.
+# - PRs touching Android: compile check only, signed with the debug key and
+#   never published.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/android.yml'
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # gh release create/delete on manual runs
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Write env.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          printf '{"SUPABASE_URL":"%s","SUPABASE_PUBLISHABLE_KEY":"%s"}' \
+            "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > env.json
+
+      - name: Decide whether to sign and publish
+        id: mode
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Compile check only — debug-signed, not published."
+          elif [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD aren't set. Run \`just android-keystore\` once, then rerun."
+            exit 1
+          fi
+
+      # Read by android/app/build.gradle.kts; the keystore stays outside the
+      # workspace.
+      - name: Install the upload key
+        if: steps.mode.outputs.publish == 'true'
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=upload"
+          } > android/key.properties
+
+      # The run number is the version code, so every build installs over the
+      # previous one.
+      - name: Build APK
+        run: |
+          flutter build apk --release \
+            --build-number=${{ github.run_number }} \
+            --dart-define-from-file=env.json
+          cp build/app/outputs/flutter-apk/app-release.apk lapse.apk
+
+      - name: Show the signing certificate
+        if: steps.mode.outputs.publish == 'true'
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)/apksigner"
+          "$apksigner" verify --print-certs lapse.apk | grep -E 'certificate (DN|SHA-256)'
+
+      - name: Publish the android-test pre-release
+        if: steps.mode.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-test --yes --cleanup-tag || true
+          gh release create android-test lapse.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Android test build ${{ github.run_number }}" \
+            --notes "Test build of \`${GITHUB_SHA::7}\` for Android.
+
+          **Install:** open this page on the phone, download \`lapse.apk\`, open it, and allow installs from your browser when Android asks.
+          **Update:** install the newer \`lapse.apk\` over the old one; your data stays."
