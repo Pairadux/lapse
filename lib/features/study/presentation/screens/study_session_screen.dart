@@ -751,6 +751,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                   padding: const EdgeInsets.all(Spacing.xl),
                   child: MarkdownBody(
                     data: text,
+                    // Show Enter as a new line, as the editor's text field does.
+                    softLineBreak: true,
                     onTapLink: (text, href, title) {
                       if (href != null) launchUrl(Uri.parse(href));
                     },

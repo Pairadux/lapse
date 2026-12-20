@@ -422,6 +422,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
         const SizedBox(height: Spacing.sm),
         MarkdownBody(
           data: hasContent ? text : placeholder,
+          // Show Enter as a new line, as the editor's text field does.
+          softLineBreak: true,
           onTapLink: (text, href, title) {
             if (href != null) launchUrl(Uri.parse(href));
           },

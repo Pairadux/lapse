@@ -287,4 +287,21 @@ void main() {
       );
     },
   );
+
+  testWidgets('the preview shows a single line break as a new line', (
+    tester,
+  ) async {
+    await _pumpCardForm(tester, deckId: 'd1', repo: _FakeCardRepository());
+
+    await tester.enterText(_frontFieldFinder(), 'line one\nline two');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.visibility_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('line one\nline two', findRichText: true), findsOneWidget);
+  });
 }

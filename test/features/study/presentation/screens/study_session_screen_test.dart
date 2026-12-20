@@ -188,4 +188,10 @@ void main() {
       expect(h.syncPaused, isFalse);
     },
   );
+
+  testWidgets('a card shows a single line break as a new line', (tester) async {
+    await _openStudy(tester, [_newCard('line one\nline two')]);
+
+    expect(find.text('line one\nline two', findRichText: true), findsOneWidget);
+  });
 }
