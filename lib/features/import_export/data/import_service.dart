@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:lapse/core/database/database_helper.dart';
@@ -27,12 +28,14 @@ class DeckImportService {
   /// created, and listed in the result's [ImportResult.skippedRows]. The
   /// rest are written in one transaction: if any write fails, nothing is
   /// saved.
+  ///
+  /// Throws [ImportException] if the file isn't UTF-8 text.
   Future<ImportResult> importDeckFromCSV(
     File csvFile, {
     String? parentDeckId,
     bool skipDuplicates = false,
   }) async {
-    final content = csvFile.readAsStringSync();
+    final content = _decodeUtf8(await csvFile.readAsBytes());
     final parsed = parseCsv(content);
     final (:imported, :duplicates) = await _createCardsInDecks(
       parsed.cards,
@@ -171,6 +174,16 @@ class DeckImportService {
     return (cards: cards, skipped: skipped);
   }
 
+  static String _decodeUtf8(List<int> bytes) {
+    try {
+      return utf8.decode(bytes);
+    } on FormatException {
+      throw const ImportException(
+        "the file isn't UTF-8 text. Save it as UTF-8 and try again",
+      );
+    }
+  }
+
   /// Excel's "CSV UTF-8" starts the file with one; it would hide the header.
   static const _byteOrderMark = '\uFEFF';
 
@@ -249,6 +262,16 @@ class SkippedRow {
   final String reason;
 
   const SkippedRow(this.rowNumber, this.reason);
+}
+
+/// Why an import couldn't start, worded to follow "Import failed: ".
+class ImportException implements Exception {
+  final String message;
+
+  const ImportException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 /// What an import did.

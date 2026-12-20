@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -321,6 +322,23 @@ void main() {
       );
       final verbs = decks.singleWhere((d) => d.deckName == 'Verbs');
       expect(await cardRepo.getByDeckId(verbs.deckId), hasLength(2));
+    });
+
+    test('rejects a file that is not UTF-8, saving nothing', () async {
+      final file = File(join(tempDir.path, 'latin1.csv'))
+        ..writeAsBytesSync(latin1.encode('Español,uno,one'));
+
+      await expectLater(
+        importer.importDeckFromCSV(file),
+        throwsA(
+          isA<ImportException>().having(
+            (e) => e.toString(),
+            'message',
+            "the file isn't UTF-8 text. Save it as UTF-8 and try again",
+          ),
+        ),
+      );
+      expect(await deckRepo.getAll(), isEmpty);
     });
 
     test('a failed write saves nothing, not even the decks', () async {
