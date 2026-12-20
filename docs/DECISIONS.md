@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Import for AI-generated decks: JSON plus hardened CSV, paste and preview
+- **Decision:** the owner's answers to the import review (`docs/design/import.md`). JSON becomes the documented format for AI output; CSV stays for export and round-trips, with its gaps fixed. Import gains pasted text and a preview before saving; undo is left out. Card sides stay capped at 300 characters, and the format spec says so. Cards stay front/back, and the format leaves room for a card type later. The work lands in three units, in order: CSV hardening with a one-transaction write, JSON import with a written spec, then paste and preview.
+- **Why:** JSON either parses or fails at an exact position, while CSV quoting mistakes misparse silently. Paste matters most on the iPhone, where AI output lives in a chat app. Undo needs import batches tracked in the schema; a preview catches most mistakes before anything is written. Short sides suit study, and raising the cap later is easy (P1-08). Reverse and cloze cards would wait on the paused Note/Card split.
+
 ## 2026-12-20 — Start Phase 2 with P1-12 still open
 - **Decision:** the owner started Phase 2 while P1-12 (needs a phone) and the owner-blocked P1-11 and P1-14 remain open in Phase 1.
 - **Why:** no agent can finish them yet, and none blocks Phase 2 work. They're picked up when a phone build or the owner's time allows.
