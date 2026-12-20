@@ -288,6 +288,25 @@ void main() {
       expect(await cardRepo.getByDeckId(spanish.deckId), hasLength(3));
     });
 
+    test('skips a card repeated within the file', () async {
+      final result = await importer.importDeckFromCSV(
+        writeCsv('Spanish,uno,one\nSpanish,uno,ONE\nFrench,uno,one'),
+        skipDuplicates: true,
+      );
+
+      expect(result.importedCount, 2);
+      expect(result.duplicateCount, 1);
+    });
+
+    test('imports repeats when not skipping duplicates', () async {
+      final result = await importer.importDeckFromCSV(
+        writeCsv('Spanish,uno,one\nSpanish,uno,one'),
+      );
+
+      expect(result.importedCount, 2);
+      expect(result.duplicateCount, 0);
+    });
+
     test('spaces around deck names reuse the existing decks', () async {
       await importer.importDeckFromCSV(writeCsv('Spanish::Verbs,uno,one'));
 
