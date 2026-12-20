@@ -52,7 +52,7 @@ core/
 ├── widgets/
 │   ├── app_button.dart         # Styled button variants
 │   ├── app_card.dart           # Styled card component
-│   ├── loading_indicator.dart  # Consistent loading spinner
+│   ├── app_loading_indicator.dart  # Consistent loading spinner
 │   └── error_view.dart         # Consistent error display
 │
 ├── utils/

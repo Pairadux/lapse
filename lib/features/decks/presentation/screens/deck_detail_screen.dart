@@ -10,7 +10,7 @@ import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
-import 'package:lapse/core/widgets/loading_indicator.dart';
+import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
@@ -310,7 +310,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
         deckName: widget.deck?.deckName ?? 'Deck',
         deck: widget.deck,
         body: widget.deck == null
-            ? const LoadingIndicator()
+            ? const AppLoadingIndicator()
             : _buildOptimisticBody(),
       ),
       error: (e, _) {
@@ -624,7 +624,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     if (!isLoading) return const SizedBox.shrink();
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: Spacing.lg),
-      child: LoadingIndicator(size: 20),
+      child: AppLoadingIndicator(size: 20),
     );
   }
 
