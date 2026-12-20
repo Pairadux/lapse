@@ -17,6 +17,10 @@ import 'core/widgets/app_snack_bar.dart';
 import 'core/widgets/window_title_bar.dart';
 import 'features/study/data/review_repository.dart';
 
+/// Window icon on Linux and Windows; must be listed under `assets` in
+/// `pubspec.yaml` so it ships in the bundle.
+const windowIconAsset = 'assets/icons/icon-other.png';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -36,7 +40,7 @@ void main() async {
       ),
       () async {
         if (Platform.isLinux || Platform.isWindows) {
-          await windowManager.setIcon('assets/icons/icon-other.png');
+          await windowManager.setIcon(windowIconAsset);
         }
         await windowManager.show();
         await windowManager.focus();
