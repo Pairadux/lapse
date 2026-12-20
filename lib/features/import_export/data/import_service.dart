@@ -100,9 +100,10 @@ class DeckImportService {
   /// Fields are separated by commas, semicolons, or tabs: whichever comes
   /// first outside quotes, since a deck path rarely contains one. The first
   /// non-blank row is skipped as a header only if it names the
-  /// columns `deck`, `front`, `back` (any case). Blank rows are ignored. Rows
-  /// that fail [_problemWith] are returned in `skipped`, numbered as a
-  /// spreadsheet shows them (the first row is row 1).
+  /// columns `deck`, `front`, `back` (any case). Blank rows are ignored. Deck
+  /// names and sides are trimmed, as the editors trim them. Rows that fail
+  /// [_problemWith] are returned in `skipped`, numbered as a spreadsheet
+  /// shows them (the first row is row 1).
   ({List<CardData> cards, List<SkippedRow> skipped}) parseCsv(String content) {
     final withoutBom = content.startsWith(_byteOrderMark)
         ? content.substring(1)
@@ -139,9 +140,9 @@ class DeckImportService {
       }
 
       final card = CardData(
-        path: row[0].toString(),
-        front: row[1].toString(),
-        back: row[2].toString(),
+        path: row[0].toString().split('::').map((n) => n.trim()).join('::'),
+        front: row[1].toString().trim(),
+        back: row[2].toString().trim(),
       );
       final problem = _problemWith(card);
       if (problem != null) {
@@ -187,21 +188,21 @@ class DeckImportService {
     return true;
   }
 
-  /// Why [card] can't be imported, or null if it can.
+  /// Why [card], already trimmed, can't be imported, or null if it can.
   ///
   /// Lengths count UTF-16 code units, which is never less than what the card
   /// and deck editors count, so anything imported can also be edited.
   static String? _problemWith(CardData card) {
-    if (card.path.trim().isEmpty) return 'deck path is empty';
+    if (card.path.isEmpty) return 'deck path is empty';
     final names = card.path.split('::');
-    if (names.any((name) => name.trim().isEmpty)) {
+    if (names.any((name) => name.isEmpty)) {
       return 'deck path "${card.path}" has an empty deck name';
     }
     if (names.any((name) => name.length > Deck.maxNameLength)) {
       return 'a deck name is longer than ${Deck.maxNameLength} characters';
     }
-    if (card.front.trim().isEmpty) return 'front is empty';
-    if (card.back.trim().isEmpty) return 'back is empty';
+    if (card.front.isEmpty) return 'front is empty';
+    if (card.back.isEmpty) return 'back is empty';
     if (card.front.length > Flashcard.maxTextLength) {
       return 'front is longer than ${Flashcard.maxTextLength} characters';
     }
