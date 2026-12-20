@@ -15,13 +15,17 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
-// file_picker 8.x compiles against API 34, but its flutter_plugin_android_lifecycle
-// dependency requires 36. Remove once file_picker is upgraded or dropped (ROADMAP
-// Phase 2). Registered before the block below, which evaluates the plugins.
+// Some locked plugin versions (share_plus 7, file_picker 8, flutter_local_notifications
+// 19, flutter_timezone 4) pin compileSdk below what their AndroidX dependencies now
+// require, which fails the release build. Raise them to Flutter's 36 until they're
+// upgraded (ROADMAP Phase 2 dependency majors). Registered before the block below,
+// which evaluates the plugins.
 subprojects {
-    if (name == "file_picker") {
-        afterEvaluate {
-            extensions.getByName("android").withGroovyBuilder { setProperty("compileSdk", 36) }
+    afterEvaluate {
+        val android = extensions.findByName("android") ?: return@afterEvaluate
+        android.withGroovyBuilder {
+            val compileSdk = getProperty("compileSdk") as Int?
+            if (compileSdk == null || compileSdk < 36) setProperty("compileSdk", 36)
         }
     }
 }
