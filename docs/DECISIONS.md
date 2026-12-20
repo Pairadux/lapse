@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Keep the app ID; bridge it to the desktop file with `StartupWMClass` (P1-15)
+- **Decision:** the Linux app ID stays `co.lapseapp.lapse`; the packaged `co.lapseapp.Lapse.desktop` gets `StartupWMClass=co.lapseapp.lapse` so desktops can match the running window to its entry and icon.
+- **Why:** `path_provider` names the data folder after the app ID (`~/.local/share/co.lapseapp.lapse`), so renaming the ID to match the desktop file would strand existing data. On Wayland the icon an app sets on its own window is ignored; bars and launchers find the icon through the installed desktop entry, so `setIcon` only helps on X11.
+
 ## 2026-12-20 — Work around Impeller's gradient bug instead of opting Linux out of Impeller (P1-16)
 - **Decision:** gradients are painted through `GradientBox`, which draws them at most 128 px long and scales them up. A weekly workflow (`flutter-release-check.yml`) fails once Flutter stable includes the upstream fix, as a reminder to remove the workaround.
 - **Why:** Flutter made Impeller the Linux default on 2026-06-24. In 3.50 it computes rectangle gradients at medium precision, which AMD/Mesa runs as 16-bit floats, so gradients longer than ~256 px snap to their end color (flutter/flutter#195159, #195834, #196865). It's fixed by flutter/flutter#196997, first released in 3.52. Opting Linux back into Skia is one line, but the owner wants to be ready for Skia's removal from Linux. The faint banding from scaling is acceptable until 3.52.
