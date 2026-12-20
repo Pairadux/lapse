@@ -35,7 +35,7 @@ LENGTH
 
 TEXT AND FORMATTING
 - Escape text as JSON requires: \\" for a double quote, \\\\ for a backslash, \\n for a line break.
-- Cards display Markdown. A single \\n inside a paragraph shows as a space, so use \\n\\n to start a new line, or a list with each "- " item on its own line.
+- Cards display Markdown. \\n starts a new line and \\n\\n a new paragraph. In a list, put each "- " item on its own line.
 - Use only **bold**, *italics*, `inline code`, lists, > quotes, links, and code blocks fenced with ```.
 - Don't use LaTeX or \$...\$ math (write x^2 or x²), HTML, images, tables, or headings.
 

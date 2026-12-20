@@ -40,7 +40,7 @@ LENGTH
 
 TEXT AND FORMATTING
 - Escape text as JSON requires: \" for a double quote, \\ for a backslash, \n for a line break.
-- Cards display Markdown. A single \n inside a paragraph shows as a space, so use \n\n to start a new line, or a list with each "- " item on its own line.
+- Cards display Markdown. \n starts a new line and \n\n a new paragraph. In a list, put each "- " item on its own line.
 - Use only **bold**, *italics*, `inline code`, lists, > quotes, links, and code blocks fenced with ```.
 - Don't use LaTeX or $...$ math (write x^2 or x²), HTML, images, tables, or headings.
 
@@ -71,6 +71,6 @@ Lapse exports CSV and imports it back. For AI output, JSON is safer: a quoting m
 
 ## Markdown on cards
 
-Cards render GitHub-flavoured Markdown (`flutter_markdown_plus`, default settings). A single line break inside a paragraph renders as a space; a blank line starts a new paragraph. Links open in the browser. LaTeX isn't supported. Tables, headings and images do render but haven't been checked on the study card, so the prompt leaves them out.
+Cards render GitHub-flavoured Markdown (`flutter_markdown_plus`), except that a single line break shows as a new line, as it does in the card editor; a blank line starts a new paragraph. Links open in the browser. LaTeX isn't supported. Tables, headings and images do render but haven't been checked on the study card, so the prompt leaves them out.
 
 *For maintainers:* the app copies the same prompt (`aiImportPrompt` in `lib/features/import_export/domain/ai_import_prompt.dart`), and a test fails if the two differ: change both together. Its limits come from `Flashcard.maxTextLength` and `Deck.maxNameLength`, and its fields from `DeckImportService.parseJson`.
