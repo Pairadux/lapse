@@ -45,8 +45,9 @@ void main() {
   }
 
   /// Pumps frames until [finder] matches, or with [gone] until it matches
-  /// nothing. `pumpAndSettle` can't be used: loading indicators animate
-  /// forever.
+  /// nothing, then half a second more so page transitions and the drawer
+  /// finish (taps are ignored mid-transition). `pumpAndSettle` can't be used:
+  /// loading indicators animate forever.
   Future<void> pumpUntil(
     WidgetTester tester,
     Finder finder, {
@@ -56,7 +57,7 @@ void main() {
     final end = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(end)) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (finder.evaluate().isEmpty == gone) return;
+      if (finder.evaluate().isEmpty == gone) return settle(tester, 10);
     }
     throw TestFailure('Timed out waiting for $finder${gone ? ' to go' : ''}');
   }
