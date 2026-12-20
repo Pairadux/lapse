@@ -78,7 +78,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 - Route by ID instead of `extra` maps (`app_router.dart:62-84`, #119)
 - `drift` instead of raw `sqflite` (reactive queries replace manual `ref.invalidate`; typed schema; migration tests) — new dependency
 - Code-generated models (`freezed` or `dart_mappable`) — new dependency
-- Dependency majors: go_router 18, share_plus 13, file_picker 13, flutter_local_notifications 23, fl_chart 1.x, window_manager 0.7, csv 8; drop one of `file_selector` / `file_picker`
+- Dependency majors: go_router 18, share_plus 13, file_picker 13, flutter_local_notifications 23, fl_chart 1.x, window_manager 0.7, csv 8; drop one of `file_selector` / `file_picker`. Once share_plus, file_picker, flutter_local_notifications and flutter_timezone are upgraded, remove the `compileSdk` override in `android/build.gradle.kts` (P1-18)
 - Widget tests for the study flow; a contract test checking every `toMap()` against server constraints
 - Integration tests (`integration_test/`, `just smoke`): make the suite fast (the learning-step check waits a real minute; inject a clock or shorter steps), cover more flows (import/export, deck CRUD, sync with a test project), and decide whether CI runs them (Linux runner needs a virtual display)
 - `SyncServiceNotifier.resume()` throws `UnmountedRefException` if it runs after the provider is disposed (the study screen's post-frame `resume()` when the whole app tears down mid-session, seen in integration tests); guard with `ref.mounted`

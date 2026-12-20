@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Repair the Android build in place; leave plugin upgrades for Phase 2 (P1-18)
+- **Decision:** bring the Android project to Flutter 3.50's template (Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20, `newDsl`/`builtInKotlin` flags), build with JDK 21, and raise any plugin's `compileSdk` below 36 to 36 in `android/build.gradle.kts`. `file_selector_android` got a patch update (0.5.2+5 → +11) along the way.
+- **Why:** nobody had built Android since April; Flutter 3.50 refuses Gradle below 9.3.1, and AGP 9's lint needs JDK 21. Four plugins pin old `compileSdk` values; upgrading them (share_plus 13, file_picker 13, …) would change the import/export pickers on the owner's desktop and iPhone, so the Android-only override stands in until the Phase 2 dependency upgrades. The `file_selector_android` patch was aimed at a lint crash that turned out to be the JDK; it's kept because it's a patch within the existing constraint and Android-only (it raised the lockfile's Flutter floor to 3.44, below the 3.50 everyone uses).
+
 ## 2026-12-20 — Android test builds: signed APK on a rolling GitHub pre-release, built in CI only (P1-18)
 - **Decision:** a manual run of `android.yml` builds an APK signed with an upload key (GitHub secrets, created once by `just android-keystore`) and replaces the `android-test` pre-release. The version code is the workflow run number. Testers sign up on the same Supabase project. No Android SDK on the owner's machine; PRs touching Android get a CI compile check.
 - **Why:** the owner's brother wants to test on Android. The owner chose a GitHub pre-release over Google Play internal testing ($25 account, more setup) and Firebase App Distribution, and CI-only builds over installing the Android SDK locally. One rolling pre-release keeps a single download link; a fixed upload key lets each build install over the last. Per-user row limits and RLS already separate accounts. Android stays a test target: the 1.0 goal is still Linux + iPhone.

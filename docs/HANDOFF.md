@@ -19,7 +19,8 @@
   - Manifest: `INTERNET` (release builds had none: no sign-in or sync), `RECEIVE_BOOT_COMPLETED`, the plugin's two scheduled-notification receivers, label "Lapse". Gradle: core library desugaring (the notifications plugin requires it), release signing from `android/key.properties` (falls back to the debug key when absent).
   - `.github/workflows/android.yml`: PRs touching `android/` or `pubspec.*` → debug-signed compile check; manual runs → APK signed with the upload key, published by replacing the `android-test` pre-release (version code = run number).
   - `just android-keystore`: the owner runs it once (`! just android-keystore`); it creates the key in `~/.local/share/lapse-android-signing/`, sets the two `ANDROID_KEYSTORE_*` secrets, and the owner backs up the keystore and password file. Claude never sees the password.
-  - Verified so far: the PR's CI compile check (the first Android build in this repo's CI). **Not verified:** any run on a device; reminders on Android; the signed publish path (needs the secrets, and manual runs only work once the workflow is on `main`).
+  - The Android build had gone stale since April; making it compile took: Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20 (Flutter 3.50's template), JDK 21 in CI (AGP 9 lint), a `<color>` element in the splash `launch_background.xml` files, a `compileSdk` ≥ 36 override for plugins in `android/build.gradle.kts`, and a `file_selector_android` patch update (see DECISIONS).
+  - Verified: the PR's `android` CI job builds the release APK (debug-signed); `check` and `ios` green. One run failed on Maven Central rate-limiting (HTTP 429) and passed on rerun. **Not verified:** any run on a device; reminders on Android; the signed publish path (needs the secrets, and manual runs only work once the workflow is on `main`).
   - If the app crashes at launch on Android 12L+, suspect the desugaring/WindowManager issue in the flutter_local_notifications README (flutter#110658).
 
 ## Next step
