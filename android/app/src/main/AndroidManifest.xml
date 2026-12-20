@@ -6,7 +6,7 @@
     <!-- Lets flutter_local_notifications reschedule due reminders after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="lapse"
+        android:label="Lapse"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
