@@ -12,7 +12,7 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/core/theme/spacing.dart';
-import 'package:lapse/core/widgets/loading_indicator.dart';
+import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/study/domain/rating.dart';
@@ -424,7 +424,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         ],
       ),
       body: _isLoading
-          ? const LoadingIndicator()
+          ? const AppLoadingIndicator()
           : Column(
               children: [
                 _buildProgressBar(),

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
-import 'package:lapse/core/widgets/loading_indicator.dart';
+import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 
 class ReviewStatsScreen extends ConsumerStatefulWidget {
@@ -69,7 +69,7 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
         leading: const BackButton(),
         title: const Text('Review Stats'),
       ),
-      body: _isLoading ? const LoadingIndicator() : _buildBody(),
+      body: _isLoading ? const AppLoadingIndicator() : _buildBody(),
     );
   }
 

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
-import 'package:lapse/core/widgets/loading_indicator.dart';
+import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
 import 'package:lapse/features/cards/presentation/providers/card_browser_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_browser_filter_panel.dart';
@@ -154,7 +154,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
           // Cards list
           Expanded(
             child: filteredCards.when(
-              loading: () => const Center(child: LoadingIndicator()),
+              loading: () => const Center(child: AppLoadingIndicator()),
               error: (error, st) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(Spacing.lg),

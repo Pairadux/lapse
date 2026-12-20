@@ -5,7 +5,7 @@ import '../theme/spacing.dart';
 import 'app_scaffold.dart';
 import 'empty_state_widget.dart';
 import 'gradient_box.dart';
-import 'loading_indicator.dart';
+import 'app_loading_indicator.dart';
 import 'app_snack_bar.dart';
 import 'confirm_dialog.dart';
 
@@ -54,22 +54,22 @@ class DebugWidgetScreen extends StatelessWidget {
             _WidgetPreview(
               label: 'Default (32px)',
               height: 80,
-              child: const LoadingIndicator(),
+              child: const AppLoadingIndicator(),
             ),
             _WidgetPreview(
               label: 'Small (20px)',
               height: 60,
-              child: const LoadingIndicator(size: 20),
+              child: const AppLoadingIndicator(size: 20),
             ),
             _WidgetPreview(
               label: 'Large (48px)',
               height: 100,
-              child: const LoadingIndicator(size: 48),
+              child: const AppLoadingIndicator(size: 48),
             ),
             _WidgetPreview(
               label: 'Custom color',
               height: 80,
-              child: const LoadingIndicator(color: AppColors.secondary),
+              child: const AppLoadingIndicator(color: AppColors.secondary),
             ),
           ]),
           _buildSection(context, 'Confirm Dialog', [
