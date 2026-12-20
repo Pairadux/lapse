@@ -57,8 +57,8 @@ void main() {
   File writeCsv(String content) =>
       File(join(tempDir.path, 'import.csv'))..writeAsStringSync(content);
 
-  Map<int, String> skippedByRow(List<SkippedRow> rows) => {
-    for (final row in rows) row.rowNumber: row.reason,
+  Map<String, String> skippedAt(List<SkippedEntry> entries) => {
+    for (final entry in entries) entry.location: entry.reason,
   };
 
   group('parseCsv', () {
@@ -78,8 +78,8 @@ void main() {
       final parsed = importer.parseCsv('${header}Spanish,hola\nSpanish,a,b');
 
       expect(parsed.cards, hasLength(1));
-      expect(skippedByRow(parsed.skipped), {
-        2: 'expected 3 columns (deck, front, back), found 2',
+      expect(skippedAt(parsed.skipped), {
+        'Row 2': 'expected 3 columns (deck, front, back), found 2',
       });
     });
 
@@ -93,14 +93,14 @@ void main() {
       expect(parsed.cards.single.front, 'uno');
       const reason =
           'expected 3 columns, found 4: a field containing a comma needs quotes';
-      expect(skippedByRow(parsed.skipped), {2: reason, 3: reason});
+      expect(skippedAt(parsed.skipped), {'Row 2': reason, 'Row 3': reason});
     });
 
     test('names the separator that needed quotes', () {
       final parsed = importer.parseCsv('Spanish;a;b;c');
 
-      expect(skippedByRow(parsed.skipped), {
-        1:
+      expect(skippedAt(parsed.skipped), {
+        'Row 1':
             'expected 3 columns, found 4: '
             'a field containing a semicolon needs quotes',
       });
@@ -121,9 +121,9 @@ void main() {
       );
 
       expect(parsed.cards, hasLength(1));
-      expect(skippedByRow(parsed.skipped), {
-        2: 'front is empty',
-        3: 'back is empty',
+      expect(skippedAt(parsed.skipped), {
+        'Row 2': 'front is empty',
+        'Row 3': 'back is empty',
       });
     });
 
@@ -135,9 +135,9 @@ void main() {
       );
 
       expect(parsed.cards, hasLength(1));
-      expect(skippedByRow(parsed.skipped), {
-        2: 'front is longer than 300 characters',
-        3: 'back is longer than 300 characters',
+      expect(skippedAt(parsed.skipped), {
+        'Row 2': 'front is longer than 300 characters',
+        'Row 3': 'back is longer than 300 characters',
       });
     });
 
@@ -147,11 +147,11 @@ void main() {
       );
 
       expect(parsed.cards, isEmpty);
-      expect(skippedByRow(parsed.skipped), {
-        2: 'deck path is empty',
-        3: 'deck path is empty',
-        4: 'deck path "Spanish::::Verbs" has an empty deck name',
-        5: 'deck path "Spanish::" has an empty deck name',
+      expect(skippedAt(parsed.skipped), {
+        'Row 2': 'deck path is empty',
+        'Row 3': 'deck path is empty',
+        'Row 4': 'deck path "Spanish::::Verbs" has an empty deck name',
+        'Row 5': 'deck path "Spanish::" has an empty deck name',
       });
     });
 
@@ -163,8 +163,8 @@ void main() {
       );
 
       expect(parsed.cards.single.path, '$max::Verbs');
-      expect(skippedByRow(parsed.skipped), {
-        2: 'a deck name is longer than 50 characters',
+      expect(skippedAt(parsed.skipped), {
+        'Row 2': 'a deck name is longer than 50 characters',
       });
     });
 
@@ -187,7 +187,7 @@ void main() {
       final parsed = importer.parseCsv('Spanish,uno,one\nSpanish,,two');
 
       expect(parsed.cards.single.front, 'uno');
-      expect(skippedByRow(parsed.skipped), {2: 'front is empty'});
+      expect(skippedAt(parsed.skipped), {'Row 2': 'front is empty'});
     });
 
     test('recognizes a header in any case, with spaces around names', () {
@@ -208,7 +208,7 @@ void main() {
       final parsed = importer.parseCsv('\n\n${header}Spanish,uno,one\n,a,b');
 
       expect(parsed.cards.single.front, 'uno');
-      expect(skippedByRow(parsed.skipped), {5: 'deck path is empty'});
+      expect(skippedAt(parsed.skipped), {'Row 5': 'deck path is empty'});
     });
 
     test('reads semicolon-separated rows', () {
@@ -255,7 +255,7 @@ void main() {
       );
 
       expect(parsed.cards.single.front, 'line one\nline two');
-      expect(skippedByRow(parsed.skipped), {3: 'front is empty'});
+      expect(skippedAt(parsed.skipped), {'Row 3': 'front is empty'});
     });
   });
 
@@ -269,7 +269,7 @@ void main() {
 
       expect(result.importedCount, 2);
       expect(result.duplicateCount, 0);
-      expect(skippedByRow(result.skippedRows), {3: 'deck path is empty'});
+      expect(skippedAt(result.skipped), {'Row 3': 'deck path is empty'});
       final deckNames = (await deckRepo.getAll()).map((d) => d.deckName);
       expect(deckNames, unorderedEquals(['Spanish', 'French']));
     });
