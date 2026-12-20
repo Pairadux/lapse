@@ -72,6 +72,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 - Multi-select bulk move/delete (#162)
 - Search/filter on deck detail
 - Card text limit: revisit the 300-character cap after testing how longer text displays on cards (P1-08)
+- A single line break in card text shows as a new line in study and the editor preview, not a space — in review (#218)
 - Pin the deck-detail header (breadcrumb + stats) on scroll (#113)
 - Reverse and cloze cards via the Note/Card split (#149, `docs/note-card-rework-plan.md`). The plan wipes local data at cutover — it must be rewritten to migrate data once the owner is daily-driving (see DECISIONS).
 

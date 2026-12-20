@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (import review done) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-20 (card line breaks in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
@@ -16,11 +16,11 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- None after this docs PR. The import review is done: #214 (CSV hardening, one transaction), #215 (JSON and the AI prompt), #216 (Import screen with paste and preview). Only the iPhone check is left, folded into P1-11.
+- **PR #218, `fix/card-line-breaks`:** `softLineBreak: true` on the study card's and the editor preview's `MarkdownBody`, so Enter shows as a new line; the AI prompt now says `\n` is a new line. Waiting on CI and the owner's OK to merge. Not checked by eye in the running app (no multi-line mock cards).
+- The import review is done: #214, #215, #216. Only the iPhone check is left, folded into P1-11.
 
 ## Next step
 1. Pick the next Phase 2 item with the owner (ROADMAP); each needs its own OK. Small candidates noticed during the import work:
-   - A single Enter in the card editor renders as a space (`MarkdownBody` keeps soft line breaks off). Users likely expect a new line.
    - The deck list says "1 cards" (pluralisation).
    - Import compares fronts exactly; the card editor's duplicate check ignores case.
 2. Waiting on the owner, whenever they have time:
@@ -38,6 +38,7 @@
 - **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
 - The AI prompt exists twice on purpose: `aiImportPrompt` (app) and the ````text block in `docs/import-format.md`. `ai_import_prompt_test.dart` fails if they differ, so edit both.
 - Integration tests don't register a test text input (`IntegrationTestWidgetsFlutterBinding.registerTestTextInput` is false). To type, wrap `tester.enterText` in `tester.testTextInput.register()` / `unregister()`, as the smoke test's import step does. Don't use the clipboard there: on Linux it's the owner's real clipboard.
+- Card text renders as Markdown with `softLineBreak: true` (study card, editor preview), so a single `\n` is a new line, unlike standard Markdown. A new place that renders card text should do the same.
 - Import writes happen inside one `db.transaction`. Inside it, every repository call must get the `txn` (`CardRepository.create` / `getByDeckId`, `DeckRepository.create` / `getOrCreateByPath` accept one); a call that uses the plain database waits for the transaction forever. `DeckImportService` takes the same optional `DatabaseHelper` as the repositories: in tests, pass the test helper to all three.
 - In integration tests, wait with `pumpUntil` (it settles 0.5 s after a match): taps during a page transition or while the drawer closes are ignored, and a run without `SHOT_DIR` has no screenshot pauses to hide that.
 - In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.
