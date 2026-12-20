@@ -99,6 +99,99 @@ class DeckImportService {
     });
   }
 
+  /// Parses [content] as JSON if it starts with an object, or with a list
+  /// holding one, and as CSV otherwise.
+  ///
+  /// A bracket alone doesn't mean JSON: a CSV deck name may start with one,
+  /// as in `[N5] Vocab`.
+  ({List<CardData> cards, List<SkippedEntry> skipped}) parse(String content) =>
+      _jsonStart.hasMatch(_withoutBom(content))
+      ? parseJson(content)
+      : parseCsv(content);
+
+  static final _jsonStart = RegExp(r'^\s*(\{|\[\s*[{\]])');
+
+  /// Parses `{"decks": [{"deck": path, "cards": [{"front": …, "back": …}]}]}`.
+  ///
+  /// Throws [ImportException] if [content] isn't valid JSON or lacks that top
+  /// level. A deck or card with a missing or unknown field, a value that isn't
+  /// text, or a problem [_problemWith] finds is returned in `skipped`, with
+  /// decks and cards numbered from 1. Deck names and sides are trimmed, as in
+  /// [parseCsv].
+  ({List<CardData> cards, List<SkippedEntry> skipped}) parseJson(
+    String content,
+  ) {
+    final text = _withoutBom(content);
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException catch (e) {
+      throw ImportException("the JSON isn't valid (${_describe(e, text)})");
+    }
+    if (json is! Map<String, dynamic> || json['decks'] is! List) {
+      throw const ImportException(
+        'the JSON needs a "decks" list at the top level',
+      );
+    }
+    final unknown = _unknownFieldsIn(json, const ['decks']);
+    if (unknown != null) {
+      throw ImportException('$unknown at the top level of the JSON');
+    }
+
+    final cards = <CardData>[];
+    final skipped = <SkippedEntry>[];
+    final decks = json['decks'] as List<dynamic>;
+    for (var d = 0; d < decks.length; d++) {
+      final deckLocation = 'Deck ${d + 1}';
+      final deck = decks[d];
+      final deckProblem = _objectProblem(deck, const ['deck', 'cards']);
+      if (deckProblem != null) {
+        skipped.add(SkippedEntry(deckLocation, deckProblem));
+        continue;
+      }
+      deck as Map<String, dynamic>;
+      final problem = _deckProblem(deck['deck'], deck['cards']);
+      if (problem != null) {
+        skipped.add(SkippedEntry(deckLocation, problem));
+        continue;
+      }
+
+      final path = _trimPath(deck['deck'] as String);
+      final deckCards = deck['cards'] as List<dynamic>;
+      for (var c = 0; c < deckCards.length; c++) {
+        final cardLocation = '$deckLocation, card ${c + 1}';
+        final card = deckCards[c];
+        final cardProblem = _objectProblem(card, const ['front', 'back']);
+        if (cardProblem != null) {
+          skipped.add(SkippedEntry(cardLocation, cardProblem));
+          continue;
+        }
+        card as Map<String, dynamic>;
+        final front = card['front'];
+        final back = card['back'];
+        if (front is! String || back is! String) {
+          final field = front is! String ? 'front' : 'back';
+          skipped.add(
+            SkippedEntry(cardLocation, '"$field" must be text in quotes'),
+          );
+          continue;
+        }
+        final data = CardData(
+          path: path,
+          front: front.trim(),
+          back: back.trim(),
+        );
+        final sidesProblem = _sidesProblem(data);
+        if (sidesProblem != null) {
+          skipped.add(SkippedEntry(cardLocation, sidesProblem));
+        } else {
+          cards.add(data);
+        }
+      }
+    }
+    return (cards: cards, skipped: skipped);
+  }
+
   /// Parses `deck path, front, back` rows.
   ///
   /// Fields are separated by commas, semicolons, or tabs: whichever comes
@@ -113,12 +206,9 @@ class DeckImportService {
   ({List<CardData> cards, List<SkippedEntry> skipped}) parseCsv(
     String content,
   ) {
-    final withoutBom = content.startsWith(_byteOrderMark)
-        ? content.substring(1)
-        : content;
-    final normalized = withoutBom
-        .replaceAll('\r\n', '\n')
-        .replaceAll('\r', '\n');
+    final normalized = _withoutBom(
+      content,
+    ).replaceAll('\r\n', '\n').replaceAll('\r', '\n');
     final separator = _separatorOf(normalized);
     final rows = CsvToListConverter(
       eol: '\n',
@@ -162,7 +252,7 @@ class DeckImportService {
       }
 
       final card = CardData(
-        path: row[0].toString().split('::').map((n) => n.trim()).join('::'),
+        path: _trimPath(row[0].toString()),
         front: row[1].toString().trim(),
         back: row[2].toString().trim(),
       );
@@ -188,6 +278,62 @@ class DeckImportService {
 
   /// Excel's "CSV UTF-8" starts the file with one; it would hide the header.
   static const _byteOrderMark = '\uFEFF';
+
+  static String _withoutBom(String content) =>
+      content.startsWith(_byteOrderMark) ? content.substring(1) : content;
+
+  /// [path] with each deck name trimmed, as the deck editor trims names.
+  static String _trimPath(String path) =>
+      path.split('::').map((name) => name.trim()).join('::');
+
+  /// [error]'s message with where it is in [text], e.g. "unexpected
+  /// character at line 2, column 16".
+  static String _describe(FormatException error, String text) {
+    final message = error.message.isEmpty
+        ? 'syntax error'
+        : error.message[0].toLowerCase() + error.message.substring(1);
+    final offset = error.offset;
+    if (offset == null || offset > text.length) return message;
+    final before = text.substring(0, offset);
+    final line = '\n'.allMatches(before).length + 1;
+    final column = offset - before.lastIndexOf('\n');
+    return '$message at line $line, column $column';
+  }
+
+  /// Why [value] isn't a JSON object with exactly [fields], or null if it is.
+  static String? _objectProblem(Object? value, List<String> fields) {
+    if (value is! Map<String, dynamic>) {
+      return 'expected an object with "${fields[0]}" and "${fields[1]}"';
+    }
+    final unknown = _unknownFieldsIn(value, fields);
+    if (unknown != null) return unknown;
+    for (final field in fields) {
+      if (!value.containsKey(field)) return 'missing "$field"';
+    }
+    return null;
+  }
+
+  /// Why a deck's `deck` and `cards` values can't be imported, or null.
+  static String? _deckProblem(Object? path, Object? cards) {
+    if (path is! String) return '"deck" must be text in quotes';
+    if (cards is! List) return '"cards" must be a list';
+    if (cards.isEmpty) return 'has no cards';
+    return _pathProblem(_trimPath(path));
+  }
+
+  /// Names the keys of [object] that aren't in [fields], or null if none.
+  static String? _unknownFieldsIn(
+    Map<String, dynamic> object,
+    List<String> fields,
+  ) {
+    final unknown = [
+      for (final key in object.keys)
+        if (!fields.contains(key)) '"$key"',
+    ];
+    if (unknown.isEmpty) return null;
+    final noun = unknown.length == 1 ? 'field' : 'fields';
+    return 'unknown $noun ${unknown.join(', ')}';
+  }
 
   static const _headerNames = ['deck', 'front', 'back'];
 
@@ -229,15 +375,22 @@ class DeckImportService {
   ///
   /// Lengths count UTF-16 code units, which is never less than what the card
   /// and deck editors count, so anything imported can also be edited.
-  static String? _problemWith(CardData card) {
-    if (card.path.isEmpty) return 'deck path is empty';
-    final names = card.path.split('::');
+  static String? _problemWith(CardData card) =>
+      _pathProblem(card.path) ?? _sidesProblem(card);
+
+  static String? _pathProblem(String path) {
+    if (path.isEmpty) return 'deck path is empty';
+    final names = path.split('::');
     if (names.any((name) => name.isEmpty)) {
-      return 'deck path "${card.path}" has an empty deck name';
+      return 'deck path "$path" has an empty deck name';
     }
     if (names.any((name) => name.length > Deck.maxNameLength)) {
       return 'a deck name is longer than ${Deck.maxNameLength} characters';
     }
+    return null;
+  }
+
+  static String? _sidesProblem(CardData card) {
     if (card.front.isEmpty) return 'front is empty';
     if (card.back.isEmpty) return 'back is empty';
     if (card.front.length > Flashcard.maxTextLength) {
