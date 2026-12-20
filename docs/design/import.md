@@ -9,23 +9,25 @@ The owner wants to generate decks and cards with an AI (asking a chatbot for, sa
 ## How import works today
 
 - Entry point: the app drawer → Import (P1-06). Flow code: `lib/features/import_export/presentation/import_export_flows.dart`. Parsing and validation: `DeckImportService` in `lib/features/import_export/data/import_service.dart`.
-- Format: a CSV file with a header row and three columns, `deck,front,back`. `deck` is a path such as `Spanish::Verbs`; missing decks are created under the destination the user picks. Extra columns are ignored. Export writes the same layout, so a deck round-trips.
+- Format: a CSV file with three columns, `deck,front,back`, separated by commas, semicolons, or tabs, and an optional header row (#214). `deck` is a path such as `Spanish::Verbs`; missing decks are created under the destination the user picks. Extra columns are ignored. Export writes the same layout, so a deck round-trips.
 - Checks before anything is saved (P1-04c): rows with an empty side, a side over 300 characters, or a deck path with an empty name or a name over 50 characters are skipped and listed by spreadsheet row number. Blank rows are ignored. Fields stay text (`007` stays `007`).
 - Option: skip cards whose front already exists in the target deck.
 - Cards render as Markdown (`flutter_markdown_plus`).
 
 ## Known gaps (checked against the code, 2026-12-18)
 
-1. **The first row is always dropped as a header.** If the AI leaves the header out, the first card disappears without being reported.
-2. **Spaces around `::` become part of deck names.** `Spanish :: Verbs` creates a deck named `Spanish ` with a child named ` Verbs`, separate from `Spanish::Verbs`. The same goes for leading or trailing spaces in a single deck name.
-3. **Duplicates inside the file aren't caught.** "Skip duplicates" compares only against cards already in the deck, so the same card repeated in one file is imported twice.
-4. **Commas only.** Semicolon-separated or tab-separated output (both common) parses as one column per row, so every row is skipped as "expected 3 columns".
+The owner's answers to the open questions are in DECISIONS (2026-12-20). Gaps marked **fixed** were closed by the CSV hardening unit (#214).
+
+1. **Fixed (#214).** **The first row is always dropped as a header.** If the AI leaves the header out, the first card disappears without being reported.
+2. **Fixed (#214).** **Spaces around `::` become part of deck names.** `Spanish :: Verbs` creates a deck named `Spanish ` with a child named ` Verbs`, separate from `Spanish::Verbs`. The same goes for leading or trailing spaces in a single deck name.
+3. **Fixed (#214).** **Duplicates inside the file aren't caught.** "Skip duplicates" compares only against cards already in the deck, so the same card repeated in one file is imported twice.
+4. **Fixed (#214).** **Commas only.** Semicolon-separated or tab-separated output (both common) parses as one column per row, so every row is skipped as "expected 3 columns".
 5. **A file is required.** On the iPhone, AI output lives in a chat app; there's no way to paste text, so it has to be saved as a `.csv` in Files first. The iOS file picker with a `csv` filter hasn't been tested yet (P1-11 blocks TestFlight).
-6. **Not all-or-nothing.** Cards are written one at a time, so a failure partway through (a database error, the app closing) leaves a partial import. Nothing previews the result before writing, and nothing undoes an import except deleting the decks or cards by hand.
+6. **Write fixed (#214); preview planned, undo declined.** **Not all-or-nothing.** Cards are written one at a time, so a failure partway through (a database error, the app closing) leaves a partial import. Nothing previews the result before writing, and nothing undoes an import except deleting the decks or cards by hand.
 7. **Fixed limits.** Card sides are capped at 300 characters (P1-08, deferred), which AI-written answers can exceed; those rows are skipped, not truncated. The server also caps each account at 100 active decks and 10,000 active cards; rows past that save on the device and show under Settings → Sync issues.
 8. **Front/back only.** No tags, no reverse or cloze cards (waiting on the paused Note/Card split), and no scheduling state, so an import always creates new cards.
 9. **No written format spec.** Nothing tells the AI (or the owner) exactly what to produce: columns, quoting, how to write line breaks inside a card, which Markdown renders (code blocks, lists, tables? LaTeX isn't supported), and the length limits.
-10. **Encoding.** The file is read as UTF-8; a file in another encoding fails the whole import with a generic error.
+10. **Fixed (#214): a clear error.** **Encoding.** The file is read as UTF-8; a file in another encoding fails the whole import with a generic error.
 
 ## Open questions for the owner
 

@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-20 (import unit 1 in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
@@ -16,36 +16,27 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- None. `main` is clean and every branch from this session is merged.
+- **PR #214, `fix/csv-import-hardening`** (import review, unit 1 of 3): header detection, `,` / `;` / tab separators, trimmed deck names and sides, extra-field rows reported, in-file duplicates, a clear non-UTF-8 error, one transaction for the whole import. Waiting on CI and the owner's OK to merge. Not tried by hand in the running app (`just smoke` doesn't cover import).
 
 ## Next step
-1. **Import review for AI-generated decks** (owner priority; brief in `docs/design/import.md`, still accurate as of 2026-12-20). Get the owner's answers to the open questions below **before writing code**, then propose work units (likely: CSV hardening plus a pasteable format spec; the AI format and paste input; preview and a one-transaction write), each with its overview and its own OK.
-2. Waiting on the owner, whenever they have time:
+1. Merge #214 after the owner's OK.
+2. **Import unit 2, JSON import and a format spec**: needs its own OK. Proposed shape, grouped by deck: `{"decks": [{"deck": "Spanish::Verbs", "cards": [{"front": "…", "back": "…"}]}]}`. Errors give a line and column, or "deck 2, card 5: …". The spec goes in `docs/import-format.md`: layout, the 300-character cap, line breaks, and which Markdown renders (check `flutter_markdown_plus` first). The picker gains `.json`, and probably `.tsv` / `.txt` now that tabs are read. Reuse `_problemWith` and the transaction write from unit 1.
+3. **Import unit 3, paste and preview**: needs its own OK. Destination → file or pasted text (format detected) → preview ("62 cards in 3 new decks, 4 duplicates, 2 rows skipped", reasons listed; the skip-duplicates toggle moves here) → Import. Plus a "Copy AI instructions" button. The preview needs a read-only plan step (which decks are new, which fronts duplicate) split from the write.
+4. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
-Import review (Phase 2), drafted 2026-12-20; the session ended before they were asked. Ask them together, before any import code:
-1. **Format for AI output.** Today import takes only CSV (`deck,front,back` plus a header row).
-   - *Recommended:* add JSON as the documented AI format, and keep CSV for export and round-trips, fixing its gaps (missing header, `;` / tab delimiters, spaces around `::`). JSON either parses or fails at an exact position, while CSV quoting mistakes misparse silently. JSON can also gain fields later, such as tags or card type.
-   - *Alternatives:* CSV only, hardened (smallest change; quoting errors still slip through); or a simple Markdown layout (`## Deck`, `Q:` / `A:` lines), easiest to read but needing a custom parser.
-2. **Additions to the import flow** (any of):
-   - Paste text, mostly for the iPhone, where AI output otherwise has to be saved to Files first.
-   - A preview before saving ("62 cards in 3 new decks, 2 rows skipped").
-   - Undo last import; needs import batches tracked in the schema.
-
-   Writing the whole import in one transaction is planned regardless, so a failure never leaves half an import.
-3. **Card-side length cap.** It's 300 now; the server allows 2,000, and longer rows are skipped, not truncated. Options: keep 300 and tell the AI so; raise to 1,000; or raise to 2,000 (how long sides display is untested, P1-08).
-4. **Card types.**
-   - *Recommended:* front/back is enough for now, and the format leaves room for a type field.
-   - *Alternative:* reverse or cloze cards are needed, which makes the paused Note/Card split a prerequisite. Its plan must first be rewritten to migrate data instead of wiping it.
+- None blocking. The import answers (JSON + hardened CSV; paste and preview, no undo; keep 300; front/back only) are in DECISIONS.
+- Minor, noted in #214: import compares fronts exactly, while the card editor's duplicate check ignores case. Left alone unless the owner wants them to match.
 
 ## Gotchas
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
 - **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
+- Import writes happen inside one `db.transaction`. Inside it, every repository call must get the `txn` (`CardRepository.create` / `getByDeckId`, `DeckRepository.create` / `getOrCreateByPath` accept one); a call that uses the plain database waits for the transaction forever. `DeckImportService` takes the same optional `DatabaseHelper` as the repositories: in tests, pass the test helper to all three.
 - In integration tests, wait with `pumpUntil` (it settles 0.5 s after a match): taps during a page transition or while the drawer closes are ignored, and a run without `SHOT_DIR` has no screenshot pauses to hide that.
 - In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.
 - End a study session normally before an integration test finishes, and wait for `StudySessionScreen` itself to go (not for the deck name: the study app bar shows it too), then pump one more frame. Tearing the app down with the study screen open, or before its post-frame `SyncServiceNotifier.resume()` runs, throws (Phase 2 item to guard it).
