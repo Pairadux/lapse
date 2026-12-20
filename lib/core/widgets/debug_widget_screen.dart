@@ -178,20 +178,10 @@ class DebugWidgetScreen extends StatelessWidget {
             ),
           ]),
           _buildSection(context, 'Study Background', [
-            _WidgetPreview(
-              label: 'Linear: violet bottom-left → pink top-right (current)',
+            const _WidgetPreview(
+              label: 'Linear: violet bottom-left → pink top-right',
               height: _StudyBackgroundSamples.height,
-              child: _StudyBackgroundSamples(
-                gradientFor: (_) => CardStack.backgroundGradient,
-              ),
-            ),
-            _WidgetPreview(
-              label:
-                  'Radial: violet glow from bottom-left, pink at the far corner',
-              height: _StudyBackgroundSamples.height,
-              child: const _StudyBackgroundSamples(
-                gradientFor: _radialFromBottomLeft,
-              ),
+              child: _StudyBackgroundSamples(),
             ),
           ]),
           const SizedBox(height: Spacing.xxl),
@@ -271,26 +261,13 @@ class _WidgetPreview extends StatelessWidget {
   }
 }
 
-/// The study background's colors as a radial gradient from the bottom-left
-/// corner that reaches pink exactly at the far (top-right) corner.
-Gradient _radialFromBottomLeft(Size size) {
-  return RadialGradient(
-    center: Alignment.bottomLeft,
-    // RadialGradient's radius is a fraction of the shortest side.
-    radius: Offset(size.width, size.height).distance / size.shortestSide,
-    colors: CardStack.backgroundGradient.colors,
-  );
-}
-
-/// A study background drawn three ways: bare in a phone-shaped frame, then
+/// The study background drawn three ways: bare in a phone-shaped frame, then
 /// behind a mock card in phone- and desktop-shaped frames, as in a session.
 class _StudyBackgroundSamples extends StatelessWidget {
   static const double height = 340;
   static const double _frameHeight = 300;
 
-  final Gradient Function(Size size) gradientFor;
-
-  const _StudyBackgroundSamples({required this.gradientFor});
+  const _StudyBackgroundSamples();
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +302,7 @@ class _StudyBackgroundSamples extends StatelessWidget {
         SizedBox.fromSize(
           size: size,
           child: GradientBox(
-            gradient: gradientFor(size),
+            gradient: CardStack.backgroundGradient,
             child: withCard
                 ? Padding(
                     padding: const EdgeInsets.all(Spacing.md),
