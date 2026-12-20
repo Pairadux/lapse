@@ -97,7 +97,9 @@ class DeckImportService {
 
   /// Parses `deck path, front, back` rows.
   ///
-  /// The first non-blank row is skipped as a header only if it names the
+  /// Fields are separated by commas, semicolons, or tabs: whichever comes
+  /// first outside quotes, since a deck path rarely contains one. The first
+  /// non-blank row is skipped as a header only if it names the
   /// columns `deck`, `front`, `back` (any case). Blank rows are ignored. Rows
   /// that fail [_problemWith] are returned in `skipped`, numbered as a
   /// spreadsheet shows them (the first row is row 1).
@@ -108,8 +110,9 @@ class DeckImportService {
     final normalized = withoutBom
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n');
-    final rows = const CsvToListConverter(
+    final rows = CsvToListConverter(
       eol: '\n',
+      fieldDelimiter: _separatorOf(normalized),
       shouldParseNumbers: false,
     ).convert(normalized);
 
@@ -154,6 +157,22 @@ class DeckImportService {
   static const _byteOrderMark = '\uFEFF';
 
   static const _headerNames = ['deck', 'front', 'back'];
+
+  static const _separators = {',', ';', '\t'};
+
+  /// The first of [_separators] outside quotes in [content], or a comma.
+  static String _separatorOf(String content) {
+    var quoted = false;
+    for (var i = 0; i < content.length; i++) {
+      final char = content[i];
+      if (char == '"') {
+        quoted = !quoted;
+      } else if (!quoted && _separators.contains(char)) {
+        return char;
+      }
+    }
+    return ',';
+  }
 
   static bool _isBlank(List<dynamic> row) =>
       row.every((field) => field.toString().trim().isEmpty);

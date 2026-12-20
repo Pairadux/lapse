@@ -178,6 +178,31 @@ void main() {
       expect(skippedByRow(parsed.skipped), {5: 'deck path is empty'});
     });
 
+    test('reads semicolon-separated rows', () {
+      final parsed = importer.parseCsv(
+        'deck;front;back\nSpanish;hablar, conversar;to speak',
+      );
+
+      expect(parsed.cards.single.front, 'hablar, conversar');
+      expect(parsed.cards.single.back, 'to speak');
+    });
+
+    test('reads tab-separated rows', () {
+      final parsed = importer.parseCsv('Spanish\thablar, conversar\tto speak');
+
+      expect(parsed.cards.single.front, 'hablar, conversar');
+      expect(parsed.cards.single.back, 'to speak');
+    });
+
+    test('takes the first separator outside quotes', () {
+      final parsed = importer.parseCsv(
+        '"Spanish; Verbs",hablar,to speak; to talk',
+      );
+
+      expect(parsed.cards.single.path, 'Spanish; Verbs');
+      expect(parsed.cards.single.back, 'to speak; to talk');
+    });
+
     test('numbers rows as records, so quoted line breaks stay one row', () {
       final parsed = importer.parseCsv(
         '${header}Spanish,"line one\nline two",b\nSpanish,,b',
