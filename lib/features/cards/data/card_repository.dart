@@ -3,6 +3,7 @@ import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:sqflite/sqflite.dart';
 
 class CardRepository {
   final DatabaseHelper _dbHelper;
@@ -12,8 +13,10 @@ class CardRepository {
     : _dbHelper = dbHelper ?? DatabaseHelper.instance,
       _authService = authService ?? AuthService();
 
-  Future<Flashcard> create(Flashcard card) async {
-    final db = await _dbHelper.database;
+  /// Inserts [card] as pending sync. Pass [txn] to write inside a caller's
+  /// transaction.
+  Future<Flashcard> create(Flashcard card, {Transaction? txn}) async {
+    final db = txn ?? await _dbHelper.database;
     final userId = card.userId.isEmpty
         ? await _authService.getCurrentUserId()
         : card.userId;
@@ -38,11 +41,13 @@ class CardRepository {
   }
 
   /// Returns non-deleted cards for [deckId], ordered by creation time.
-  /// Optional [limit]/[offset] support pagination.
+  /// Optional [limit]/[offset] support pagination. Pass [txn] to read inside
+  /// a caller's transaction.
   Future<List<Flashcard>> getByDeckId(
     String deckId, {
     int? limit,
     int? offset,
+    Transaction? txn,
   }) async {
     if (limit != null && limit <= 0) {
       throw ArgumentError.value(limit, 'limit', 'must be > 0');
@@ -50,7 +55,7 @@ class CardRepository {
     if (offset != null && offset < 0) {
       throw ArgumentError.value(offset, 'offset', 'must be >= 0');
     }
-    final db = await _dbHelper.database;
+    final db = txn ?? await _dbHelper.database;
     final rows = await db.query(
       DatabaseConstants.tableCards,
       where:

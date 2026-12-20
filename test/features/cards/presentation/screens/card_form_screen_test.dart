@@ -7,6 +7,7 @@ import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
+import 'package:sqflite/sqflite.dart';
 
 class _FakeCardRepository extends CardRepository {
   _FakeCardRepository({Map<String, List<Flashcard>>? seedCards})
@@ -20,7 +21,7 @@ class _FakeCardRepository extends CardRepository {
   int countInDeck(String deckId) => _cardsByDeck[deckId]?.length ?? 0;
 
   @override
-  Future<Flashcard> create(Flashcard card) async {
+  Future<Flashcard> create(Flashcard card, {Transaction? txn}) async {
     _cardsByDeck.putIfAbsent(card.deckId, () => <Flashcard>[]).add(card);
     return card;
   }
@@ -54,6 +55,7 @@ class _FakeCardRepository extends CardRepository {
     String deckId, {
     int? limit,
     int? offset,
+    Transaction? txn,
   }) {
     throw UnimplementedError(
       'Unexpected getByDeckId call in CardFormScreen tests',
