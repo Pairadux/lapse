@@ -29,10 +29,8 @@ jobs:
       - name: Format
         run: dart format --output=none --set-exit-if-changed lib test
 
-      # Infos are non-fatal until the Flutter 3.50 material_ui/cupertino_ui
-      # migration lands (ROADMAP P1-09); then drop --no-fatal-infos.
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Test
         run: flutter test
