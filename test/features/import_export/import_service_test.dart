@@ -203,6 +203,19 @@ void main() {
       expect(parsed.cards.single.back, 'to speak; to talk');
     });
 
+    test('trims deck names and sides, as the editors do', () {
+      final max = 'x' * Flashcard.maxTextLength;
+      final parsed = importer.parseCsv(
+        ' Spanish :: Verbs , hablar , to speak \nSpanish, $max ,b',
+      );
+
+      expect(parsed.skipped, isEmpty);
+      expect(parsed.cards.first.path, 'Spanish::Verbs');
+      expect(parsed.cards.first.front, 'hablar');
+      expect(parsed.cards.first.back, 'to speak');
+      expect(parsed.cards.last.front, max);
+    });
+
     test('numbers rows as records, so quoted line breaks stay one row', () {
       final parsed = importer.parseCsv(
         '${header}Spanish,"line one\nline two",b\nSpanish,,b',
@@ -241,6 +254,22 @@ void main() {
       expect(result.duplicateCount, 1);
       final spanish = (await deckRepo.getAll()).single;
       expect(await cardRepo.getByDeckId(spanish.deckId), hasLength(3));
+    });
+
+    test('spaces around deck names reuse the existing decks', () async {
+      await importer.importDeckFromCSV(writeCsv('Spanish::Verbs,uno,one'));
+
+      await importer.importDeckFromCSV(
+        writeCsv('Spanish :: Verbs,dos,two\n Spanish ,tres,three'),
+      );
+
+      final decks = await deckRepo.getAll();
+      expect(
+        decks.map((d) => d.deckName),
+        unorderedEquals(['Spanish', 'Verbs']),
+      );
+      final verbs = decks.singleWhere((d) => d.deckName == 'Verbs');
+      expect(await cardRepo.getByDeckId(verbs.deckId), hasLength(2));
     });
 
     test('a failed write saves nothing, not even the decks', () async {
