@@ -100,7 +100,9 @@ class DeckImportService {
   /// Fields are separated by commas, semicolons, or tabs: whichever comes
   /// first outside quotes, since a deck path rarely contains one. The first
   /// non-blank row is skipped as a header only if it names the
-  /// columns `deck`, `front`, `back` (any case). Blank rows are ignored. Deck
+  /// columns `deck`, `front`, `back` (any case). A row with more fields than
+  /// that header (or three, without one) is skipped: an unquoted separator
+  /// inside a field would otherwise shift text. Blank rows are ignored. Deck
   /// names and sides are trimmed, as the editors trim them. Rows that fail
   /// [_problemWith] are returned in `skipped`, numbered as a spreadsheet
   /// shows them (the first row is row 1).
@@ -111,9 +113,10 @@ class DeckImportService {
     final normalized = withoutBom
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n');
+    final separator = _separatorOf(normalized);
     final rows = CsvToListConverter(
       eol: '\n',
-      fieldDelimiter: _separatorOf(normalized),
+      fieldDelimiter: separator,
       shouldParseNumbers: false,
     ).convert(normalized);
 
@@ -121,6 +124,7 @@ class DeckImportService {
     final headerRow = firstRow != -1 && _isHeader(rows[firstRow])
         ? firstRow
         : null;
+    final columns = headerRow == null ? 3 : rows[headerRow].length;
 
     final cards = <CardData>[];
     final skipped = <SkippedRow>[];
@@ -134,6 +138,18 @@ class DeckImportService {
           SkippedRow(
             rowNumber,
             'expected 3 columns (deck, front, back), found ${row.length}',
+          ),
+        );
+        continue;
+      }
+      if (row
+          .skip(columns)
+          .any((field) => field.toString().trim().isNotEmpty)) {
+        skipped.add(
+          SkippedRow(
+            rowNumber,
+            'expected $columns columns, found ${row.length}: '
+            'a field containing ${_separators[separator]} needs quotes',
           ),
         );
         continue;
@@ -159,7 +175,12 @@ class DeckImportService {
 
   static const _headerNames = ['deck', 'front', 'back'];
 
-  static const _separators = {',', ';', '\t'};
+  /// The separators import reads, and how a message names each.
+  static const _separators = {
+    ',': 'a comma',
+    ';': 'a semicolon',
+    '\t': 'a tab',
+  };
 
   /// The first of [_separators] outside quotes in [content], or a comma.
   static String _separatorOf(String content) {
@@ -168,7 +189,7 @@ class DeckImportService {
       final char = content[i];
       if (char == '"') {
         quoted = !quoted;
-      } else if (!quoted && _separators.contains(char)) {
+      } else if (!quoted && _separators.containsKey(char)) {
         return char;
       }
     }
