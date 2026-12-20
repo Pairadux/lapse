@@ -142,6 +142,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/setup/testflight.md` | One-time App Store Connect / TestFlight setup |
+| `docs/setup/android.md` | Android test builds: upload key, publishing, installing on a tester's phone |
 | `docs/note-card-rework-plan.md` | Paused Note/Card split plan (see DECISIONS before resuming) |
 | `docs/fsrs_deep_dive.md`, `docs/fsrs_implementation_guide.md` | FSRS background |
 | `docs/ui-implementation-plan.md`, `docs/AI-Usage-*.md` | Historical team-era docs; may be stale |

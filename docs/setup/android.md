@@ -1,0 +1,46 @@
+# Android Test Builds (getting Lapse onto an Android phone)
+
+`.github/workflows/android.yml` builds Lapse on GitHub's Ubuntu runners. A manual run signs the APK with the upload key and publishes it as the rolling **`android-test`** pre-release, so testers always use the same link. Nothing Android is installed on the owner's machine; everything below is the terminal plus a browser. Background and the reasons behind each choice: `docs/design/packaging.md` (Android) and `docs/DECISIONS.md` (P1-18).
+
+**Status:** step 1 not done yet (as of 2026-12-20) — no build has been published.
+
+## 1. Create the upload key (once)
+From the repo root, with `gh` logged in:
+
+```bash
+just android-keystore
+```
+
+It creates a PKCS12 key in `~/.local/share/lapse-android-signing/` (`lapse-upload.jks` and `password.txt`), and stores both as the GitHub secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. The password is random and never printed. It refuses to run if the key already exists.
+
+- **Back up both files** (e.g. in a password manager). A build signed with a different key can't update an installed one: testers would have to uninstall first and lose anything not yet synced.
+- Never commit them (`*.jks` and `key.properties` are gitignored).
+- Check: `gh secret list` shows both `ANDROID_KEYSTORE_*` names.
+
+## 2. Publish a build (each time)
+```bash
+gh workflow run android.yml
+gh run watch "$(gh run list --workflow android.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+Or on GitHub: Actions → Android → Run workflow (branch `main`). It takes about 8 minutes.
+
+- The **Show the signing certificate** step should print `CN=Lapse` (the upload key, not Android's debug key).
+- The [`android-test` pre-release](https://github.com/Pairadux/lapse/releases/tag/android-test) then holds a fresh `lapse.apk`; the old one is replaced. The version code is the run number, so each build installs over the last.
+- An agent can do this step; only step 1 needs the owner.
+
+## 3. Install on the phone (send this to the tester)
+1. On the phone, open <https://github.com/Pairadux/lapse/releases/tag/android-test> and download `lapse.apk`.
+2. Open it. Android asks to allow installs from the browser: allow it, go back, tap **Install**. If Play Protect warns about an unknown app, choose **Install anyway**.
+3. Open Lapse → menu → Settings → Account → sign up with an email and password; enter the code from the email. Decks then sync.
+4. **Updates:** same link, install the new `lapse.apk` over the old one. Data stays.
+
+## Troubleshooting
+- **Run fails at "Decide whether to sign and publish"** saying the secrets aren't set: do step 1.
+- **"App not installed" / conflicts with an existing package** on update: the APK was signed with a different key (key lost or regenerated). Sync, uninstall, install the new one.
+- **Sign-up fails** with no code arriving: check the Supabase dashboard → Authentication (new sign-ups allowed, email provider and SMTP working).
+- **Crashes at launch on Android 12L+:** suspect the desugaring/WindowManager issue in the flutter_local_notifications README ([flutter#110658](https://github.com/flutter/flutter/issues/110658)); the fix there is adding `androidx.window` dependencies in `android/app/build.gradle.kts`.
+- **`Received status code 429`** from Maven Central: GitHub's runner was rate-limited. Rerun the failed job (`gh run rerun <id> --failed`).
+- **Gradle/AGP/JDK errors after a Flutter upgrade:** compare `android/` with what `flutter create` generates for that Flutter version (versions live in the SDK's `packages/flutter_tools/lib/src/android/gradle_utils.dart`); see DECISIONS 2026-12-20.
+
+## Not yet checked on a device
+Everything above has only been built in CI. First things to try with the tester: install, sign up, sync with another device, a study session, a due reminder, and P1-12 (back navigation after deleting a nested deck).

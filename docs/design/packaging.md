@@ -4,7 +4,7 @@ Moved out of `CLAUDE.md` on 2026-12-17. Releases are built by `.github/workflows
 
 iOS ships through TestFlight: `.github/workflows/testflight.yml` uploads on the same `v*` tags and on manual runs, and only compile-checks on PRs that touch iOS. One-time setup: [`docs/setup/testflight.md`](../setup/testflight.md).
 
-Android test builds come from `.github/workflows/android.yml` (see Android below).
+Android test builds come from `.github/workflows/android.yml` (see Android below). Step-by-step: [`docs/setup/android.md`](../setup/android.md).
 
 ## Linux (AUR / generic)
 - **Runtime:** `gtk3`, `glib2` (GSettings / title bar theme), `dbus` (theme auto-detection), `sqlite`
