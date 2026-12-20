@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Import is a screen with a read-only plan, and the AI prompt lives in the app
+- **Decision:** drawer → Import opens `ImportScreen` (paste box, Paste and Choose file buttons, Copy AI instructions, destination, skip-duplicates switch, live preview, Import button) instead of the old chain of dialogs. `DeckImportService` splits into `parse`, a read-only `plan` (new decks, duplicates, skipped entries) and `commit`, which writes exactly the plan in one transaction. The prompt is the constant `aiImportPrompt`; a test checks that `docs/import-format.md` shows the same text.
+- **Why:** pasting and a preview need room that dialogs don't give on a phone, and a screen is testable with widget tests. Writing the plan rather than re-deciding duplicates keeps what's saved identical to what was shown; a card synced in between could slip through as a duplicate, which is accepted. Keeping the prompt in code and doc, held equal by a test, lets the doc read on its own while the copy button can't drift from it.
+
 ## 2026-12-20 — JSON import skips and reports unknown fields
 - **Decision:** a JSON deck or card with a field Lapse doesn't read (e.g. `"hint"`) is skipped and listed with the field's name; an unknown field at the top level fails the import. Values must be strings (`42` is refused, not converted). The format is `{"decks": [{"deck": path, "cards": [{"front", "back"}]}]}`, grouped by deck so the AI writes each path once, and detected by content rather than file extension.
 - **Why:** the owner's choice: no text is lost without notice, and the AI prompt (`docs/import-format.md`) lists the only allowed fields. Converting numbers could alter them (`1.50` → `1.5`). Content detection lets the same parser serve pasted text (unit 3); a `[` counts as JSON only when an object follows, since a CSV deck name may start with one (`[N5] Vocab`).

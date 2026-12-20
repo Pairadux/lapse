@@ -4,9 +4,9 @@ Lapse imports cards from **JSON** (the format to ask an AI for) or **CSV** (what
 
 ## Using the prompt
 
-1. Copy the prompt below into a new chat, then add what you want, for example: *"60 cards on Spanish irregular preterite verbs, deck Spanish::Verbs::Preterite."* To avoid pasting it every time, save it once as the custom instructions of a project or assistant in your AI app. Every chat there then follows it.
-2. Copy the JSON block from the reply and save it as a `.json` file. On the iPhone, save it to Files. (Pasting straight into Lapse is planned.)
-3. In Lapse: drawer → **Import**, pick the destination deck, then the file. Lapse lists anything it skipped, with where it is (e.g. *Deck 2, card 5: back is empty*). If an import fails partway, nothing is saved.
+1. Get the prompt: in Lapse, drawer → **Import** → **Copy AI instructions**, or copy it from below. Paste it into a new chat, then add what you want, for example: *"60 cards on Spanish irregular preterite verbs, deck Spanish::Verbs::Preterite."* To avoid pasting it every time, save it once as the custom instructions of a project or assistant in your AI app. Every chat there then follows it.
+2. Copy the JSON block from the reply (chat apps put a copy button on code blocks). In Lapse: drawer → **Import** → **Paste**, or paste it into the box. A saved `.json` file works too, through **Choose file**.
+3. Pick where the decks go (**Import into**) and check the preview: how many cards, which decks are new, duplicates left out, and anything that can't be imported, with where it is (e.g. *Deck 2, card 5: back is empty*). Nothing is saved until you tap **Import**, and if saving fails partway, nothing is kept.
 
 ## The prompt
 
@@ -73,4 +73,4 @@ Lapse exports CSV and imports it back. For AI output, JSON is safer: a quoting m
 
 Cards render GitHub-flavoured Markdown (`flutter_markdown_plus`, default settings). A single line break inside a paragraph renders as a space; a blank line starts a new paragraph. Links open in the browser. LaTeX isn't supported. Tables, headings and images do render but haven't been checked on the study card, so the prompt leaves them out.
 
-*For maintainers:* keep the prompt in step with the code. The limits come from `Flashcard.maxTextLength` and `Deck.maxNameLength`, and the fields from `DeckImportService.parseJson`.
+*For maintainers:* the app copies the same prompt (`aiImportPrompt` in `lib/features/import_export/domain/ai_import_prompt.dart`), and a test fails if the two differ: change both together. Its limits come from `Flashcard.maxTextLength` and `Deck.maxNameLength`, and its fields from `DeckImportService.parseJson`.
