@@ -7,6 +7,9 @@ import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 
+/// The cards an import file holds, and the entries that couldn't be read.
+typedef ParsedImport = ({List<CardData> cards, List<SkippedEntry> skipped});
+
 class DeckImportService {
   final DeckRepository _deckRepository;
   final CardRepository _cardRepository;
@@ -19,16 +22,7 @@ class DeckImportService {
   }) : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
   /// Imports cards from a JSON or CSV file (see [parse]), optionally under
-  /// [parentDeckId].
-  ///
-  /// When [parentDeckId] is null, decks are created from the root.
-  /// When [skipDuplicates] is true, cards whose front text already
-  /// exists in the target deck, or comes earlier in the file, are skipped.
-  ///
-  /// Entries the app couldn't save or sync are skipped before anything is
-  /// created, and listed in the result's [ImportResult.skipped]. The
-  /// rest are written in one transaction: if any write fails, nothing is
-  /// saved.
+  /// [parentDeckId]: [plan], then [commit].
   ///
   /// Throws [ImportException] if the file isn't UTF-8 text or isn't JSON
   /// that [parseJson] can read.
@@ -38,66 +32,119 @@ class DeckImportService {
     bool skipDuplicates = false,
   }) async {
     final content = _decodeUtf8(await file.readAsBytes());
-    final parsed = parse(content);
-    final (:imported, :duplicates) = await _createCardsInDecks(
-      parsed.cards,
+    final planned = await plan(
+      parse(content),
       parentDeckId: parentDeckId,
       skipDuplicates: skipDuplicates,
     );
     return ImportResult(
-      importedCount: imported,
+      importedCount: await commit(planned),
+      duplicateCount: planned.duplicateCount,
+      skipped: planned.skipped,
+    );
+  }
+
+  /// Works out what importing [parsed] under [parentDeckId] (the root when
+  /// null) would do, without writing anything.
+  ///
+  /// When [skipDuplicates] is true, a card is left out if its front is
+  /// already in its deck or comes earlier in [parsed]. Fronts are compared
+  /// exactly.
+  Future<ImportPlan> plan(
+    ParsedImport parsed, {
+    String? parentDeckId,
+    bool skipDuplicates = false,
+  }) async {
+    // Each deck path and every path above it, mapped to the existing deck's
+    // ID, or to null when the import would create it.
+    final existingIds = <String, String?>{};
+    Future<String?> existingId(String path) async {
+      if (existingIds.containsKey(path)) return existingIds[path];
+      final cut = path.lastIndexOf('::');
+      final String? id;
+      if (cut == -1) {
+        id = (await _deckRepository.findChild(
+          path,
+          parentId: parentDeckId,
+        ))?.deckId;
+      } else {
+        final parentId = await existingId(path.substring(0, cut));
+        id = parentId == null
+            ? null
+            : (await _deckRepository.findChild(
+                path.substring(cut + 2),
+                parentId: parentId,
+              ))?.deckId;
+      }
+      return existingIds[path] = id;
+    }
+
+    final cards = <CardData>[];
+    var duplicates = 0;
+    // Fronts already in each deck, plus each one planned, so a card
+    // repeated in the file counts as a duplicate too.
+    final seenFronts = <String, Set<String>>{};
+    for (final card in parsed.cards) {
+      final deckId = await existingId(card.path);
+      if (skipDuplicates) {
+        final fronts = seenFronts[card.path] ??= deckId == null
+            ? <String>{}
+            : (await _cardRepository.getByDeckId(
+                deckId,
+              )).map((c) => c.front).toSet();
+        if (!fronts.add(card.front)) {
+          duplicates++;
+          continue;
+        }
+      }
+      cards.add(card);
+    }
+
+    final deckPaths = {for (final card in cards) card.path};
+    final newDeckPaths = <String>{
+      for (final path in deckPaths)
+        for (final prefix in _prefixesOf(path))
+          if (existingIds[prefix] == null) prefix,
+    };
+    return ImportPlan(
+      parentDeckId: parentDeckId,
+      cards: cards,
+      deckCount: deckPaths.length,
+      newDeckPaths: newDeckPaths.toList()..sort(),
       duplicateCount: duplicates,
       skipped: parsed.skipped,
     );
   }
 
-  Future<({int imported, int duplicates})> _createCardsInDecks(
-    List<CardData> cards, {
-    String? parentDeckId,
-    bool skipDuplicates = false,
-  }) async {
-    final Map<String, List<CardData>> cardsByDeck = {};
-    for (final card in cards) {
-      cardsByDeck.putIfAbsent(card.path, () => []).add(card);
+  /// `A::B::C` → `A`, `A::B`, `A::B::C`.
+  static Iterable<String> _prefixesOf(String path) sync* {
+    var cut = path.indexOf('::');
+    while (cut != -1) {
+      yield path.substring(0, cut);
+      cut = path.indexOf('::', cut + 2);
     }
+    yield path;
+  }
 
+  /// Writes [plan]'s cards, creating their decks, in one transaction: if any
+  /// write fails, nothing is saved. Returns how many cards were created.
+  Future<int> commit(ImportPlan plan) async {
     final db = await _dbHelper.database;
     return db.transaction((txn) async {
-      var imported = 0;
-      var duplicates = 0;
-      for (final entry in cardsByDeck.entries) {
-        final deck = await _deckRepository.getOrCreateByPath(
-          entry.key,
-          parentId: parentDeckId,
+      final deckIds = <String, String>{};
+      for (final card in plan.cards) {
+        final deckId = deckIds[card.path] ??=
+            (await _deckRepository.getOrCreateByPath(
+              card.path,
+              parentId: plan.parentDeckId,
+              txn: txn,
+            )).deckId;
+        await _cardRepository.create(
+          Flashcard.newCard(deckId: deckId, front: card.front, back: card.back),
           txn: txn,
         );
-
-        // Fronts already in the deck, plus each one imported, so a card
-        // repeated in the file counts as a duplicate too.
-        Set<String>? seenFronts;
-        if (skipDuplicates) {
-          final existing = await _cardRepository.getByDeckId(
-            deck.deckId,
-            txn: txn,
-          );
-          seenFronts = existing.map((c) => c.front).toSet();
-        }
-
-        for (final cardData in entry.value) {
-          if (seenFronts != null && !seenFronts.add(cardData.front)) {
-            duplicates++;
-            continue;
-          }
-          final card = Flashcard.newCard(
-            deckId: deck.deckId,
-            front: cardData.front,
-            back: cardData.back,
-          );
-          await _cardRepository.create(card, txn: txn);
-          imported++;
-        }
       }
-      return (imported: imported, duplicates: duplicates);
+      return plan.cards.length;
     });
   }
 
@@ -106,7 +153,7 @@ class DeckImportService {
   ///
   /// A bracket alone doesn't mean JSON: a CSV deck name may start with one,
   /// as in `[N5] Vocab`.
-  ({List<CardData> cards, List<SkippedEntry> skipped}) parse(String content) =>
+  ParsedImport parse(String content) =>
       _jsonStart.hasMatch(_withoutBom(content))
       ? parseJson(content)
       : parseCsv(content);
@@ -120,9 +167,7 @@ class DeckImportService {
   /// text, or a problem [_problemWith] finds is returned in `skipped`, with
   /// decks and cards numbered from 1. Deck names and sides are trimmed, as in
   /// [parseCsv].
-  ({List<CardData> cards, List<SkippedEntry> skipped}) parseJson(
-    String content,
-  ) {
+  ParsedImport parseJson(String content) {
     final text = _withoutBom(content);
     final Object? json;
     try {
@@ -205,9 +250,7 @@ class DeckImportService {
   /// names and sides are trimmed, as the editors trim them. Rows that fail
   /// [_problemWith] are returned in `skipped`, numbered as a spreadsheet
   /// shows them (the first row is row 1).
-  ({List<CardData> cards, List<SkippedEntry> skipped}) parseCsv(
-    String content,
-  ) {
+  ParsedImport parseCsv(String content) {
     final normalized = _withoutBom(
       content,
     ).replaceAll('\r\n', '\n').replaceAll('\r', '\n');
@@ -430,6 +473,39 @@ class ImportException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// What an import would do, worked out by [DeckImportService.plan] before
+/// anything is written.
+class ImportPlan {
+  /// The deck the import goes under, or null for the top level.
+  final String? parentDeckId;
+
+  /// The cards to create, in file order.
+  final List<CardData> cards;
+
+  /// How many decks [cards] go into.
+  final int deckCount;
+
+  /// The decks the import creates, as paths under the destination, sorted.
+  /// A new `A::B` also lists `A` when `A` is new.
+  final List<String> newDeckPaths;
+
+  /// Cards left out because their front was already in their deck or came
+  /// earlier in the file.
+  final int duplicateCount;
+
+  /// Entries that couldn't be read.
+  final List<SkippedEntry> skipped;
+
+  const ImportPlan({
+    required this.parentDeckId,
+    required this.cards,
+    required this.deckCount,
+    required this.newDeckPaths,
+    required this.duplicateCount,
+    required this.skipped,
+  });
 }
 
 /// What an import did.

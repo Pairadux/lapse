@@ -409,6 +409,68 @@ void main() {
     );
   });
 
+  group('plan', () {
+    test('lists the decks it would create, and writes nothing', () async {
+      await importer.importFile(writeCsv('Spanish,uno,one'));
+
+      final plan = await importer.plan(
+        importer.parseCsv(
+          'Spanish::Verbs,hablar,to speak\n'
+          'French::Nouns,chat,cat\n'
+          'Spanish,dos,two',
+        ),
+      );
+
+      expect(plan.cards, hasLength(3));
+      expect(plan.deckCount, 3);
+      expect(plan.newDeckPaths, ['French', 'French::Nouns', 'Spanish::Verbs']);
+      expect(await deckRepo.getAll(), hasLength(1));
+      expect(await cardRepo.getAllCards(), hasLength(1));
+    });
+
+    test('looks for decks under the destination', () async {
+      await importer.importFile(writeCsv('Spanish,uno,one\nLanguages,a,b'));
+      final languages = (await deckRepo.getAll()).singleWhere(
+        (d) => d.deckName == 'Languages',
+      );
+
+      final plan = await importer.plan(
+        importer.parseCsv('Spanish,dos,two'),
+        parentDeckId: languages.deckId,
+      );
+
+      expect(plan.newDeckPaths, ['Spanish']);
+    });
+
+    test('a deck whose cards are all duplicates is not counted', () async {
+      await importer.importFile(writeCsv('Spanish,uno,one'));
+
+      final plan = await importer.plan(
+        importer.parseCsv('Spanish::Verbs,uno,one\nSpanish,uno,one'),
+        skipDuplicates: true,
+      );
+
+      expect(plan.cards.single.path, 'Spanish::Verbs');
+      expect(plan.duplicateCount, 1);
+      expect(plan.deckCount, 1);
+      expect(plan.newDeckPaths, ['Spanish::Verbs']);
+    });
+
+    test('commit writes exactly the plan', () async {
+      final plan = await importer.plan(
+        importer.parseCsv('Spanish::Verbs,hablar,to speak\nFrench,un,one'),
+      );
+
+      expect(await importer.commit(plan), 2);
+      final decks = await deckRepo.getAll();
+      expect(
+        decks.map((d) => d.deckName),
+        unorderedEquals(['Spanish', 'Verbs', 'French']),
+      );
+      expect(await cardRepo.getAllCards(), hasLength(2));
+    });
+  });
+
   group('importFile', () {
     test('an invalid row does not stop the rows after it', () async {
       final file = writeCsv(
