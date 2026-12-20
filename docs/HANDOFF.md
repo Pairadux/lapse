@@ -2,11 +2,11 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-19 · **Phase:** 1 — Key bugs & usability (approved as a phase)
+**Last updated:** 2026-12-20 · **Phase:** 1 — Key bugs & usability (approved as a phase)
 
 ## Where things stand
-- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10. The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
-- **Remaining Phase 1:** P1-09 material_ui migration, P1-12 verify nested-deck back navigation, P1-13 tooling deprecations, P1-15 Linux window icon, P1-16 study background gradient (hard-edged violet triangle, bottom-left of the study screen). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
+- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-17 (#206). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- **Remaining Phase 1:** P1-09 material_ui migration, P1-12 verify nested-deck back navigation, P1-13 tooling deprecations, P1-15 Linux window icon. Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in).
 - 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards (as of 2026-12-17; nothing has synced since).
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
@@ -14,21 +14,25 @@
 - Owner's devices: Linux desktop + iPhone. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **P1-17** on `fix/linux-due-reminders` — PR open, **waiting for the owner's merge OK**.
-  - `NotificationService.isSupported` (Android, iOS, macOS only) makes the service a no-op elsewhere; Settings → Notifications shows "Not available on this platform" on Linux. The `UnimplementedError` catch around `zonedSchedule` was dropped: every supported platform implements it.
-  - The smoke test's last wait returned while the study screen was still closing (its app bar also shows the deck name), so teardown raced the screen's post-dispose `resume()`. It now waits for `StudySessionScreen` to go. **`just smoke` passes end to end** (2026-12-19; Settings screenshot checked: the Notifications line shows as intended).
-  - Not checked on iPhone: the iOS path is unchanged apart from the guard, and widget tests cover the supported-platform Settings controls.
+- **P1-16** on `fix/study-background-gradient` — PR open, **waiting for the owner's merge OK**.
+  - Cause: Impeller (the Linux default since Flutter's 2026-06-24 change) computes rect gradients in fp16 on AMD/Mesa, so gradients over ~256 px snap to their end color. Skia renders them fine. Fixed upstream by flutter/flutter#196997, first in 3.52 (beta now; stable is 3.50.3).
+  - Fix: `GradientBox` (`lib/core/widgets/gradient_box.dart`) paints gradients ≤128 px and scales them up — used for the study background and progress bar. Faint banding is expected and accepted by the owner.
+  - The owner compared linear and radial on Widget Preview and kept **linear**; `docs/design/ui.md` updated.
+  - `.github/workflows/flutter-release-check.yml` runs Mondays 15:00 UTC (and on demand) and fails once stable ≥ 3.52, which emails the owner. It only runs from `main`, so trigger it once by hand after merging (`gh workflow run flutter-release-check.yml`) to confirm it passes.
+  - Verified: `just smoke` passes and its study screenshot shows a smooth blend; Widget Preview checked by screenshot. **Not checked on iPhone** (GradientBox should look the same there).
 
 ## Next step
-1. Owner OK → merge `fix/linux-due-reminders`.
-2. Next Phase 1 item — the owner's pick; post the overview first. P1-16 is small and visible (decide linear vs radial first); P1-15 is small (Linux window icon); P1-12 needs a mobile check; P1-09 is the largest (no runtime change).
+1. Owner OK → merge `fix/study-background-gradient`, then run the release check once by hand.
+2. Next Phase 1 item — the owner's pick; post the overview first. P1-15 is small (Linux window icon; the missing-asset GTK warning shows on every launch); P1-12 needs a mobile check; P1-13 is CI/CLI housekeeping; P1-09 is the largest (no runtime change).
 3. Still waiting on the owner: signing in on desktop to re-upload the 23 corrected reviews (then confirm on the server and check P1-14 Realtime), and P1-11 (Apple enrollment).
 4. Owner priority for later (Phase 2): making import ready for AI-generated decks — brief in `docs/design/import.md`.
+5. When the release check fails (Flutter 3.52 stable): remove the workaround (Phase 2 Engineering item).
 
 ## Open questions for the owner
-- P1-16: is the intended background the linear gradient in code or the radial one in `docs/design/ui.md`?
+- None pending.
 
 ## Gotchas
+- Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
 - **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
 - In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.

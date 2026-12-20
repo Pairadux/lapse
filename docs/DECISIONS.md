@@ -2,6 +2,14 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-20 — Work around Impeller's gradient bug instead of opting Linux out of Impeller (P1-16)
+- **Decision:** gradients are painted through `GradientBox`, which draws them at most 128 px long and scales them up. A weekly workflow (`flutter-release-check.yml`) fails once Flutter stable includes the upstream fix, as a reminder to remove the workaround.
+- **Why:** Flutter made Impeller the Linux default on 2026-06-24. In 3.50 it computes rectangle gradients at medium precision, which AMD/Mesa runs as 16-bit floats, so gradients longer than ~256 px snap to their end color (flutter/flutter#195159, #195834, #196865). It's fixed by flutter/flutter#196997, first released in 3.52. Opting Linux back into Skia is one line, but the owner wants to be ready for Skia's removal from Linux. The faint banding from scaling is acceptable until 3.52.
+
+## 2026-12-20 — The study background stays linear (P1-16)
+- **Decision:** keep the linear violet (bottom-left) → pink (top-right) gradient; `docs/design/ui.md` now says linear instead of radial.
+- **Why:** the owner compared both side by side on Widget Preview and chose linear. The app icon uses the same linear diagonal.
+
 ## 2026-12-19 — Due reminders are iPhone/Android/macOS only (P1-17)
 - **Decision:** `NotificationService.isSupported` is true only on Android, iOS, and macOS (the platforms it configures). Everywhere else, Linux included, the service does nothing, and Settings → Notifications shows "Not available on this platform" with no controls.
 - **Why:** `flutter_local_notifications` can't schedule notifications on Linux (`zonedSchedule` is unimplemented there), and the app usually isn't running at reminder time anyway. Adding Linux init settings alone would stop the error but leave a reminder switch that never fires. The owner's reminders come from the iPhone.

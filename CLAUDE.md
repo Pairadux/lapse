@@ -91,6 +91,7 @@ At the end of every work unit — and before a session ends or context runs low:
 
 - Follow existing patterns: `AppScaffold`, `DeckCard`, `EmptyStateWidget`, `LoadingIndicator`, `ConfirmDialog`.
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere.
+- Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
 - Database column names come from `DatabaseConstants` — never raw strings.
 - Repositories accept an optional `DatabaseHelper` for testability.
 - Surface errors with snackbars/toasts (`AppSnackBar`) — never fail silently.
