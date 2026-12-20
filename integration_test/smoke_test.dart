@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/main.dart' as app;
 
@@ -156,6 +157,30 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back));
     await pumpUntil(tester, find.text('Spanish'));
 
+    // Import from the drawer: pasted CSV, previewed, then written. The paste
+    // box is typed into through a test text input (integration tests don't
+    // register one), so the system clipboard is left alone.
+    await openDrawer(tester);
+    await tester.tap(find.text('Import'));
+    await pumpUntil(tester, find.text('Copy AI instructions'));
+    tester.testTextInput.register();
+    await tester.enterText(
+      find.byType(TextField),
+      'deck,front,back\n'
+      'Smoke::Imported,uno,one\n'
+      'Smoke::Imported,dos,two\n'
+      ',tres,three',
+    );
+    tester.testTextInput.unregister();
+    await pumpUntil(tester, find.text('2 cards into 1 deck'));
+    expect(find.text('New decks: Smoke, Smoke::Imported'), findsOneWidget);
+    expect(find.text('Row 4: deck path is empty'), findsOneWidget);
+    await shot(tester, '06_import_preview');
+    await tester.tap(find.text('Import 2 cards'));
+    await pumpUntil(tester, find.byType(ImportScreen), gone: true);
+    await pumpUntil(tester, find.text('Smoke'));
+    await shot(tester, '07_home_after_import');
+
     // Study: an Again card comes back once its one-minute step has passed,
     // ahead of cards that haven't been shown yet.
     await tester.tap(find.text('Spanish'));
@@ -163,7 +188,7 @@ void main() {
     await tester.tap(find.text('Study'));
     await pumpUntil(tester, find.text('Tap to reveal'));
     final first = visibleFront();
-    await shot(tester, '06_study_first_card');
+    await shot(tester, '08_study_first_card');
 
     await rate(tester, 'Again');
     expect(visibleFront(), isNot(first));
@@ -174,7 +199,7 @@ void main() {
     }
 
     await rate(tester, 'Good');
-    await shot(tester, '07_study_again_card_back');
+    await shot(tester, '09_study_again_card_back');
     expect(visibleFront(), first);
 
     // Leave the session normally, so teardown doesn't dispose the app with
