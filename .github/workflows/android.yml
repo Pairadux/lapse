@@ -34,11 +34,12 @@ jobs:
       - uses: actions/checkout@v4
 
       # Pinned so runner image updates can't break the build (the image moved
-      # to JDK 25 before this project's Gradle supported it).
+      # to JDK 25 before this project's Gradle supported it). AGP 9's lint
+      # needs 21; the app still targets Java 17 (android/app/build.gradle.kts).
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
