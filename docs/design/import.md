@@ -16,7 +16,7 @@ The owner wants to generate decks and cards with an AI (asking a chatbot for, sa
 
 ## Known gaps (checked against the code, 2026-12-18)
 
-The owner's answers to the open questions are in DECISIONS (2026-12-20). Gaps marked **fixed** were closed by the CSV hardening unit (#214).
+The owner's answers to the open questions are in DECISIONS (2026-12-20). Gaps marked **fixed** were closed by the CSV hardening unit (#214) or the JSON unit (#215).
 
 1. **Fixed (#214).** **The first row is always dropped as a header.** If the AI leaves the header out, the first card disappears without being reported.
 2. **Fixed (#214).** **Spaces around `::` become part of deck names.** `Spanish :: Verbs` creates a deck named `Spanish ` with a child named ` Verbs`, separate from `Spanish::Verbs`. The same goes for leading or trailing spaces in a single deck name.
@@ -26,7 +26,7 @@ The owner's answers to the open questions are in DECISIONS (2026-12-20). Gaps ma
 6. **Write fixed (#214); preview planned, undo declined.** **Not all-or-nothing.** Cards are written one at a time, so a failure partway through (a database error, the app closing) leaves a partial import. Nothing previews the result before writing, and nothing undoes an import except deleting the decks or cards by hand.
 7. **Fixed limits.** Card sides are capped at 300 characters (P1-08, deferred), which AI-written answers can exceed; those rows are skipped, not truncated. The server also caps each account at 100 active decks and 10,000 active cards; rows past that save on the device and show under Settings → Sync issues.
 8. **Front/back only.** No tags, no reverse or cloze cards (waiting on the paused Note/Card split), and no scheduling state, so an import always creates new cards.
-9. **Fixed (JSON unit): `docs/import-format.md`.** **No written format spec.** Nothing tells the AI (or the owner) exactly what to produce: columns, quoting, how to write line breaks inside a card, which Markdown renders (code blocks, lists, tables? LaTeX isn't supported), and the length limits.
+9. **Fixed (#215): `docs/import-format.md`.** **No written format spec.** Nothing tells the AI (or the owner) exactly what to produce: columns, quoting, how to write line breaks inside a card, which Markdown renders (code blocks, lists, tables? LaTeX isn't supported), and the length limits.
 10. **Fixed (#214): a clear error.** **Encoding.** The file is read as UTF-8; a file in another encoding fails the whole import with a generic error.
 
 ## Open questions for the owner
