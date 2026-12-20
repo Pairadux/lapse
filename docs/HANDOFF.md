@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (import unit 3 in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-20 (import review done) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
@@ -16,16 +16,14 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **PR #216, `feat/import-paste-and-preview`** (import review, unit 3 of 3): drawer → Import opens `ImportScreen` (paste box + Paste / Choose file / Copy AI instructions, destination, skip-duplicates switch, live preview, Import). `DeckImportService` is now `parse` → `plan` (read-only) → `commit` (one transaction). `aiImportPrompt` is held equal to `docs/import-format.md` by a test. `just smoke` covers paste → preview → import. Waiting on CI and the owner's OK to merge.
-- Units 1 (#214) and 2 (#215) are merged. Once #216 merges, the import review item is done apart from checking it on the iPhone (needs TestFlight, P1-11): the clipboard permission prompt, the file picker with the `json` / `csv` / `tsv` / `txt` filter, and the paste box with the keyboard up.
+- None after this docs PR. The import review is done: #214 (CSV hardening, one transaction), #215 (JSON and the AI prompt), #216 (Import screen with paste and preview). Only the iPhone check is left, folded into P1-11.
 
 ## Next step
-1. Merge #216 after the owner's OK, then mark the import item done in ROADMAP (leaving the iPhone check as a note under P1-11).
-2. Pick the next Phase 2 item with the owner; each needs its own OK. Candidates noticed during import work:
+1. Pick the next Phase 2 item with the owner (ROADMAP); each needs its own OK. Small candidates noticed during the import work:
    - A single Enter in the card editor renders as a space (`MarkdownBody` keeps soft line breaks off). Users likely expect a new line.
    - The deck list says "1 cards" (pluralisation).
    - Import compares fronts exactly; the card editor's duplicate check ignores case.
-3. Waiting on the owner, whenever they have time:
+2. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
