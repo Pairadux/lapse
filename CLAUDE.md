@@ -48,7 +48,7 @@ Gates:
 ### 5. Verify before every push
 ```bash
 dart format lib test
-flutter analyze --no-fatal-infos   # plain `flutter analyze` once ROADMAP P1-09 lands
+flutter analyze
 flutter test
 ```
 For UI or behavior changes, also run the app (`just run`) and say what was checked by hand — or say plainly that it wasn't.
