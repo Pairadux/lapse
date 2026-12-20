@@ -31,7 +31,7 @@ class DeckImportService {
     String? parentDeckId,
     bool skipDuplicates = false,
   }) async {
-    final content = _decodeUtf8(await file.readAsBytes());
+    final content = decodeFile(await file.readAsBytes());
     final planned = await plan(
       parse(content),
       parentDeckId: parentDeckId,
@@ -311,7 +311,10 @@ class DeckImportService {
     return (cards: cards, skipped: skipped);
   }
 
-  static String _decodeUtf8(List<int> bytes) {
+  /// The text of an import file.
+  ///
+  /// Throws [ImportException] if [bytes] aren't UTF-8.
+  static String decodeFile(List<int> bytes) {
     try {
       return utf8.decode(bytes);
     } on FormatException {
