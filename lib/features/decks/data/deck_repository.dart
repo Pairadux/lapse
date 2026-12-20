@@ -322,35 +322,43 @@ class DeckRepository {
   /// Creates the deck hierarchy if it doesn't exist.
   ///
   /// When [parentId] is provided, the first path segment is created under
-  /// that deck instead of at the root.
-  Future<Deck> getOrCreateByPath(String path, {String? parentId}) async {
+  /// that deck instead of at the root. Pass [txn] to run inside a caller's
+  /// transaction; otherwise the lookup runs in its own.
+  Future<Deck> getOrCreateByPath(
+    String path, {
+    String? parentId,
+    Transaction? txn,
+  }) async {
     final segments = path.split('::');
     if (path.trim().isEmpty) throw ArgumentError('Path cannot be empty');
 
-    final db = await _dbHelper.database;
+    if (txn == null) {
+      final db = await _dbHelper.database;
+      return db.transaction(
+        (txn) => getOrCreateByPath(path, parentId: parentId, txn: txn),
+      );
+    }
 
-    return await db.transaction((txn) async {
-      Future<Deck> getOrCreate(String name, String? deckParentId) async {
-        final rows = await txn.query(
-          DatabaseConstants.tableDecks,
-          where:
-              '${DatabaseConstants.colDeckName} = ? AND '
-              '${DatabaseConstants.colParentId} ${deckParentId == null ? 'IS NULL' : '= ?'} AND '
-              '${DatabaseConstants.colIsDeleted} = 0',
-          whereArgs: [name, ?deckParentId],
-        );
+    Future<Deck> getOrCreate(String name, String? deckParentId) async {
+      final rows = await txn.query(
+        DatabaseConstants.tableDecks,
+        where:
+            '${DatabaseConstants.colDeckName} = ? AND '
+            '${DatabaseConstants.colParentId} ${deckParentId == null ? 'IS NULL' : '= ?'} AND '
+            '${DatabaseConstants.colIsDeleted} = 0',
+        whereArgs: [name, ?deckParentId],
+      );
 
-        if (rows.isNotEmpty) return Deck.fromMap(rows.first);
+      if (rows.isNotEmpty) return Deck.fromMap(rows.first);
 
-        final deck = Deck.create(deckName: name, parentId: deckParentId);
-        return await create(deck, txn: txn);
-      }
+      final deck = Deck.create(deckName: name, parentId: deckParentId);
+      return await create(deck, txn: txn);
+    }
 
-      var current = await getOrCreate(segments[0], parentId);
-      for (final segment in segments.skip(1)) {
-        current = await getOrCreate(segment, current.deckId);
-      }
-      return current;
-    });
+    var current = await getOrCreate(segments[0], parentId);
+    for (final segment in segments.skip(1)) {
+      current = await getOrCreate(segment, current.deckId);
+    }
+    return current;
   }
 }
