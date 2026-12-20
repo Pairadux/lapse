@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/markdown_style.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/core/theme/spacing.dart';
@@ -753,21 +754,21 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                     onTapLink: (text, href, title) {
                       if (href != null) launchUrl(Uri.parse(href));
                     },
-                    styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                        .copyWith(
-                          p: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.normal),
-                          strong: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                          textAlign: WrapAlignment.center,
-                          listBullet: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.normal),
-                          blockquote: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                fontWeight: FontWeight.normal,
-                                color: AppColors.textSecondary,
-                              ),
-                        ),
+                    styleSheet: appMarkdownStyleSheet(context).copyWith(
+                      p: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.normal,
+                      ),
+                      strong: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                      textAlign: WrapAlignment.center,
+                      listBullet: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.normal),
+                      blockquote: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.normal,
+                            color: AppColors.textSecondary,
+                          ),
+                    ),
                   ),
                 ),
               ),
