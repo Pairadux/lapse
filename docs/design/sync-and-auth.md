@@ -29,10 +29,9 @@ The app works fully without network. Sync is optional and an account is never re
 
 **Pull:** guard → read `last_pull_timestamp` from SharedPreferences → `select().gt('server_updated_at', lastPull - 5 minutes)` per table in FK order, paginated by primary key → per remote row: no local row → insert; local `synced` → overwrite; local `pending` → newer `updated_at` wins. Reviews are insert-only, skipping rows that already exist. `server_updated_at` is stamped by the server on every write (P1-03); the cursor advances to the newest one seen, and only if every table succeeds. If the local DB has no decks but a cursor exists, the pull starts over from scratch.
 
-**Conflict resolution:** meant to be last-write-wins on `updated_at`, which is sufficient for a single user. In practice only the pull compares times. Push runs first and always overwrites the server row, whose `updated_at` a trigger then sets to `now()`, so the last device to sync wins (P2-02).
+**Conflict resolution:** the newest edit wins, by `updated_at`: the time of the edit on the device that made it. The pull compares it for rows with pending changes, and the server's `keep_newest_edit` trigger skips an update older than its own row (P2-02). A skipped push still reports success, and the pull that follows brings the newer row. The server holds times in the future to its own clock. Until `20261221220201_keep_newest_edit.sql` is applied to the live project (see HANDOFF), the last device to sync wins instead.
 
 **Known gaps** (2026-12-21 review; details and status in ROADMAP):
-- P2-02 — an older offline edit, or an edit to a card deleted elsewhere, overwrites the newer server row.
 - P2-03 — sync stays paused while the study screen is open, even with the app in the background.
 - P2-04 — a pulled row whose deck or card was already purged here fails every pull from then on; a row saved while a pull is writing its page is overwritten.
 - P2-05 — at the deck or card limit the server also refuses updates and deletes, and rejected rows are only retried one edit at a time.

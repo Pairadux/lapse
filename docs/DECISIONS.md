@@ -2,6 +2,18 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-21 — The newest edit wins, by the device's clock (P2-02)
+- **Decision:** `updated_at` on the server is the time an edit was made. The `keep_newest_edit` trigger skips an update older than the stored row, accepts equal times, and holds times in the future to `now()`. The app doesn't change: it still pushes, then pulls, and the pull hands a skipped device the newer row.
+- **Why:** push runs first and the server used to accept and restamp everything, so the last device to sync won. Pulling before pushing wouldn't have been enough, because the restamping had already lost the real edit times. The cost is trusting device clocks: one running hours slow could lose an edit to a card the other device had just changed. Phones and most desktops set their clocks automatically, so that's accepted.
+
+## 2026-12-21 — Server rules are tested on an embedded Postgres
+- **Decision:** `just test-db` runs every migration on PGlite and tests the sync rules (`supabase/tests/`). It needs Node and keeps the package in `~/.cache`; nothing is added to the app or its dependencies, and it isn't part of CI yet.
+- **Why:** server rules had no tests, and P2-02, P2-05, P2-08 and tags all change them. The Supabase CLI's own test command needs Docker, which the owner's machine doesn't have.
+
+## 2026-12-21 — Tags join 1.0; furigana brackets and the new-card limit are settings
+- **Decision:** this settles what the scope entry below left open, and moves tags into 1.0. Furigana is stored as `食[た]べる`, while the brackets you type are a setting. The daily new-card limit is a setting, 20 by default, with a way to study more on demand. Importing Anki decks is not planned for 1.0.
+- **Why:** the owner will have an AI make most cards, and it can tag them as it goes, which would be tedious to do by hand later. On a Japanese keyboard `[ ]` means switching layouts constantly.
+
 ## 2026-12-21 — 1.0 scope: Japanese study, daily habits, and handling many cards
 - **Decision:** after the review fixes, 1.0 gets P2-12 to P2-20 (ROADMAP). Later: reverse and cloze cards, tags, pausing a card, a retention setting, light theme, reduced motion, fuller stats, full keyboard navigation. Dropped: text over 300 characters. This settles the scope left open in the entry below, except the daily new-card limit and the furigana format, which are proposed and still need the owner's yes.
 - **Why:** the owner will use the app mainly to study Japanese, and ranked card and deck handling, fixing cards mid-study, and studying everything due above appearance and statistics.

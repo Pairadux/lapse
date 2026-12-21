@@ -2,11 +2,11 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-21 (P2-01) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-21 (P2-02) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. Still open, and able to lose data: an older offline edit beats a newer one (P2-02), leaving the app mid-study drops the last rating (P2-03), a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
-- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223) but its server migration isn't applied: the newest edit wins, whichever device syncs first. Still open, and able to lose data: leaving the app mid-study drops the last rating (P2-03), a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
+- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). Server migrations up to `prune_reviews` (2026-12-18) are applied and recorded in the migration history; **`20261221220201_keep_newest_edit.sql` is not applied yet.**
 - **Phase 2 so far (2026-12-20):** the import review is done: CSV hardening with a one-transaction write (#214), JSON import and the AI prompt in `docs/import-format.md` (#215), the Import screen with paste and preview (#216), roadmap close-out (#217). Also single line breaks on cards show as new lines (#218), and counts say "1 card" (#219).
 - **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (needs a phone; a widget test with iOS-style pages couldn't reproduce it on 2026-12-21). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
 - **Android (P1-18):** CI builds the APK (`android.yml`), but **nothing has been published**: the owner hasn't created the upload key yet (no bandwidth; they'll do it when Android work comes up). Every step, including what to send the tester (the owner's brother): **`docs/setup/android.md`**. When the owner asks how to get Lapse on Android, point them there.
@@ -18,25 +18,24 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- PR #222 (`fix/card-edit-keeps-schedule`, P2-01), if it isn't merged yet: it waits for the owner's OK. Nothing else is open.
+- PR #223 (`fix/newest-edit-wins`, P2-02), if it isn't merged yet: it waits for the owner's OK. Nothing else is open.
 
 ## Next step
-1. Continue with **P2-02** (post the overview first; each item needs its own OK). It can be written and tested without touching the live project, but applying its migration needs the owner's OK.
-2. **P2-06 before the desktop signs in.** The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
-3. P2-02 and P2-05 each need a server migration, so `just db-push` needs the owner's OK. Neither changes an RLS policy.
-4. Waiting on the owner, whenever they have time:
+1. Apply `20261221220201_keep_newest_edit.sql` with `just db-push`, after merging #223 and only with the owner's OK. It changes no RLS policy, and builds from 0.6.1 on work with it unchanged. Then update its status here, in ROADMAP (P2-02) and in `docs/design/sync-and-auth.md`.
+2. Continue with **P2-03** (post the overview first; each item needs its own OK).
+3. **P2-06 before the desktop signs in.** The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
+4. P2-05 needs a server migration too, so `just db-push` needs the owner's OK. It changes no RLS policy.
+5. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - After P2-06: sign in on desktop so the corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
-- **1.0 scope is set** (ROADMAP "Features for 1.0"), except two proposals: the daily new-card limit (P2-14) and Anki's `食[た]べる` as the furigana format (P2-12). The owner asked for explanations, given 2026-12-21; get a yes or no.
-- Does the owner want to import ready-made Anki decks (`.apkg`), common for Japanese? Not on the roadmap.
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
-- **Testing server SQL without Docker:** install `@electric-sql/pglite` with npm in a temp folder and run the files in `supabase/migrations/` against it. It needs small stand-ins first: the `anon` and `authenticated` roles, `auth.users`, `auth.uid()`, `realtime.messages`, `realtime.topic()` and `realtime.send()`. P2-02 and P2-05 were reproduced this way; use it to test their migrations before `db push`.
+- **Testing server SQL:** `just test-db` runs the migrations on an embedded Postgres, with small stand-ins for what Supabase provides (`supabase/tests/sync_rules.test.mjs`). It doesn't cover Supabase itself (Auth, Realtime, PostgREST).
 - toastification keeps one global overlay. A widget test that shows a toast must let it finish (`settleToasts` in `card_browser_screen_test.dart`), or the next test's toast never appears.
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
