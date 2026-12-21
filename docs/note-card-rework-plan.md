@@ -1,5 +1,7 @@
 # Plan: Rework Flashcards into a Note/Card System (foundation + parity)
 
+> **Paused until after 1.0.** Two parts no longer hold: existing data must be migrated, not wiped, and every `card_id` must survive so review history does too. Ground rules: DECISIONS, 2026-12-21.
+
 ## Context
 
 Today's `Flashcard` model (`lib/features/cards/domain/flashcard.dart`) conflates two distinct concepts: user-authored content (`front`, `back`) and the FSRS review unit (scheduling state, lapses, state machine). That's fine for plain front→back cards but structurally awkward for any "one edit produces multiple reviews" workflow (reverse, cloze). Issue #149 ("card templates") identified this; prior attempts are judged inadequate.

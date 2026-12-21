@@ -35,7 +35,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 | P1-05 | **Learning steps are ignored.** Learning/relearning cards are re-queued immediately instead of when their step is due. `study_session_service.dart:85` | "Again" cards come back after their 1m/10m step, not seconds later | done (#202) — learn-ahead of up to 20 minutes when nothing else is due (owner's choice) |
 | P1-06 | **Import, export, and stats are unreachable in release builds** — only in the debug-only `DevDrawer` (`dev_drawer.dart:217,278`). Related: turn the dev drawer into real app navigation (#163). | Release builds (including TestFlight) can import/export decks and open stats | done (#203) — app drawer (owner's choice) |
 | P1-07 | **Settings shows controls that do nothing** (new cards/day, FSRS parameters, theme, tooltips, reduced motion; the "Sync activity" placeholder was replaced in P1-04a). | Settings only shows working options | done (#204) — also removed the Google/Apple sign-in, delete-account, and reminder-window placeholders |
-| P1-08 | **Card text capped at 300 characters** (server allows 2,000). `card_form_screen.dart:39` | — | deferred — owner keeps 300 for now; revisit after display testing (Phase 2) |
+| P1-08 | **Card text capped at 300 characters** (server allows 2,000). `card_form_screen.dart:39` | — | dropped — owner is happy with 300 (2026-12-21) |
 | P1-09 | **Flutter 3.50 deprecates `material.dart` / `cupertino.dart` imports** (33 analyzer infos). Migrate to `material_ui` / `cupertino_ui` (new official dependencies), then drop `--no-fatal-infos` from CI and CLAUDE.md. | No runtime change; clean analyzer | done (#212) — packages still on legacy Material get the theme through `MaterialUiCompatibilityBridge`; go_router 18, flutter_riverpod 3.5; smoke-test screenshots pixel-identical to `main` |
 | P1-10 | **Confirm the Supabase project is active.** Free-tier projects pause when idle; this one has been idle since ~May 2026. | Sync works at all | done — owner revived the project 2026-12-17 |
 | P1-11 | **Enroll in the Apple Developer Program and finish `docs/setup/testflight.md`**, then do the first real TestFlight run (verifies F-03's signing and upload). | Lapse installs on the iPhone through TestFlight | todo — owner action, then agent verifies. Also check import on the iPhone then (paste prompt, file picker, paste box with the keyboard up) |
@@ -51,7 +51,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 
 **Started 2026-12-20** with P1-12 still open (needs a phone) and P1-11 / P1-14 waiting on the owner. The import review is done.
 
-**Order:** the fixes below come first, top to bottom (owner, 2026-12-21). **What else 1.0 includes is still open:** the owner wants to go through the planned features before settling it. Suggested so far, and marked below: day rollover, the new-card daily limit, and full backup and restore, plus P1-11, P1-12 and P1-14.
+**Order:** the fixes below come first, top to bottom, then the 1.0 features after them (owner, 2026-12-21; reasons in DECISIONS). 1.0 also needs P1-11, P1-12 and P1-14.
 
 ### Fixes from the 2026-12-21 review
 
@@ -68,38 +68,47 @@ A full read of the code, server SQL, CI and docs, before the app is used daily o
 | P2-07 | **Due counts freeze while the app stays open.** A deck's page keeps the counts from when it was last loaded, until an edit, a study session, or a successful sync (`deck_detail_provider.dart`). Tested: a card that comes due later still counts as 0 due, and Study then answers "All caught up!" (`deck_detail_screen.dart:120`). Mostly hits a desktop left open overnight while signed out or offline. | Counts are current whenever a deck is opened or the app gets focus | todo |
 | P2-08 | **Deletes don't fully take effect.** **(a)** Tested: after Settings → Delete all study data, the deck list still shows the old decks. When signed in, the next sync downloads everything again (read). **(b)** Tested: deleting a deck from its page doesn't schedule a sync, and neither does deleting a sub-deck or card from its menu there (read), so the other device hears about it only after some later change. | Deleted things disappear at once and on every device. **Owner decision (2026-12-21):** "Delete all study data" deletes everything tied to the account, on this device and on the server. To design first: clients can't delete server rows today, and other devices only learn of deletions from tombstones | todo |
 | P2-09 | **Sync can stop without you noticing** (read; `sync_service.dart`). Only Settings shows that sync is failing or signed out (the desktop's session has been expired since at least 2026-12-17). A sync requested while one is running is dropped, and a failed one waits for the next trigger. | A visible sign when sync needs attention; changes made during a sync go out right after it | todo |
-| P2-10 | **Up and down swipes don't rate a card that scrolls.** Tested: when a card is taller than its space, scrolling takes the gesture, and phones have no rating buttons, so Easy and Again can't be given that way. Affects long lists and code blocks in portrait, and shorter cards in landscape. | Every card can be rated all four ways on a phone. Needed before raising the 300-character cap (P1-08) | todo |
+| P2-10 | **Up and down swipes don't rate a card that scrolls.** Tested: when a card is taller than its space, scrolling takes the gesture, and phones have no rating buttons, so Easy and Again can't be given that way. Affects long lists and code blocks in portrait, and shorter cards in landscape. | Every card can be rated all four ways on a phone. | todo |
 | P2-11 | **Small fixes** (read, unless marked): Ascending and Descending are swapped in All cards for every sort except Due date · the stats forecast puts cards one day early after a clock change (tested), and draws a bar for every day up to the farthest due date, so long intervals make it unreadable · a deck name may contain `::`, which import reads as sub-decks · reviews are saved without a `user_id`, so each sign-in uploads the whole history again · `/debug` and `/dev/supabase` exist in release builds (only their drawer links are hidden) · the two auth listeners don't handle errors, so a failed token refresh is logged as uncaught · any new server column breaks pulls on older builds. | Mostly invisible; sorting and the forecast are right | todo |
 
 P2-01, P2-07 and P2-08a share a cause: each screen keeps a cached copy that every change has to refresh by hand, and some don't. The rule settled in P2-01 (DECISIONS, 2026-12-21): a screen's provider is `autoDispose`, so opening the screen always loads fresh, and the screen refreshes it when a route pushed on top returns. For P2-07 that means `deckDetailProvider`, plus a refresh when the app gets focus; for P2-08a, refreshing the deck list.
 
-### Features and engineering
+### Features for 1.0
 
-**Study**
-- **(proposed for 1.0)** New-card daily limit, separate from reviews (#169). An imported deck is all due at once without it
-- **(proposed for 1.0)** Day rollover: "due today" means due before the next rollover hour (e.g. 4am), not "due before this exact minute"
-- Desired-retention setting
-- Rate from either face / flip back (#128)
-- Study progress bar showing seen vs graduated (#167)
-- Reduced motion (#168)
-- Light theme (the app is dark-only; Settings showed a placeholder until P1-07)
+From the owner's answers on 2026-12-21, in suggested order. Items marked *proposed* still need the owner's yes.
 
-**Data & stats**
+| ID | Item | Notes | Status |
+|----|------|-------|--------|
+| P2-12 | **Japanese text on cards** (#188). Furigana above kanji; bold that works next to Japanese punctuation; Japanese character shapes on every device. | First, because the furigana format goes into every card made from here on, and into the AI prompt. *Proposed* format: Anki's `食[た]べる`, which today's Markdown leaves alone (checked). Search, duplicate checks and lists must ignore the readings. Checked: `**「日本」**です` shows its asterisks instead of bold, a Markdown rule that AI-made cards will hit. The app sets no locale, so an iPhone set to English may draw kanji in their Chinese shapes (not checked on a device). The card editor also overrides Flutter's default for Linux and iOS and cuts text off mid-conversion at the 300 limit | todo |
+| P2-13 | **Day rollover.** Everything due before the next rollover (e.g. 4am) counts as due today, not only what's due by this exact minute. | Shares its due-count logic with P2-07 | todo |
+| P2-14 | **Daily new-card limit**, separate from reviews (#169), with reviews first. | *Proposed.* Today every new card is due the moment it's created, and the queue sorts by due date, so an import of 300 cards also goes ahead of reviews that come due after it. Needs P2-06: counting today's new cards relies on the recorded state. Settings are per device, so decide whether this one and the rollover hour sync | todo |
+| P2-15 | **Study everything due** from the home screen, across all decks. | The study screen already takes a list of decks, but loads them one after another, so mix them by due date | todo |
+| P2-16 | **Fix a card while studying it.** | Ratings must save only the schedule first, as edits save only the text (P2-01); otherwise the next rating writes the old text back | todo |
+| P2-17 | **Work with many cards:** select several to move or delete (#162), and search inside a deck. Keep the deck header in view while scrolling (#113) if it's easy. | | todo |
+| P2-18 | **Full backup and restore,** including schedules and review history. | CSV export has front and back only. Give the file a version number, and keep text apart from schedules so it survives the Note/Card split | todo |
+| P2-19 | **Study screen polish:** flip a card back, or rate from either side (#128); a progress bar that shows seen and finished cards (#167). | | todo |
+| P2-20 | **Basic stats,** optional: reviews done today and a streak. | Can come from the review history; doesn't need session summaries | todo |
+
+### After 1.0
+
+- **Reverse and cloze cards** via the Note/Card split (#149, `docs/note-card-rework-plan.md`). Not for 1.0, but new work should make it easier: see DECISIONS (2026-12-21) for the ground rules. The plan wipes local data at cutover; it must be rewritten to migrate it.
+- Tags. They belong on notes, so add them with the split
+- Pausing (suspending) a card
+- Desired-retention setting (fixed at 90%, FSRS's default)
+- Light theme (the app is dark-only) · reduced motion (#168)
+- Fuller stats: record session summaries (the table, repository and sync exist, but nothing writes to it); a stats screen with a real home (#152)
+- Due reminders: include overdue backlog; reschedule after sync and edits (#175); reminders 1 day / 1 week before cards are due (`NotificationSettings` still stores unused `remindDueToday` / `remindOneDayBefore` / `remindOneWeekBefore` flags — the scheduler never read them)
+- Full keyboard navigation (#52)
+
+**Dropped:** card text over 300 characters (P1-08; owner, 2026-12-21).
+
+**Done in Phase 2:**
 - **Import review for AI-generated decks (owner priority).** Make import dependable for decks generated by an AI, on desktop and iPhone: nothing silently dropped or altered, a format spec short enough to paste into a prompt. Known gaps and open questions: [`docs/design/import.md`](design/import.md)
   - **done** (#214, #215, #216) — CSV hardening and a one-transaction write; JSON import and the AI prompt (`docs/import-format.md`); the Import screen with paste and preview. Decisions in DECISIONS (2026-12-20). Still to check on the iPhone once TestFlight works (P1-11): the clipboard permission prompt, the file picker filter, and the paste box with the keyboard up.
-- **(proposed for 1.0)** Full backup and restore, including scheduling state and review history (CSV export has front/back only)
-- Record session summaries (the table, repository and sync exist, but nothing writes to it); stats screen with a real home (#152)
-- Streaks
-- Due reminders: include overdue backlog; reschedule after sync and edits (#175); reminders 1 day / 1 week before cards are due (`NotificationSettings` still stores unused `remindDueToday` / `remindOneDayBefore` / `remindOneWeekBefore` flags — the scheduler never read them)
+- A single line break in card text shows as a new line in study and the editor preview, not a space (#218)
+- Counts of one say "1 card", not "1 cards" (#219)
 
-**Cards & decks**
-- Multi-select bulk move/delete (#162)
-- Search/filter on deck detail
-- Card text limit: revisit the 300-character cap after testing how longer text displays on cards (P1-08); fix P2-10 first
-- A single line break in card text shows as a new line in study and the editor preview, not a space — done (#218)
-- Counts of one say "1 card", not "1 cards" (deck list, deck detail, All cards, study summary) — done (#219)
-- Pin the deck-detail header (breadcrumb + stats) on scroll (#113)
-- Reverse and cloze cards via the Note/Card split (#149, `docs/note-card-rework-plan.md`). The plan wipes local data at cutover — it must be rewritten to migrate data once the owner is daily-driving (see DECISIONS).
+### Engineering
 
 **Engineering** (no direct user-facing change; each still needs an OK)
 - `riverpod_lint` and stricter analyzer rules (`unawaited_futures`, `discarded_futures`, strict casts/inference)
@@ -122,6 +131,6 @@ P2-01, P2-07 and P2-08a share a cause: each screen keeps a cached copy that ever
 
 ## Deferred — public-launch hardening, not needed for a personal 1.0
 
-CAPTCHA (#183) · account-deletion Edge Function (#184) · Google/Apple OAuth · MFA · password-reset redirect URL (#185) · generic duplicate-email message · different-account data prompt · email confirmation landing page (#158) · banned users keep access until JWT expiry (#178) · AI card generation (#155) · full keyboard navigation (#52) · furigana (#188, owner's call) · splash text logo (#130) · first-launch swipe tutorial (#109) · import/export performance (#176, #177) · cold-start and egress monitoring · Android release signing key · App Store (public) submission · Windows scrollbar not grabbable (#114)
+CAPTCHA (#183) · account-deletion Edge Function (#184) · Google/Apple OAuth · MFA · password-reset redirect URL (#185) · generic duplicate-email message · different-account data prompt · email confirmation landing page (#158) · banned users keep access until JWT expiry (#178) · AI card generation (#155) · splash text logo (#130) · first-launch swipe tutorial (#109) · import/export performance (#176, #177) · cold-start and egress monitoring · Android release signing key · App Store (public) submission · Windows scrollbar not grabbable (#114)
 
 **Superseded or already done (context only):** #157 Phase 7 umbrella (split across this roadmap) · #133 review rework (now P1-02/P1-04 and session summaries in Phase 2) · #132 undo (implemented)
