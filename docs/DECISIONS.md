@@ -2,6 +2,18 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-21 — "Delete all study data" covers the account, not just the device (P2-08)
+- **Decision:** when signed in, it deletes every deck, card, review and session summary tied to the account, locally and on the server.
+- **Why:** the owner's call: deleting all data should mean exactly that. Today it only clears the device, and the next sync downloads everything again.
+
+## 2026-12-21 — Screens reload when opened; edits write only what changed (P2-01)
+- **Decision:** a provider that feeds one screen is `autoDispose`, so opening the screen loads fresh, and the screen invalidates it when a route pushed on top returns. Saving an edit writes only the edited columns (`CardRepository.updateText`, `DeckRepository.rename`); the whole-row `update` is for rows that were just read.
+- **Why:** the card editor wrote the whole row from a cached list, so a typo fix could reset a card's schedule. Narrow writes make an old copy harmless, and dropping the cache makes old copies rare. An app-wide "data changed" signal, or `drift`'s reactive queries, would refresh everything automatically, but this is a few lines, matches the deck list, and adds no dependency. The cost: a new screen has to follow the rule (CLAUDE.md, Code style).
+
+## 2026-12-21 — Phase 2 starts with the review fixes; the 1.0 scope stays open
+- **Decision:** P2-01 to P2-11 come before new features. What else 1.0 includes waits until the owner has gone through the planned features.
+- **Why:** several of the fixes prevent lost study data, which matters more than any feature once the app is used daily.
+
 ## 2026-12-20 — Import is a screen with a read-only plan, and the AI prompt lives in the app
 - **Decision:** drawer → Import opens `ImportScreen` (paste box, Paste and Choose file buttons, Copy AI instructions, destination, skip-duplicates switch, live preview, Import button) instead of the old chain of dialogs. `DeckImportService` splits into `parse`, a read-only `plan` (new decks, duplicates, skipped entries) and `commit`, which writes exactly the plan in one transaction. The prompt is the constant `aiImportPrompt`; a test checks that `docs/import-format.md` shows the same text.
 - **Why:** pasting and a preview need room that dialogs don't give on a phone, and a screen is testable with widget tests. Writing the plan rather than re-deciding duplicates keeps what's saved identical to what was shown; a card synced in between could slip through as a duplicate, which is accepted. Keeping the prompt in code and doc, held equal by a test, lets the doc read on its own while the copy button can't drift from it.
