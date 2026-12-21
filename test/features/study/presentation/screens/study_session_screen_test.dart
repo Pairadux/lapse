@@ -194,4 +194,11 @@ void main() {
 
     expect(find.text('line one\nline two', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('the summary counts one card in the singular', (tester) async {
+    await _openStudy(tester, [_newCard('one')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.text('You reviewed 1 card'), findsOneWidget);
+  });
 }

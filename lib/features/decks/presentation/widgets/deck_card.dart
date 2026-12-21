@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 class DeckCard extends StatelessWidget {
   final Deck deck;
@@ -81,7 +82,10 @@ class DeckCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: Spacing.xs),
-        Text('$_cardCount cards', style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          countLabel(_cardCount, 'card'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }

@@ -10,6 +10,7 @@ import 'package:lapse/features/cards/presentation/providers/card_browser_provide
 import 'package:lapse/features/cards/presentation/widgets/card_browser_filter_panel.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 class CardBrowserScreen extends ConsumerStatefulWidget {
   const CardBrowserScreen({super.key});
@@ -107,7 +108,7 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                       );
                       final suffix = summary.isNotEmpty ? ' ($summary)' : '';
                       return Text(
-                        '${cards.length} cards$suffix',
+                        '${countLabel(cards.length, 'card')}$suffix',
                         style: Theme.of(context).textTheme.bodySmall,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
