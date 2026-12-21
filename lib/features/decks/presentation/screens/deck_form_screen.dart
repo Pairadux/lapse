@@ -69,8 +69,15 @@ class _DeckFormScreenState extends ConsumerState<DeckFormScreen> {
       }
 
       if (widget.isEditing) {
-        final updated = widget.deck!.copyWith(deckName: name);
-        await _repo.update(updated);
+        if (!await _repo.rename(widget.deck!.deckId, name)) {
+          if (mounted) {
+            AppSnackBar.show(
+              context,
+              "This deck was deleted, so the change wasn't saved",
+            );
+          }
+          return;
+        }
         ref.invalidate(deckDetailProvider(widget.deck!.deckId));
       } else {
         final deck = Deck.create(deckName: name, parentId: widget.parentId);

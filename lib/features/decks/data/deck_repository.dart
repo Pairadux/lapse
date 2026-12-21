@@ -60,6 +60,8 @@ class DeckRepository {
     return rows.map(Deck.fromMap).toList();
   }
 
+  /// Writes every column of [deck], so it must hold the stored row's current
+  /// values. To rename a deck from an older copy, use [rename].
   Future<Deck> update(Deck deck) async {
     final db = await _dbHelper.database;
     final updated = deck.copyWith(
@@ -73,6 +75,27 @@ class DeckRepository {
       whereArgs: [deck.deckId],
     );
     return updated;
+  }
+
+  /// Renames a deck and leaves its parent and everything else as stored,
+  /// since the caller's copy of the deck may be out of date. Returns false,
+  /// writing nothing, if the deck was deleted.
+  Future<bool> rename(String deckId, String name) async {
+    final db = await _dbHelper.database;
+    final changed = await db.update(
+      DatabaseConstants.tableDecks,
+      {
+        DatabaseConstants.colDeckName: name,
+        DatabaseConstants.colUpdatedAt: DateTime.now()
+            .toUtc()
+            .toIso8601String(),
+        DatabaseConstants.colSyncStatus: SyncStatus.pending.name,
+      },
+      where:
+          '${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0',
+      whereArgs: [deckId],
+    );
+    return changed > 0;
   }
 
   /// Returns [deckId] plus all descendant deck IDs via a single recursive CTE.
