@@ -2,10 +2,10 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-21 (codebase review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-21 (P2-01) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **2026-12-21: full codebase review** (owner's request; docs only, no code changed). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. The ones that can lose data: editing a card can erase its progress (P2-01), an older offline edit beats a newer one (P2-02), leaving the app mid-study drops the last rating (P2-03), a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
+- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. Still open, and able to lose data: an older offline edit beats a newer one (P2-02), leaving the app mid-study drops the last rating (P2-03), a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
 - **Phase 2 so far (2026-12-20):** the import review is done: CSV hardening with a one-transaction write (#214), JSON import and the AI prompt in `docs/import-format.md` (#215), the Import screen with paste and preview (#216), roadmap close-out (#217). Also single line breaks on cards show as new lines (#218), and counts say "1 card" (#219).
 - **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (needs a phone; a widget test with iOS-style pages couldn't reproduce it on 2026-12-21). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
@@ -18,10 +18,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- Branch `docs/codebase-review`: this review's docs, in a PR waiting for the owner's OK to merge. Nothing else is open.
+- PR #222 (`fix/card-edit-keeps-schedule`, P2-01), if it isn't merged yet: it waits for the owner's OK. Nothing else is open.
 
 ## Next step
-1. Ask the owner to confirm the order at the top of ROADMAP Phase 2, then start with **P2-01** (post the overview first; each item needs its own OK). It affects a single device today, with no sync involved. Settle there how screens refresh their cached lists, because P2-07 and P2-08a need the same thing.
+1. Continue with **P2-02** (post the overview first; each item needs its own OK). It can be written and tested without touching the live project, but applying its migration needs the owner's OK.
 2. **P2-06 before the desktop signs in.** The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
 3. P2-02 and P2-05 each need a server migration, so `just db-push` needs the owner's OK. Neither changes an RLS policy.
 4. Waiting on the owner, whenever they have time:
@@ -31,15 +31,12 @@
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
-- **1.0 scope:** is it P2-01 to P2-11, day rollover, the new-card limit, and backup and restore, with the rest of Phase 2 after 1.0?
-- **P2-08:** when signed in, should "Delete all study data" clear only this device, or the account too?
-- `lib/core/README.md` is a leftover from the team project ("consult with Austin", folders that don't exist). OK to delete it?
+- **1.0 scope:** the owner wants to go through the planned features before settling it. The candidates are in ROADMAP Phase 2; the suggested ones are marked.
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
 - **Testing server SQL without Docker:** install `@electric-sql/pglite` with npm in a temp folder and run the files in `supabase/migrations/` against it. It needs small stand-ins first: the `anon` and `authenticated` roles, `auth.users`, `auth.uid()`, `realtime.messages`, `realtime.topic()` and `realtime.send()`. P2-02 and P2-05 were reproduced this way; use it to test their migrations before `db push`.
-- `CardRepository.update` and `DeckRepository.update` write every column, so never pass a card or deck that may have changed since it was read (P2-01). `getById` first, as `moveCard` does.
-- `deckDetailProvider`, `deckListProvider` and `filteredCardsProvider` stay cached after their screen closes. Anything that changes data must invalidate all the ones it affects.
+- toastification keeps one global overlay. A widget test that shows a toast must let it finish (`settleToasts` in `card_browser_screen_test.dart`), or the next test's toast never appears.
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
 - **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.

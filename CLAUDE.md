@@ -95,6 +95,8 @@ At the end of every work unit — and before a session ends or context runs low:
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
 - Database column names come from `DatabaseConstants` — never raw strings.
 - Repositories accept an optional `DatabaseHelper` for testability.
+- Save edits with writes that touch only the edited columns (`CardRepository.updateText`, `DeckRepository.rename`). `update` writes every column, so pass it only a row you just read.
+- Make a screen's own provider `autoDispose`, and invalidate it when a route pushed on top returns (`await context.push(...)`), so lists never show old data. `deckDetailProvider` doesn't follow this yet (P2-07).
 - Surface errors with snackbars/toasts (`AppSnackBar`) — never fail silently.
 - Store timestamps as UTC ISO-8601 (`toUtc().toIso8601String()`).
 - Never use `ref` inside `dispose()` (Riverpod 3 throws). Capture what you need in `initState`.
