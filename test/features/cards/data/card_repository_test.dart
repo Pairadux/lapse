@@ -125,6 +125,50 @@ void main() {
     expect(fetched.back, 'Updated A');
   });
 
+  test('updateText keeps the stored schedule and deck', () async {
+    await insertParentDeck();
+    await insertParentDeck(id: 'deck-2');
+    await cardRepo.create(makeCard());
+    final due = DateTime.utc(2030);
+    await cardRepo.update(
+      makeCard().copyWith(
+        deckId: 'deck-2',
+        reps: 3,
+        cardState: CardState.review,
+        dueDate: due,
+      ),
+    );
+    final pending = (await cardRepo.getById('card-1'))!;
+    await cardRepo.markSynced({'card-1': pending.updatedAt.toIso8601String()});
+    final before = (await cardRepo.getById('card-1'))!;
+    expect(before.syncStatus, SyncStatus.synced);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    final saved = await cardRepo.updateText('card-1', front: 'F', back: 'B');
+
+    expect(saved, isTrue);
+    final after = (await cardRepo.getById('card-1'))!;
+    expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
+    expect(
+      after,
+      before.copyWith(
+        front: 'F',
+        back: 'B',
+        updatedAt: after.updatedAt,
+        syncStatus: SyncStatus.pending,
+      ),
+    );
+  });
+
+  test('updateText leaves a deleted card deleted', () async {
+    await insertParentDeck();
+    await cardRepo.create(makeCard());
+    await cardRepo.delete('card-1');
+
+    expect(await cardRepo.updateText('card-1', front: 'F', back: 'B'), isFalse);
+    expect(await cardRepo.getById('card-1'), isNull);
+  });
+
   test('delete soft-removes card', () async {
     await insertParentDeck();
     await cardRepo.create(makeCard());
