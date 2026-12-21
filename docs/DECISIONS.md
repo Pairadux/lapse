@@ -2,6 +2,14 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-21 — 1.0 scope: Japanese study, daily habits, and handling many cards
+- **Decision:** after the review fixes, 1.0 gets P2-12 to P2-20 (ROADMAP). Later: reverse and cloze cards, tags, pausing a card, a retention setting, light theme, reduced motion, fuller stats, full keyboard navigation. Dropped: text over 300 characters. This settles the scope left open in the entry below, except the daily new-card limit and the furigana format, which are proposed and still need the owner's yes.
+- **Why:** the owner will use the app mainly to study Japanese, and ranked card and deck handling, fixing cards mid-study, and studying everything due above appearance and statistics.
+
+## 2026-12-21 — Build so the Note/Card split stays cheap
+- **Decision:** reverse and cloze cards come after 1.0, but until then: (1) a card's text and its schedule are saved separately; (2) features that read or transform card text (furigana, search, duplicate checks) go through one shared place, not each screen; (3) the backup format is versioned and keeps text apart from schedules. The later split must keep every `card_id` and derive each note's id from its card's, not generate a new one.
+- **Why:** the owner wants little refactoring later. The split turns one card into a note (text) with one or more cards (schedules). If card ids survive, review history does too, so waiting costs no data. Derived note ids stop two devices from each creating their own copy of the same note.
+
 ## 2026-12-21 — "Delete all study data" covers the account, not just the device (P2-08)
 - **Decision:** when signed in, it deletes every deck, card, review and session summary tied to the account, locally and on the server.
 - **Why:** the owner's call: deleting all data should mean exactly that. Today it only clears the device, and the next sync downloads everything again.

@@ -31,7 +31,8 @@
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
-- **1.0 scope:** the owner wants to go through the planned features before settling it. The candidates are in ROADMAP Phase 2; the suggested ones are marked.
+- **1.0 scope is set** (ROADMAP "Features for 1.0"), except two proposals: the daily new-card limit (P2-14) and Anki's `食[た]べる` as the furigana format (P2-12). The owner asked for explanations, given 2026-12-21; get a yes or no.
+- Does the owner want to import ready-made Anki decks (`.apkg`), common for Japanese? Not on the roadmap.
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
