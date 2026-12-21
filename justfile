@@ -62,6 +62,14 @@ test-coverage:
 smoke *args:
     XDG_DATA_HOME=$(mktemp -d) flutter test integration_test -d linux {{args}}
 
+# Test the server's sync rules: runs the migrations on an embedded Postgres (needs Node, not Docker; nothing remote)
+test-db:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/lapse-test-db"
+    npm install --silent --no-fund --no-audit --prefix "$cache" @electric-sql/pglite@0.6.4
+    PGLITE="$cache/node_modules/@electric-sql/pglite/dist/index.js" node --test 'supabase/tests/*.test.mjs'
+
 # Analyze code
 analyze:
     flutter analyze
