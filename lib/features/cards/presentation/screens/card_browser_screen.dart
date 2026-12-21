@@ -185,11 +185,12 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                     final card = cards[index];
                     return CardListItem(
                       card: card,
-                      onTap: () {
-                        context.push(
+                      onTap: () async {
+                        await context.push(
                           Routes.cardPath(card.deckId, card.cardId),
                           extra: card,
                         );
+                        if (mounted) ref.invalidate(filteredCardsProvider);
                       },
                     );
                   },

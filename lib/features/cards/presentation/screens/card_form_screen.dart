@@ -119,11 +119,20 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
 
     try {
       if (widget.isEditing) {
-        final updated = widget.card!.copyWith(
+        final saved = await _repo.updateText(
+          widget.card!.cardId,
           front: _frontController.text.trim(),
           back: _backController.text.trim(),
         );
-        await _repo.update(updated);
+        if (!saved) {
+          if (mounted) {
+            AppSnackBar.show(
+              context,
+              "This card was deleted, so the change wasn't saved",
+            );
+          }
+          return;
+        }
       } else {
         final card = Flashcard.newCard(
           deckId: widget.deckId,

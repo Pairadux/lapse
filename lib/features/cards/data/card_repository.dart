@@ -197,6 +197,8 @@ class CardRepository {
     return rows.isNotEmpty;
   }
 
+  /// Writes every column of [card], so it must hold the stored row's current
+  /// values. To save an edit made from an older copy, use [updateText].
   Future<Flashcard> update(Flashcard card) async {
     final db = await _dbHelper.database;
     final updated = card.copyWith(
@@ -210,6 +212,32 @@ class CardRepository {
       whereArgs: [card.cardId],
     );
     return updated;
+  }
+
+  /// Saves new text for a card and leaves its schedule, deck, and everything
+  /// else as stored, since the caller's copy of the card may be out of date.
+  /// Returns false, writing nothing, if the card was deleted.
+  Future<bool> updateText(
+    String cardId, {
+    required String front,
+    required String back,
+  }) async {
+    final db = await _dbHelper.database;
+    final changed = await db.update(
+      DatabaseConstants.tableCards,
+      {
+        DatabaseConstants.colFront: front,
+        DatabaseConstants.colBack: back,
+        DatabaseConstants.colUpdatedAt: DateTime.now()
+            .toUtc()
+            .toIso8601String(),
+        DatabaseConstants.colSyncStatus: SyncStatus.pending.name,
+      },
+      where:
+          '${DatabaseConstants.colCardId} = ? AND ${DatabaseConstants.colIsDeleted} = 0',
+      whereArgs: [cardId],
+    );
+    return changed > 0;
   }
 
   Future<void> delete(String cardId) async {

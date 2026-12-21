@@ -5,11 +5,10 @@ import 'package:lapse/features/cards/presentation/models/card_browser_filters.da
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 
 /// Returns all cards matching the given filters, sorted.
-final filteredCardsProvider =
-    FutureProvider.family<List<Flashcard>, CardBrowserFilters>((
-      ref,
-      filters,
-    ) async {
+///
+/// Dropped when the screen closes, so it reloads each time it's opened.
+final filteredCardsProvider = FutureProvider.autoDispose
+    .family<List<Flashcard>, CardBrowserFilters>((ref, filters) async {
       final cardRepo = ref.watch(cardRepositoryProvider);
 
       // Fetch cards: filter by deck (including nested children) or all
