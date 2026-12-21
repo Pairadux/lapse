@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-21 (P2-02) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-21 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223) but its server migration isn't applied: the newest edit wins, whichever device syncs first. Still open, and able to lose data: leaving the app mid-study drops the last rating (P2-03), a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
@@ -18,11 +18,15 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- PR #223 (`fix/newest-edit-wins`, P2-02), if it isn't merged yet: it waits for the owner's OK. Nothing else is open.
+- **PR #223** (`fix/newest-edit-wins`, P2-02) is finished and waiting for the owner. The session ended before they answered these, so ask again:
+  1. OK to merge #223?
+  2. OK to apply its migration to the live Supabase project (`just db-push`)?
+  3. OK to start P2-03?
+- This file is newest on that branch until #223 merges; the checkout was left there. No other work is open.
 
 ## Next step
 1. Apply `20261221220201_keep_newest_edit.sql` with `just db-push`, after merging #223 and only with the owner's OK. It changes no RLS policy, and builds from 0.6.1 on work with it unchanged. Then update its status here, in ROADMAP (P2-02) and in `docs/design/sync-and-auth.md`.
-2. Continue with **P2-03** (post the overview first; each item needs its own OK).
+2. Continue with **P2-03** (post the overview first; each item needs its own OK). App code only. Save the held rating and send pending changes when the app goes to the background, and when a session completes; undo of the last rating should keep working while the screen is open.
 3. **P2-06 before the desktop signs in.** The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
 4. P2-05 needs a server migration too, so `just db-push` needs the owner's OK. It changes no RLS policy.
 5. Waiting on the owner, whenever they have time:
