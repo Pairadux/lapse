@@ -76,7 +76,7 @@ At the end of every work unit — and before a session ends or context runs low:
 
 ## Architecture
 
-- **Layout:** feature-first. `lib/features/<feature>/{data,domain,application,presentation}` for `auth`, `cards`, `decks`, `import_export`, `notifications`, `settings`, `study`. Shared code in `lib/core/`: `database`, `routing`, `supabase`, `sync`, `theme`, `widgets`.
+- **Layout:** feature-first. `lib/features/<feature>/{data,domain,application,presentation}` for `auth`, `cards`, `decks`, `import_export`, `notifications`, `settings`, `study`. Shared code in `lib/core/`: `database`, `routing`, `supabase`, `sync`, `theme`, `utils`, `widgets`.
 - **Storage:** SQLite via `sqflite` (FFI on desktop) through the `DatabaseHelper` singleton. Schema in `DatabaseConstants`; schema version and migrations in `DatabaseHelper._onUpgrade`. Soft deletes (`is_deleted`) everywhere except reviews.
 - **Data access:** one repository per table (`DeckRepository`, `CardRepository`, `ReviewRepository`, `ReviewSessionSummaryRepository`), exposed through Riverpod providers in `*_repository_provider.dart`.
 - **State:** Riverpod 3. Deck list/detail, card list/browser, sync, and notifications use providers. `StudySessionScreen` and `SettingsScreen` still keep their own widget state; `studySessionProvider` exists but is unused.
@@ -90,6 +90,7 @@ At the end of every work unit — and before a session ends or context runs low:
 ## Code style
 
 - Follow existing patterns: `AppScaffold`, `DeckCard`, `EmptyStateWidget`, `AppLoadingIndicator`, `ConfirmDialog`.
+- Write counts in UI text with `countLabel(n, 'card')` (`core/utils/count_label.dart`): "1 card", "2 cards".
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere.
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
 - Database column names come from `DatabaseConstants` — never raw strings.
