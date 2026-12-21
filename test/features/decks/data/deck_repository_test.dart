@@ -94,6 +94,29 @@ void main() {
     expect(fetched!.deckName, 'Renamed');
   });
 
+  test('rename keeps the stored parent', () async {
+    await repo.create(makeDeck(id: 'parent'));
+    await repo.create(makeDeck());
+    await repo.update(
+      makeDeck().copyWith(parentId: const Optional.value('parent')),
+    );
+
+    expect(await repo.rename('deck-1', 'Renamed'), isTrue);
+
+    final fetched = (await repo.getById('deck-1'))!;
+    expect(fetched.deckName, 'Renamed');
+    expect(fetched.parentId, 'parent');
+    expect(fetched.syncStatus, SyncStatus.pending);
+  });
+
+  test('rename leaves a deleted deck deleted', () async {
+    await repo.create(makeDeck());
+    await repo.delete('deck-1');
+
+    expect(await repo.rename('deck-1', 'Renamed'), isFalse);
+    expect(await repo.getById('deck-1'), isNull);
+  });
+
   test('delete makes getById return null', () async {
     await repo.create(makeDeck());
     await repo.delete('deck-1');
