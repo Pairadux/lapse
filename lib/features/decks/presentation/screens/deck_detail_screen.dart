@@ -19,6 +19,7 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 class DeckDetailScreen extends ConsumerStatefulWidget {
   final String deckId;
@@ -590,7 +591,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       child: Row(
         children: [
           Text(
-            '$totalCardCount cards',
+            countLabel(totalCardCount, 'card'),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           Padding(

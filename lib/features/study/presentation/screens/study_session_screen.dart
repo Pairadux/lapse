@@ -27,6 +27,7 @@ import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 /// Snapshot of FSRS-relevant card fields for debug comparison.
 class _CardSnapshot {
@@ -929,7 +930,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ),
           const SizedBox(height: Spacing.sm),
           Text(
-            'You reviewed $totalReviewed cards',
+            'You reviewed ${countLabel(totalReviewed, 'card')}',
             style: Theme.of(
               context,
             ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
