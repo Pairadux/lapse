@@ -39,7 +39,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 | P1-09 | **Flutter 3.50 deprecates `material.dart` / `cupertino.dart` imports** (33 analyzer infos). Migrate to `material_ui` / `cupertino_ui` (new official dependencies), then drop `--no-fatal-infos` from CI and CLAUDE.md. | No runtime change; clean analyzer | done (#212) — packages still on legacy Material get the theme through `MaterialUiCompatibilityBridge`; go_router 18, flutter_riverpod 3.5; smoke-test screenshots pixel-identical to `main` |
 | P1-10 | **Confirm the Supabase project is active.** Free-tier projects pause when idle; this one has been idle since ~May 2026. | Sync works at all | done — owner revived the project 2026-12-17 |
 | P1-11 | **Enroll in the Apple Developer Program and finish `docs/setup/testflight.md`**, then do the first real TestFlight run (verifies F-03's signing and upload). | Lapse installs on the iPhone through TestFlight | todo — owner action, then agent verifies. Also check import on the iPhone then (paste prompt, file picker, paste box with the keyboard up) |
-| P1-12 | **Verify:** deleting a nested deck reportedly breaks back navigation on mobile (noted 2026-03-09). | — | todo — verify first |
+| P1-12 | **Verify:** deleting a nested deck reportedly breaks back navigation on mobile (noted 2026-03-09). | — | todo — not reproduced 2026-12-21: in a widget test with iOS-style pages, the edge swipe and system back both step up the decks correctly. Confirm on a phone, then close |
 | P1-13 | **Tooling deprecations:** `actions/checkout@v4` runs on deprecated Node 20 (warned in CI); `supabase/config.toml` uses `auth.email.enable_signup` / `auth.sms.enable_signup`, removed in Supabase CLI v4. | No runtime change; CI and CLI keep working after upstream removals | done (#211) — every action on its Node 24 major (checkout v7, setup-java v6, upload-artifact v7, download-artifact v8, action-gh-release v3); signup keys renamed to `enabled`. `release.yml` is verified only at the next `v*` tag |
 | P1-14 | **Verify Realtime after signing in.** The 2026-12-17 desktop run, with an expired session after the project was revived, failed to subscribe: timeouts, then `MissingPartition: Realtime was unable to find the expected messages partition`. Sync still works without it (pull on launch, resume, and after pushes). | Changes from the other device arrive within seconds instead of on the next sync | todo — verify after sign-in |
 | P1-15 | **Linux window icon fails to load.** `main.dart` calls `windowManager.setIcon('assets/icons/icon-other.png')`, but `assets/` isn't bundled (no `assets:` in `pubspec.yaml`), so GTK logs an error and the window has no icon. | The Lapse icon shows on the window and taskbar | done (#208) — icon bundled; `StartupWMClass` added for installed builds. On Wayland only installed builds can show it (window icons set by the app are ignored) |
@@ -49,11 +49,35 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 
 ## Phase 2 — Toward 1.0 (candidates; each needs the owner's OK)
 
-**Started 2026-12-20** with P1-12 still open (needs a phone) and P1-11 / P1-14 waiting on the owner. First up: the import review below.
+**Started 2026-12-20** with P1-12 still open (needs a phone) and P1-11 / P1-14 waiting on the owner. The import review is done.
+
+**Proposed order (owner to confirm):** the fixes below, top to bottom, then the three features daily use needs most: day rollover, the new-card daily limit, and full backup and restore. With P1-11, P1-12 and P1-14 done, that would be 1.0; everything else in this phase could come after it.
+
+### Fixes from the 2026-12-21 review
+
+A full read of the code, server SQL, CI and docs, before the app is used daily on two devices. **Tested** means the problem was reproduced with a throwaway test (app code) or the real migrations on an embedded Postgres (server rules); **read** means traced in the code only. File references are as of `e070f0a`. P2-01 to P2-05 can lose or block data, so they come first.
+
+| ID | Problem | Effect on the app once fixed | Status |
+|----|---------|------------------------------|--------|
+| P2-01 | **Editing a card can erase its study progress.** Saving an edit writes the whole row from the copy the list handed to the editor (`card_form_screen.dart:122`). All cards caches its list and only a sync refreshes it (`filteredCardsProvider`), so that copy can be old. Tested: rate a card Easy, reopen it from All cards, fix a typo, save, and the card is new and due again. A deleted card also stays listed there, and saving it brings it back (read). | Editing text never changes a card's schedule, and All cards is current whenever it's opened | todo |
+| P2-02 | **An older offline edit overwrites a newer one from the other device.** Push runs before pull, and the server accepts any update and restamps it `now()` (`set_updated_at`), so the last device to *sync* wins, not the last edit. Tested: a card rated offline on the phone on Monday, then on the desktop on Tuesday, goes back to Monday's schedule when the phone syncs. A card deleted on one device comes back the same way. | The newest edit wins whichever device syncs first; deleted cards stay deleted. Needs a server migration | todo |
+| P2-03 | **Leaving the app during a study session on a phone.** The last rating is only in memory, and sync stays paused, until the study screen closes; nothing happens when the app goes to the background (`study_session_screen.dart`). Tested: on "Session Complete!", leaving without tapping Done saves nothing. If iOS then closes the app, that rating is lost. Until the screen closes, none of the session reaches the desktop, so its cards still show as due there. | Every rating is saved and sent when you leave the app, however you leave it | todo |
+| P2-04 | **A pull can fail for good, or undo an edit** (`sync_pull_service.dart`). **(a)** Tested: a pulled card whose deck this device has already purged breaks the foreign key, which fails the whole pull on every sync, so nothing new arrives again. It takes a deck deleted here over 7 days ago and an older offline change to one of its cards from the other device. **(b)** Tested: a card saved while a pull is writing its page is overwritten and marked synced. The window is short, but every app start syncs. | One orphaned row can't stop sync, and a rating saved during a sync is kept | todo |
+| P2-05 | **At the account limits, the server refuses edits and deletes too.** The limit triggers also run for rows that already exist. Tested: with 100 active decks (sub-decks count), renaming or deleting any deck is refused; with 10,000 active cards, so is every rating. There's no way back under the limit from the app. Refused rows are only retried once each is edited, so a refused deck strands all its cards (read). | Only new decks and cards are refused at a limit; deleting makes room; refused items can be retried together; the import preview warns before going over. Needs a server migration | todo |
+| P2-06 | **The review history records the wrong interval and state** (`fsrs_service.dart:35,61`). Tested: an 18-day interval is stored as 17, and `state` is the card's state *after* the rating although `Review` documents it as the state at the time, so a card's first review can't be told apart. Scheduling is unaffected (it uses the due date). **Do this before signing in on the desktop:** the 23 local reviews can't be corrected by the app once uploaded. | History is right for stats and a future FSRS optimizer; the existing reviews are corrected by a local migration | todo |
+| P2-07 | **Due counts freeze while the app stays open.** A deck's page keeps the counts from when it was last loaded, until an edit, a study session, or a successful sync (`deck_detail_provider.dart`). Tested: a card that comes due later still counts as 0 due, and Study then answers "All caught up!" (`deck_detail_screen.dart:120`). Mostly hits a desktop left open overnight while signed out or offline. | Counts are current whenever a deck is opened or the app gets focus | todo |
+| P2-08 | **Deletes don't fully take effect.** **(a)** Tested: after Settings → Delete all study data, the deck list still shows the old decks. When signed in, the next sync downloads everything again (read). **(b)** Tested: deleting a deck from its page doesn't schedule a sync, and neither does deleting a sub-deck or card from its menu there (read), so the other device hears about it only after some later change. | Deleted things disappear at once and on both devices. **Owner decision:** when signed in, should "Delete all study data" clear only this device or the account too? | todo |
+| P2-09 | **Sync can stop without you noticing** (read; `sync_service.dart`). Only Settings shows that sync is failing or signed out (the desktop's session has been expired since at least 2026-12-17). A sync requested while one is running is dropped, and a failed one waits for the next trigger. | A visible sign when sync needs attention; changes made during a sync go out right after it | todo |
+| P2-10 | **Up and down swipes don't rate a card that scrolls.** Tested: when a card is taller than its space, scrolling takes the gesture, and phones have no rating buttons, so Easy and Again can't be given that way. Affects long lists and code blocks in portrait, and shorter cards in landscape. | Every card can be rated all four ways on a phone. Needed before raising the 300-character cap (P1-08) | todo |
+| P2-11 | **Small fixes** (read, unless marked): Ascending and Descending are swapped in All cards for every sort except Due date · the stats forecast puts cards one day early after a clock change (tested), and draws a bar for every day up to the farthest due date, so long intervals make it unreadable · a deck name may contain `::`, which import reads as sub-decks · reviews are saved without a `user_id`, so each sign-in uploads the whole history again · `/debug` and `/dev/supabase` exist in release builds (only their drawer links are hidden) · the two auth listeners don't handle errors, so a failed token refresh is logged as uncaught · any new server column breaks pulls on older builds. | Mostly invisible; sorting and the forecast are right | todo |
+
+P2-01, P2-07 and P2-08a share a cause: each screen keeps a cached copy that every change has to refresh by hand (`ref.invalidate`), and some don't. Settle one way to refresh them all (a "data changed" signal from the repositories, or `drift` below) in P2-01, and reuse it.
+
+### Features and engineering
 
 **Study**
-- New-card daily limit, separate from reviews (#169)
-- Day rollover: "due today" means due before the next rollover hour (e.g. 4am), not "due before this exact minute"
+- **(proposed for 1.0)** New-card daily limit, separate from reviews (#169). An imported deck is all due at once without it
+- **(proposed for 1.0)** Day rollover: "due today" means due before the next rollover hour (e.g. 4am), not "due before this exact minute"
 - Desired-retention setting
 - Rate from either face / flip back (#128)
 - Study progress bar showing seen vs graduated (#167)
@@ -63,15 +87,15 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 **Data & stats**
 - **Import review for AI-generated decks (owner priority).** Make import dependable for decks generated by an AI, on desktop and iPhone: nothing silently dropped or altered, a format spec short enough to paste into a prompt. Known gaps and open questions: [`docs/design/import.md`](design/import.md)
   - **done** (#214, #215, #216) — CSV hardening and a one-transaction write; JSON import and the AI prompt (`docs/import-format.md`); the Import screen with paste and preview. Decisions in DECISIONS (2026-12-20). Still to check on the iPhone once TestFlight works (P1-11): the clipboard permission prompt, the file picker filter, and the paste box with the keyboard up.
-- Full backup and restore, including scheduling state and review history (CSV export has front/back only)
-- Record session summaries; stats screen with a real home (#152)
+- **(proposed for 1.0)** Full backup and restore, including scheduling state and review history (CSV export has front/back only)
+- Record session summaries (the table, repository and sync exist, but nothing writes to it); stats screen with a real home (#152)
 - Streaks
 - Due reminders: include overdue backlog; reschedule after sync and edits (#175); reminders 1 day / 1 week before cards are due (`NotificationSettings` still stores unused `remindDueToday` / `remindOneDayBefore` / `remindOneWeekBefore` flags — the scheduler never read them)
 
 **Cards & decks**
 - Multi-select bulk move/delete (#162)
 - Search/filter on deck detail
-- Card text limit: revisit the 300-character cap after testing how longer text displays on cards (P1-08)
+- Card text limit: revisit the 300-character cap after testing how longer text displays on cards (P1-08); fix P2-10 first
 - A single line break in card text shows as a new line in study and the editor preview, not a space — done (#218)
 - Counts of one say "1 card", not "1 cards" (deck list, deck detail, All cards, study summary) — done (#219)
 - Pin the deck-detail header (breadcrumb + stats) on scroll (#113)
@@ -79,9 +103,9 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 
 **Engineering** (no direct user-facing change; each still needs an OK)
 - `riverpod_lint` and stricter analyzer rules (`unawaited_futures`, `discarded_futures`, strict casts/inference)
-- Move study-session state into a Notifier (`studySessionProvider` exists but is unused); split the 1,700-line `settings_screen.dart` (auth flows into the auth feature)
+- Move study-session state into a Notifier (`studySessionProvider` exists but is unused); split the 1,500-line `settings_screen.dart` (auth flows into the auth feature)
 - Route by ID instead of `extra` maps (`app_router.dart:62-84`, #119)
-- `drift` instead of raw `sqflite` (reactive queries replace manual `ref.invalidate`; typed schema; migration tests) — new dependency
+- `drift` instead of raw `sqflite` (reactive queries replace manual `ref.invalidate`, the shared cause of P2-01, P2-07 and P2-08a; typed schema; migration tests) — new dependency
 - Code-generated models (`freezed` or `dart_mappable`) — new dependency
 - Dependency majors: share_plus 13, file_picker 13, flutter_local_notifications 23, fl_chart 1.x, window_manager 0.7, csv 8; drop one of `file_selector` / `file_picker`. Once share_plus, file_picker, flutter_local_notifications and flutter_timezone are upgraded, remove the `compileSdk` override in `android/build.gradle.kts` (P1-18)
 - Widget tests for the study flow; a contract test checking every `toMap()` against server constraints
@@ -93,7 +117,8 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 ## Phase 3 — Release 1.0
 
 - Version `1.0.0` via `just bump`; tag push builds Linux/macOS/Windows releases and uploads iOS to TestFlight
-- Smoke-test checklist on desktop and iPhone: create, study, sync, offline, backup/restore
+- Smoke-test checklist on desktop and iPhone: create, study, sync, offline, backup/restore, and the same card studied offline on both devices (P2-02)
+- Daily-drive an installed release build on the desktop: the debug build from `just run` shares its data and account, and has Clear Database and Load Mock Data in the drawer
 
 ## Deferred — public-launch hardening, not needed for a personal 1.0
 
