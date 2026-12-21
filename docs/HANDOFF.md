@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (card line breaks in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-20 (card count plurals in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
@@ -16,14 +16,15 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **PR #218, `fix/card-line-breaks`:** `softLineBreak: true` on the study card's and the editor preview's `MarkdownBody`, so Enter shows as a new line; the AI prompt now says `\n` is a new line. Waiting on CI and the owner's OK to merge. Not checked by eye in the running app (no multi-line mock cards).
+- **PR #219, `fix/card-count-plural`:** `countLabel(n, 'card')` (`lib/core/utils/count_label.dart`) fixes "1 cards" on the deck list, deck detail, All cards and the study summary, and replaces every hand-written plural. `just smoke` screenshot shows "1 card". Waiting on CI and the owner's OK to merge.
+- #218 (single line breaks show as new lines on cards) is merged.
 - The import review is done: #214, #215, #216. Only the iPhone check is left, folded into P1-11.
 
 ## Next step
-1. Pick the next Phase 2 item with the owner (ROADMAP); each needs its own OK. Small candidates noticed during the import work:
-   - The deck list says "1 cards" (pluralisation).
+1. Merge #219 after the owner's OK.
+2. Pick the next Phase 2 item with the owner (ROADMAP); each needs its own OK. Small candidate left from the import work:
    - Import compares fronts exactly; the card editor's duplicate check ignores case.
-2. Waiting on the owner, whenever they have time:
+3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
