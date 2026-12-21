@@ -2,10 +2,11 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-20 (card count plurals in review) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-20 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). All server migrations, including `prune_reviews` (applied 2026-12-18), are applied and recorded in the migration history.
+- **Phase 2 so far (2026-12-20):** the import review is done: CSV hardening with a one-transaction write (#214), JSON import and the AI prompt in `docs/import-format.md` (#215), the Import screen with paste and preview (#216), roadmap close-out (#217). Also single line breaks on cards show as new lines (#218), and counts say "1 card" (#219).
 - **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (mobile; needs a phone). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
 - **Android (P1-18):** CI builds the APK (`android.yml`), but **nothing has been published**: the owner hasn't created the upload key yet (no bandwidth; they'll do it when Android work comes up). Every step, including what to send the tester (the owner's brother): **`docs/setup/android.md`**. When the owner asks how to get Lapse on Android, point them there.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (Phase 2 Engineering item). It passed when run by hand on 2026-12-20 (stable 3.50.3).
@@ -16,15 +17,11 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **PR #219, `fix/card-count-plural`:** `countLabel(n, 'card')` (`lib/core/utils/count_label.dart`) fixes "1 cards" on the deck list, deck detail, All cards and the study summary, and replaces every hand-written plural. `just smoke` screenshot shows "1 card". Waiting on CI and the owner's OK to merge.
-- #218 (single line breaks show as new lines on cards) is merged.
-- The import review is done: #214, #215, #216. Only the iPhone check is left, folded into P1-11.
+- None. `main` is clean, no PRs are open, and every branch from this session is merged and deleted. The import's iPhone check is folded into P1-11.
 
 ## Next step
-1. Merge #219 after the owner's OK.
-2. Pick the next Phase 2 item with the owner (ROADMAP); each needs its own OK. Small candidate left from the import work:
-   - Import compares fronts exactly; the card editor's duplicate check ignores case.
-3. Waiting on the owner, whenever they have time:
+1. Ask the owner which Phase 2 item to take next (ROADMAP lists them), and post the overview before starting; each needs its own OK. One small candidate left over from the import work: import compares fronts exactly, while the card editor's duplicate check ignores case.
+2. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Sign in on desktop so the 23 corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
@@ -32,6 +29,7 @@
 
 ## Open questions for the owner
 - None blocking. Import decisions are in DECISIONS (2026-12-20, four entries).
+- Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
