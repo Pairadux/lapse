@@ -19,6 +19,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../auth/application/auth_service.dart';
 import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 /// Obsidian-inspired settings screen with sectioned layout.
 ///
@@ -1148,7 +1149,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return _SettingsTile(
       leading: const Icon(Icons.error_outline, color: AppColors.warning),
       title: 'Sync issues',
-      subtitle: "$count ${count == 1 ? 'item' : 'items'} couldn't sync",
+      subtitle: "${countLabel(count, 'item')} couldn't sync",
       trailing: const Icon(Icons.chevron_right, color: AppColors.textTertiary),
       onTap: () => _showSyncIssues(rejections),
     );

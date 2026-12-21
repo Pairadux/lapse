@@ -15,6 +15,7 @@ import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 class _SaveIntent extends Intent {
   const _SaveIntent();
@@ -201,7 +202,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     if (_createdCount > 0) {
       AppSnackBar.show(
         context,
-        '$_createdCount card${_createdCount == 1 ? '' : 's'} created',
+        '${countLabel(_createdCount, 'card')} created',
         duration: const Duration(seconds: 2),
       );
     }
@@ -296,7 +297,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: Spacing.lg),
             child: Text(
-              '$_createdCount card${_createdCount == 1 ? '' : 's'} added',
+              '${countLabel(_createdCount, 'card')} added',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w500,

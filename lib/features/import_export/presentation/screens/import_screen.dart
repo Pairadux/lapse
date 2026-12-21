@@ -18,6 +18,7 @@ import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/import_export/data/export_service.dart';
 import 'package:lapse/features/import_export/data/import_service_provider.dart';
 import 'package:lapse/features/import_export/domain/ai_import_prompt.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 /// Imports cards from pasted text or a JSON or CSV file. Shows what the
 /// import would do before anything is written, then writes it in one go.
@@ -198,7 +199,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       final count = await _service.commit(plan);
       ref.read(syncServiceProvider.notifier).schedulePush();
       if (!mounted) return;
-      AppSnackBar.show(context, 'Imported ${_count(count, 'card')}');
+      AppSnackBar.show(context, 'Imported ${countLabel(count, 'card')}');
       context.pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -206,9 +207,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       AppSnackBar.show(context, 'Import failed: $e');
     }
   }
-
-  static String _count(int n, String noun, [String? plural]) =>
-      '$n ${n == 1 ? noun : plural ?? '${noun}s'}';
 
   @override
   Widget build(BuildContext context) {
@@ -359,8 +357,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             Text(
               plan.cards.isEmpty
                   ? 'Nothing to import'
-                  : '${_count(plan.cards.length, 'card')} into '
-                        '${_count(plan.deckCount, 'deck')}',
+                  : '${countLabel(plan.cards.length, 'card')} into '
+                        '${countLabel(plan.deckCount, 'deck')}',
               style: textTheme.titleMedium,
             ),
             if (plan.newDeckPaths.isNotEmpty) ...[
@@ -374,14 +372,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             if (plan.duplicateCount > 0) ...[
               const SizedBox(height: Spacing.xs),
               Text(
-                '${_count(plan.duplicateCount, 'duplicate')} left out',
+                '${countLabel(plan.duplicateCount, 'duplicate')} left out',
                 style: secondary,
               ),
             ],
             if (skipped.isNotEmpty) ...[
               const SizedBox(height: Spacing.md),
               Text(
-                "${_count(skipped.length, 'entry', 'entries')} can't be "
+                "${countLabel(skipped.length, 'entry', 'entries')} can't be "
                 'imported:',
                 style: textTheme.bodyMedium?.copyWith(color: AppColors.warning),
               ),
@@ -421,7 +419,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         child: ElevatedButton(
           onPressed: _canImport ? _import : null,
           child: Text(
-            count == 0 ? 'Import' : 'Import ${_count(count, 'card')}',
+            count == 0 ? 'Import' : 'Import ${countLabel(count, 'card')}',
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/core/utils/count_label.dart';
 
 class ReviewStatsScreen extends ConsumerStatefulWidget {
   const ReviewStatsScreen({super.key});
@@ -121,7 +122,7 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
               final count = rod.toY.toInt();
               final label = day == 0 ? 'Today' : 'Day $day';
               return BarTooltipItem(
-                '$label\n$count card${count == 1 ? '' : 's'}',
+                '$label\n${countLabel(count, 'card')}',
                 const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 12,
