@@ -9,7 +9,7 @@ The app works fully without network. Sync is optional and an account is never re
 ## Auth
 
 - **No anonymous sign-in.** Users start with `user_id = ''` (local-only). Signing in stamps all local rows with the account's id in one atomic SQLite transaction (`UserIdMigrationService`).
-- **Email + password** is the baseline. Google and Apple OAuth buttons exist as placeholders **(not implemented)**. Apple Sign-In is required by the App Store if any social login is offered.
+- **Email + password** is the baseline. Google and Apple sign-in are **not implemented** (their placeholder buttons were removed in P1-07). Apple Sign-In is required by the App Store if any social login is offered.
 - **Email confirmation uses a 6-digit OTP code**, not a link: `verifyOTP(type: OtpType.signup)`. No redirect URLs or polling.
 - **Password requirements:** 8+ chars, uppercase, lowercase, digit, special char. Enforced client-side and in the Supabase dashboard.
 - **Duplicate email sign-up:** Supabase returns a fake success to prevent email enumeration. The UI should show a generic message regardless ("If an account with this email doesn't exist, we'll send a confirmation code") and never reveal whether the email is registered **(generic message not implemented)**.
@@ -22,13 +22,22 @@ The app works fully without network. Sync is optional and an account is never re
 - `SyncPushService` — pushes pending rows for every table.
 - `SyncPullService` — pulls remote changes for every table.
 - `SyncRealtimeService` — Supabase Realtime subscription; a remote change triggers a pull.
-- `sync_adapter.dart` — `toSupabaseRow()` / `fromSupabaseRow()`: converts SQLite 0/1 booleans to native booleans and strips/adds `sync_status`.
+- `SyncRejectionStore` (`sync_rejections.dart`) — rows the server refused, listed in Settings → Sync issues.
+- `sync_adapter.dart` — `toSupabaseRow()` / `fromSupabaseRow()`: converts SQLite 0/1 booleans to native booleans, strips/adds `sync_status`, and drops the server-only `server_updated_at`.
 
-**Push:** guard (signed in?) → rows with `sync_status != 'synced'` → tables in FK order: decks → cards → reviews → session summaries → upsert in pages of 1,000 → `markSynced()` locally, guarded by `updated_at` so rows edited mid-push stay pending. Soft-deleted rows push too (tombstones). If a table fails, earlier tables keep their synced status and the remaining tables are skipped until the next cycle.
+**Push:** guard (signed in?) → rows with `sync_status = 'pending'` → tables in FK order: decks → cards → reviews → session summaries → upsert in pages of 1,000 → `markSynced()` locally, guarded by `updated_at` so rows edited mid-push stay pending. Soft-deleted rows push too (tombstones). If the server refuses a page for a data reason, its rows are retried one by one and the refused ones become `rejected`: they aren't sent again until edited (P1-04, see DECISIONS). A network or auth failure stops the push, and the remaining tables wait for the next cycle.
 
-**Pull:** guard → read `last_pull_timestamp` from SharedPreferences → `select().gt('updated_at', lastPull)` per table in FK order, paginated by primary key → per remote row: no local row → insert; local `synced` → overwrite; local `pending` → newer `updated_at` wins. Reviews have no `updated_at`; they are pulled by `reviewed_at`, insert-only, skipping rows that already exist. The cursor advances to the newest server timestamp seen. If the local DB is empty but a cursor exists, the pull starts over from scratch.
+**Pull:** guard → read `last_pull_timestamp` from SharedPreferences → `select().gt('server_updated_at', lastPull - 5 minutes)` per table in FK order, paginated by primary key → per remote row: no local row → insert; local `synced` → overwrite; local `pending` → newer `updated_at` wins. Reviews are insert-only, skipping rows that already exist. `server_updated_at` is stamped by the server on every write (P1-03); the cursor advances to the newest one seen, and only if every table succeeds. If the local DB has no decks but a cursor exists, the pull starts over from scratch.
 
-**Conflict resolution:** last-write-wins on `updated_at`. Sufficient for a single user.
+**Conflict resolution:** meant to be last-write-wins on `updated_at`, which is sufficient for a single user. In practice only the pull compares times. Push runs first and always overwrites the server row, whose `updated_at` a trigger then sets to `now()`, so the last device to sync wins (P2-02).
+
+**Known gaps** (2026-12-21 review; details and status in ROADMAP):
+- P2-02 — an older offline edit, or an edit to a card deleted elsewhere, overwrites the newer server row.
+- P2-03 — sync stays paused while the study screen is open, even with the app in the background.
+- P2-04 — a pulled row whose deck or card was already purged here fails every pull from then on; a row saved while a pull is writing its page is overwritten.
+- P2-05 — at the deck or card limit the server also refuses updates and deletes, and rejected rows are only retried one edit at a time.
+- P2-09 — a sync requested during another is dropped, a failed one isn't retried, and only Settings shows it.
+- P2-11 — pulled rows are inserted with every column the server sends, so a new server column breaks pulls on older builds. Until that's fixed, raise `min_app_version` in the same migration that adds a column (as P1-02 and P1-03 did together).
 
 **Triggers:**
 - Debounced push+pull ~3s after a local write (`schedulePush()`).
@@ -42,7 +51,7 @@ The app works fully without network. Sync is optional and an account is never re
 ## Soft-delete purge
 
 - **Server:** never hard-delete. Tombstones (`is_deleted = true`) are kept forever so any device, however long offline, eventually pulls the deletion.
-- **Client (on app launch, `DatabaseHelper.purgeTombstones`):** delete rows where `is_deleted = 1 AND updated_at < now - 7 days AND (sync_status = 'synced' OR user_id = '')`. Pending rows with a `user_id` are never purged — they must sync first. The 7-day grace period avoids races between pull and purge.
+- **Client (on app launch, `DatabaseHelper.purgeTombstones`):** delete rows where `is_deleted = 1 AND updated_at < now - 7 days AND (sync_status IN ('synced', 'rejected') OR user_id = '')`. Pending rows with a `user_id` are never purged — they must sync first. The 7-day grace period avoids races between pull and purge.
 
 ## Review data
 
@@ -55,12 +64,12 @@ Reviews are append-only and the highest-volume table (~100K/year for heavy users
 
 ## Sign-out and account switching
 
-- On sign-out, the `user_id` stays in SharedPreferences; new data is still stamped with it, and sync resumes on signing back in to the same account.
+- On sign-out, the `user_id` stays in SharedPreferences; new decks and cards are still stamped with it (reviews aren't stamped at all until the next sign-in, P2-11), and sync resumes on signing back in to the same account.
 - Signing in to a *different* account should prompt to keep or remove the other account's local data **(not implemented)**.
 - Desktop session expiry: sync pauses; the token refreshes on the next interaction.
 
 ## Account deletion and local data
 
-- **Server:** `ON DELETE CASCADE` from `auth.users` wipes all of a user's rows. The client "Delete account" action is a placeholder **(not implemented — needs an Edge Function)**.
+- **Server:** `ON DELETE CASCADE` from `auth.users` wipes all of a user's rows. Deleting the account from the app is **not implemented** (it needs an Edge Function; the placeholder was removed in P1-07).
 - **Local:** on account deletion, prompt to keep study data locally (default) or delete everything; kept data reverts to `user_id = ''`.
-- **"Delete all study data"** in settings clears every local table — essential on desktop, where uninstalling doesn't remove app data.
+- **"Delete all study data"** in settings clears every local table — essential on desktop, where uninstalling doesn't remove app data. It doesn't touch the server, so when signed in the next sync downloads everything again (P2-08).

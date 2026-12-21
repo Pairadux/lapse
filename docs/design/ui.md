@@ -16,10 +16,11 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - Right = Good (green), Left = Hard (amber), Up = Easy (blue), Down = Again (red).
 - The card follows the finger with slight rotation and scale; 25% of the screen commits the swipe. A colored rating label fades in at the card edge while dragging.
 - Haptics: light on flip, medium on swipe commit or button press.
+- **Known gap (P2-10):** on a card tall enough to scroll, up and down swipes scroll instead of rating, and touch screens have no rating buttons.
 
 **Desktop:** Space flips, 1–4 rate, plus a button row. The card slides off-screen on rate.
 
-**Undo:** single-level. The latest rating is held in memory (not yet written) until the next rating or session end, so undo just discards it.
+**Undo:** single-level. The latest rating is held in memory (not yet written) until the next rating or session end, so undo just discards it. **Known gap (P2-03):** it's also not written when the app goes to the background.
 
 ## Deck detail layout
 

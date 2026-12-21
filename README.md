@@ -98,7 +98,7 @@ just run        # flutter run with Supabase config from env.json (shape: env.exa
 
 Plain `flutter run` works without `env.json`: the app runs fully offline with sign-in and sync disabled.
 
-A dev drawer (swipe from left edge) is available in debug builds for navigating screens and loading mock data.
+Debug builds add developer tools at the bottom of the app drawer: a widget preview, a Supabase page, and mock data.
 
 ## Status
 

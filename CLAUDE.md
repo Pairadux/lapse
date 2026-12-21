@@ -84,7 +84,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - **Scheduling:** the `fsrs` package behind `FsrsService`; `StudySessionService` builds the session queue.
 - **Sync:** `lib/core/sync/` — see [`docs/design/sync-and-auth.md`](docs/design/sync-and-auth.md).
 - **Navigation drawer:** `AppDrawer` (All cards, Stats, Import, Export, Settings), on screens with a menu button only — currently the deck list.
-- **Debug-only:** `DevToolsSection` (bottom of the drawer) and the `/debug` and `/dev/*` routes, gated by `kDebugMode`.
+- **Debug-only:** `DevToolsSection` (bottom of the drawer), gated by `kDebugMode`. It holds the only links to `/debug` and `/dev/*`, but those routes themselves aren't gated yet (P2-11).
 - **Commands:** `just run` (with `env.json` dart defines), `just test`, `just analyze`, `just format`, `just db-push`, `just bump`, `just smoke` (drives the real app via `integration_test/` against a throwaway data folder; see `justfile`).
 
 ## Code style
@@ -96,7 +96,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - Database column names come from `DatabaseConstants` — never raw strings.
 - Repositories accept an optional `DatabaseHelper` for testability.
 - Surface errors with snackbars/toasts (`AppSnackBar`) — never fail silently.
-- Store timestamps as UTC ISO-8601 (`toUtc().toIso8601String()`). Reviews and session summaries currently violate this (ROADMAP P1-02).
+- Store timestamps as UTC ISO-8601 (`toUtc().toIso8601String()`).
 - Never use `ref` inside `dispose()` (Riverpod 3 throws). Capture what you need in `initState`.
 
 ## Supabase & security rules
@@ -123,7 +123,7 @@ At the end of every work unit — and before a session ends or context runs low:
 
 ### Rate limits & abuse prevention
 
-- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard. A row over a limit is refused and shows under Settings → Sync issues.
+- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard. A row over a limit is refused and shows under Settings → Sync issues. At a limit, updates and deletes are refused too (P2-05).
 - **Reviews are pruned, not limited:** the server keeps each account's newest 10,000 (`prune_reviews` trigger, `SECURITY DEFINER`), and devices trim to the same count at startup.
 - **Payload limits (server CHECK):** deck name 100 chars (client 50); card front/back 2,000 chars each (client 300).
 - **`app_config` table:** key-value server settings such as `min_app_version`. Read-only for `authenticated`; writable only by `postgres`/admin.
