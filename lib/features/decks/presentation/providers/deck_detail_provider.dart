@@ -102,7 +102,9 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
   }
 
   Future<void> deleteChildDeck(String childDeckId) async {
+    final sync = ref.read(syncServiceProvider.notifier);
     await ref.read(deckRepositoryProvider).delete(childDeckId);
+    sync.schedulePush();
     if (!ref.mounted) return;
     ref.invalidateSelf();
     ref.invalidate(deckListProvider);
@@ -138,7 +140,9 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
   }
 
   Future<void> deleteCard(String cardId) async {
+    final sync = ref.read(syncServiceProvider.notifier);
     await ref.read(cardRepositoryProvider).delete(cardId);
+    sync.schedulePush();
     if (!ref.mounted) return;
     ref.invalidate(deckListProvider);
 

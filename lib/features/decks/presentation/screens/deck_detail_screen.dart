@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/route_observer.dart';
 import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
@@ -162,9 +163,11 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       isDestructive: true,
     );
     if (!confirmed || !mounted) return;
+    final sync = ref.read(syncServiceProvider.notifier);
     await ref.read(deckRepositoryProvider).delete(widget.deckId);
-    ref.invalidate(deckListProvider);
+    sync.schedulePush();
     if (!mounted) return;
+    ref.invalidate(deckListProvider);
     if (detail.ancestors.isNotEmpty) {
       _navigateWithAncestorStack(
         detail.ancestors.sublist(0, detail.ancestors.length - 1),

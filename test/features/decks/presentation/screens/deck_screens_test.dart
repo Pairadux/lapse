@@ -18,14 +18,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 final _deck = Deck.create(deckName: 'Spanish');
+final _child = Deck.create(deckName: 'Verbs', parentId: _deck.deckId);
 
-/// One deck whose [due] count changes as time passes.
+/// One deck with a sub-deck. Its [due] count changes as time passes.
 class _FakeDeckRepository extends DeckRepository {
   int due = 0;
   int cards = 3;
 
   /// When set, counting waits for it.
   Completer<void>? holdCounts;
+
+  final List<String> deleted = [];
+
+  @override
+  Future<void> delete(String deckId) async => deleted.add(deckId);
 
   @override
   Future<Deck?> getById(String deckId) async => _deck;
@@ -37,10 +43,12 @@ class _FakeDeckRepository extends DeckRepository {
   Future<List<String>> getDescendantIds(String deckId) async => [deckId];
 
   @override
-  Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async =>
-      parentId == null
-      ? [DeckWithCounts(deck: _deck, cardCount: cards, dueCount: due)]
-      : [];
+  Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async => [
+    if (parentId == null && !deleted.contains(_deck.deckId))
+      DeckWithCounts(deck: _deck, cardCount: cards, dueCount: due),
+    if (parentId == _deck.deckId && !deleted.contains(_child.deckId))
+      DeckWithCounts(deck: _child, cardCount: 0, dueCount: 0),
+  ];
 
   @override
   Future<({int cardCount, int dueCount})> getAggregatedCounts(
@@ -59,6 +67,10 @@ class _FakeCardRepository extends CardRepository {
       ];
 
   final List<Flashcard> _cards;
+  final List<String> deleted = [];
+
+  @override
+  Future<void> delete(String cardId) async => deleted.add(cardId);
 
   /// When set, loading a further page waits for it.
   Completer<void>? holdNextPage;
@@ -76,8 +88,13 @@ class _FakeCardRepository extends CardRepository {
 }
 
 class _FakeSyncServiceNotifier extends SyncServiceNotifier {
+  int pushes = 0;
+
   @override
   SyncState build() => const SyncState();
+
+  @override
+  void schedulePush() => pushes++;
 
   void finishSync() => state = state.copyWith(lastSyncTime: DateTime.now());
 }
@@ -95,9 +112,10 @@ class _Harness {
       .cards
       .length;
 
-  void finishSync() =>
-      (container.read(syncServiceProvider.notifier) as _FakeSyncServiceNotifier)
-          .finishSync();
+  _FakeSyncServiceNotifier get _sync =>
+      container.read(syncServiceProvider.notifier) as _FakeSyncServiceNotifier;
+  int get pushes => _sync.pushes;
+  void finishSync() => _sync.finishSync();
 }
 
 Future<_Harness> _pumpDeckList(WidgetTester tester, {int cards = 3}) async {
@@ -253,5 +271,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('deleting tells the other devices', () {
+    Future<void> deleteFromMenu(WidgetTester tester, Finder item) async {
+      await tester.longPress(item);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a deck, from its own page', (tester) async {
+      final h = await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(h.decks.deleted, [_deck.deckId]);
+      expect(h.pushes, 1);
+      expect(find.byType(DeckListScreen), findsOneWidget);
+      expect(find.text('Spanish'), findsNothing);
+    });
+
+    testWidgets('a sub-deck, from its menu', (tester) async {
+      final h = await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      await deleteFromMenu(tester, find.text('Verbs'));
+
+      expect(h.decks.deleted, [_child.deckId]);
+      expect(h.pushes, 1);
+      expect(find.text('Verbs'), findsNothing);
+    });
+
+    testWidgets('a card, from its menu', (tester) async {
+      final h = await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      await deleteFromMenu(tester, find.textContaining('card 0'));
+
+      expect(h.cards.deleted, hasLength(1));
+      expect(h.pushes, 1);
+      expect(find.textContaining('card 0'), findsNothing);
+    });
   });
 }
