@@ -18,9 +18,15 @@ class FsrsService {
   FsrsResult processReview(Flashcard card, Rating rating) {
     try {
       final fsrsCard = _toFsrsCard(card);
-      final result = _scheduler.reviewCard(fsrsCard, _toFsrsRating(rating));
-      final updatedFsrsCard = result.card;
+      // One clock reading for everything: with a second, slightly later one,
+      // the interval below comes out just short and loses a day.
       final now = DateTime.now();
+      final result = _scheduler.reviewCard(
+        fsrsCard,
+        _toFsrsRating(rating),
+        reviewDateTime: now.toUtc(),
+      );
+      final updatedFsrsCard = result.card;
 
       double safeDouble(double? value) {
         if (value == null || value.isNaN || value.isInfinite) return 0.0;
@@ -58,7 +64,7 @@ class FsrsService {
         reviewedAt: now,
         elapsedDays: elapsedDays,
         scheduledDays: scheduledDays,
-        state: newState,
+        state: card.cardState,
       );
 
       return FsrsResult(updatedCard: updatedCard, review: review);

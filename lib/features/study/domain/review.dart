@@ -12,7 +12,7 @@ class Review extends Equatable {
   final Rating rating; // 1=Again, 2=Hard, 3=Good, 4=Easy
   final int scheduledDays; // Interval assigned after this review
   final int elapsedDays; // Days since previous review
-  final CardState state; // State at time of review
+  final CardState state; // The card's state before this rating
   final String? userId; // For multi-user support (optional)
   final SyncStatus syncStatus; // Synced, pending, conflict
 
