@@ -103,8 +103,8 @@ const _rejectableTables = [
 ];
 
 /// Tracks rows the server refused, so they stop blocking sync and can be
-/// listed in Settings. A row leaves this state when it's edited (which makes
-/// it pending again) and the server then accepts it.
+/// listed in Settings. A row leaves this state when it's edited or retried
+/// (which makes it pending again) and the server then accepts it.
 class SyncRejectionStore {
   final DatabaseHelper _dbHelper;
 
@@ -140,6 +140,22 @@ class SyncRejectionStore {
             .toUtc()
             .toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  /// Makes every rejected row pending, so the next push sends them all again,
+  /// decks before the cards that need them.
+  Future<void> retryAll() async {
+    final db = await _dbHelper.database;
+    await db.transaction((txn) async {
+      for (final t in _rejectableTables) {
+        await txn.update(
+          t.table,
+          {DatabaseConstants.colSyncStatus: SyncStatus.pending.name},
+          where: '${DatabaseConstants.colSyncStatus} = ?',
+          whereArgs: [SyncStatus.rejected.name],
+        );
+      }
     });
   }
 

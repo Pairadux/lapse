@@ -596,6 +596,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  /// Sends every refused item again, for example after making room.
+  Future<void> _retryRejected() async {
+    try {
+      await ref.read(syncRejectionStoreProvider).retryAll();
+    } catch (e) {
+      if (mounted) _showError("Couldn't try again: $e");
+      return;
+    }
+    if (mounted) await _syncNow();
+  }
+
   void _showError(String message) {
     debugPrint('[Settings] ERROR: $message');
     AppSnackBar.show(context, message, backgroundColor: AppColors.error);
@@ -1167,7 +1178,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             children: [
               Text(
                 'The server refused these items, so they stay on this device '
-                'only. Fix an item and save it to try again.',
+                "only. Fix them, or delete something if you're at a limit, "
+                'then try again.',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
@@ -1190,6 +1202,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _retryRejected();
+            },
+            child: const Text('Try again'),
           ),
         ],
       ),

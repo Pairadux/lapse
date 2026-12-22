@@ -342,6 +342,27 @@ void main() {
       return rows.single[DatabaseConstants.colSyncStatus] as String;
     }
 
+    test('retrying sends refused rows again without an edit', () async {
+      await insertDeck();
+      await insertCard(id: 'card-bad', back: 'too long');
+      await buildService().push();
+      expect(await statusOf('card-bad'), 'rejected');
+
+      // The reason goes away, as when deleting something makes room.
+      when(
+        () => mockClient.from(DatabaseConstants.tableCards),
+      ).thenAnswer((_) => fakeQueryBuilder);
+      await buildService().push();
+      expect(await statusOf('card-bad'), 'rejected', reason: 'not on its own');
+
+      final store = SyncRejectionStore(dbHelper: helper);
+      await store.retryAll();
+      expect(await statusOf('card-bad'), 'pending');
+      await buildService().push();
+      expect(await statusOf('card-bad'), 'synced');
+      expect(await store.list(), isEmpty);
+    });
+
     test('a refused row does not block its page or later tables', () async {
       await insertDeck();
       await insertCard(id: 'card-ok-1');
