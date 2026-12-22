@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-22 — A pull skips rows whose parent is gone, without fetching it (P2-04)
+- **Decision:** a pulled card whose deck isn't on this device is skipped, and so is a review whose card isn't. The cursor still moves past them. An existing card that was moved into such a deck keeps its old local row.
+- **Why:** the parent is almost always missing because it was deleted here and purged, so its rows aren't wanted. Failing instead blocked every later pull. If the parent was only created while the pull ran, the 5-minute cursor overlap brings both next time. Fetching missing parents would add requests to restore something the user deleted.
+
 ## 2026-12-22 — Ratings are written at once; only the upload of the last review waits (P2-03)
 - **Decision:** a rating goes to the local database as soon as it's given, and undo writes the card back and deletes the review. This replaces holding the last rating in memory. While the study screen is open, uploads happen when the app goes to the background and when the last card is rated. They never pull, and they leave out the review that can still be undone.
 - **Why:** the app can be closed without any notice. iOS closes apps in the background, and on Linux `window_manager` disconnects Flutter's close handler, so saving "just before closing" can't be relied on. The review waits because devices can't delete reviews on the server, so an undone rating would stay in the history for good. The card's new schedule doesn't wait: an undo is simply a newer edit.
