@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-22 — A review stores the state before the rating and the interval after it (P2-06)
+- **Decision:** `reviews.state` is the card's state when it was shown (new for its first review), and `scheduled_days` is the exact interval the rating gave, 0 for learning steps. Local schema v8 rebuilds both for older reviews: a review's state is the one the previous review left behind, and intervals given by ratings that put the card in review gain a day. The cards' own `scheduled_days` has the same missing day and isn't corrected: only the debug panel shows it, and the next rating replaces it.
+- **Why:** py-fsrs and go-fsrs log the state before the rating, and the FSRS optimizer defines `review_state` as the state at the time of review, with 0 for new, which the app could never store. The owner's 23 reviews confirmed the rule before it was applied: complete histories, only legal state changes, and corrected intervals that match every due date. `min_app_version` stays, because the server has no reviews and no other device has the app.
+
 ## 2026-12-22 — A pull skips rows whose parent is gone, without fetching it (P2-04)
 - **Decision:** a pulled card whose deck isn't on this device is skipped, and so is a review whose card isn't. The cursor still moves past them. An existing card that was moved into such a deck keeps its old local row.
 - **Why:** the parent is almost always missing because it was deleted here and purged, so its rows aren't wanted. Failing instead blocked every later pull. If the parent was only created while the pull ran, the 5-minute cursor overlap brings both next time. Fetching missing parents would add requests to restore something the user deleted.

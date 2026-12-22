@@ -5,27 +5,27 @@
 **Last updated:** 2026-12-22 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223): the newest edit wins, whichever device syncs first. **P2-03 is done** (#224): ratings are saved at once and uploaded when you leave the app. **P2-04 is done** (#225): an orphaned row can't stop a pull, and an edit made during one is kept. Still open: the account limits block edits and deletes (P2-05).
+- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223): the newest edit wins, whichever device syncs first. **P2-03 is done** (#224): ratings are saved at once and uploaded when you leave the app. **P2-04 is done** (#225): an orphaned row can't stop a pull, and an edit made during one is kept. **P2-06 is in review** (#226): the review history is recorded correctly, and existing reviews are corrected. Still open: the account limits block edits and deletes (P2-05).
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). Every server migration is applied and recorded in the migration history, the latest being `keep_newest_edit` (2026-12-22; its triggers were checked on the live project).
 - **Phase 2 so far (2026-12-20):** the import review is done: CSV hardening with a one-transaction write (#214), JSON import and the AI prompt in `docs/import-format.md` (#215), the Import screen with paste and preview (#216), roadmap close-out (#217). Also single line breaks on cards show as new lines (#218), and counts say "1 card" (#219).
 - **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (needs a phone; a widget test with iOS-style pages couldn't reproduce it on 2026-12-21). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
 - **Android (P1-18):** CI builds the APK (`android.yml`), but **nothing has been published**: the owner hasn't created the upload key yet (no bandwidth; they'll do it when Android work comes up). Every step, including what to send the tester (the owner's brother): **`docs/setup/android.md`**. When the owner asks how to get Lapse on Android, point them there.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (Phase 2 Engineering item). It passed when run by hand on 2026-12-20 (stable 3.50.3).
-- 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings — **after P2-06**, see Next step. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
+- 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings — **after opening the app once with P2-06 in it**, see Next step. Backup from before that migration: `lapse.db.bak-pre-v8-2026-12-22`, in the same folder. The owner doesn't need these 23 reviews kept (2026-12-22), so if they ever get in the way, they can be wiped. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
 - Server state: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards (2026-12-22).
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
 - The `main` ruleset requires a PR, rebase-merge, and a green `check` (see DECISIONS).
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- None. The next item needs the owner's OK.
+- **PR #226** (`fix/review-history`, P2-06): app code and a local migration (schema v8), no server change. Waiting for the owner's OK to merge.
 
 ## Next step
-1. **P2-06** is the suggested next item (post the overview first), because the desktop shouldn't sign in before it. The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
-2. P2-05 needs a server migration, so `just db-push` needs the owner's OK. It changes no RLS policy.
-3. Waiting on the owner, whenever they have time:
+1. Merge #226 once the owner OKs it, and mark P2-06 done in ROADMAP.
+2. The owner opens the app from `main` once (this runs the v8 migration), then signs in on the desktop. Then confirm on the server that 23 reviews arrived, with 8 of them in state 0 (new), and check P1-14 (Realtime).
+3. **P2-05** (post the overview first; it needs its own OK). It needs a server migration, so `just db-push` needs the owner's OK too. It changes no RLS policy.
+4. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
-   - After P2-06: sign in on desktop so the corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
@@ -61,7 +61,7 @@
 - go_router's `context.pop()` is imperative and ignores `PopScope`; only system back (`maybePop`) is intercepted.
 - Widget tests run on a desktop host, so `isDesktop` is true: the study screen shows rating buttons and accepts Space / 1–4 keys rather than swipes. The test font is wide, so narrow rows (the 220-px Settings sidebar) can overflow in tests that pass in the app.
 - The pull tests' fake `gt()` compares timestamps as strings, so fake rows and cursors must use the same ISO format (the helpers use UTC `…Z`).
-- The v6 migration test builds its v5 database from the individual table DDL constants (not `createStatements`, which now includes v7 tables). If those tables' DDL ever changes, freeze a copy of the v5 DDL in the test.
+- The v6 migration test builds its v5 database from the individual table DDL constants (not `createStatements`, which now includes v7 tables), and the v8 test builds its v7 database from `createStatements`. If the DDL ever changes, freeze a copy of the old one in each test.
 - Push tests must inject `SyncRejectionStore(dbHelper: helper)`. The default store uses `DatabaseHelper.instance`, which needs a Flutter engine.
 - Sync tests print stack traces on purpose (failure-path tests); "All tests passed!" is the signal.
 - GitHub's macOS arm64 runners are short on capacity; iOS compile checks may queue for a long time or be cancelled without running. PRs touching `ios/` or `pubspec.*` trigger one. PRs touching `android/` or `pubspec.*` also run the Android compile check (~8 min, ubuntu).
