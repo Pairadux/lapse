@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
+import 'package:lapse/core/database/study_data_eraser.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/spacing.dart';
-import 'package:lapse/core/sync/sync_pull_service.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/widgets/drawer_route_item.dart';
@@ -29,8 +29,7 @@ class DevToolsSection extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    await DatabaseHelper.instance.clearAllData();
-    await SyncPullService.resetLastPullTimestamp();
+    await StudyDataEraser().eraseDevice();
     if (context.mounted) {
       Navigator.pop(context);
       onDataChanged?.call();
