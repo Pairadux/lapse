@@ -399,6 +399,28 @@ void main() {
       expect(result.review.cardId, card.cardId);
     });
 
+    test('a review records the exact interval in days', () {
+      final result = fsrsService.processReview(makeTestCard(), Rating.easy);
+
+      expect(result.review.scheduledDays, greaterThan(0));
+      expect(
+        result.updatedCard.dueDate.difference(result.review.reviewedAt),
+        Duration(days: result.review.scheduledDays),
+      );
+      expect(result.updatedCard.scheduledDays, result.review.scheduledDays);
+    });
+
+    test('a review records the state the card was in before the rating', () {
+      final first = fsrsService.processReview(makeTestCard(), Rating.easy);
+      expect(first.review.state, CardState.newCard);
+      expect(first.updatedCard.cardState, CardState.review);
+
+      final second = fsrsService.processReview(first.updatedCard, Rating.again);
+      expect(second.review.state, CardState.review);
+      expect(second.review.scheduledDays, 0);
+      expect(second.updatedCard.cardState, CardState.relearning);
+    });
+
     test('review record captures rating and state', () {
       final card = makeTestCard(
         state: CardState.review,
