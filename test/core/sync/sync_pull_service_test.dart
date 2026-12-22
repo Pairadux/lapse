@@ -871,6 +871,81 @@ void main() {
     });
   });
 
+  group('rows whose parent is gone from this device', () {
+    test('an orphaned card is skipped and the rest still arrives', () async {
+      await insertDeck();
+      tableBuilders[DatabaseConstants.tableCards]!.setResult([
+        remoteCardRow(id: 'card-0', deckId: 'purged-deck'),
+        remoteCardRow(id: 'card-1'),
+      ]);
+      tableBuilders[DatabaseConstants.tableReviews]!.setResult([
+        remoteReviewRow(id: 'review-0', cardId: 'card-0'),
+        remoteReviewRow(id: 'review-1'),
+      ]);
+      tableBuilders[DatabaseConstants.tableReviewSessionSummary]!.setResult([
+        remoteSessionRow(id: 'session-1'),
+      ]);
+
+      final result = await buildService().pullWithDetail();
+
+      expect(result.error, isNull);
+      expect(await cardRepo.getById('card-0'), isNull);
+      expect(await cardRepo.getById('card-1'), isNotNull);
+      expect(await reviewRepo.getReviewsForCard('card-0'), isEmpty);
+      expect(await reviewRepo.getReviewsForCard('card-1'), hasLength(1));
+      final db = await helper.database;
+      expect(
+        await db.query(DatabaseConstants.tableReviewSessionSummary),
+        hasLength(1),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('last_pull_timestamp'), isNotNull);
+    });
+
+    test('a card moved to a purged deck keeps its local row', () async {
+      await insertDeck();
+      await insertCard();
+      final local = (await cardRepo.getById('card-1'))!;
+      await cardRepo.markSynced({
+        'card-1': local.updatedAt.toUtc().toIso8601String(),
+      });
+      tableBuilders[DatabaseConstants.tableCards]!.setResult([
+        remoteCardRow(id: 'card-1', deckId: 'purged-deck', front: 'moved'),
+      ]);
+
+      final result = await buildService().pullWithDetail();
+
+      expect(result.error, isNull);
+      expect((await cardRepo.getById('card-1'))!.deckId, 'deck-1');
+    });
+  });
+
+  test('a card saved while its page is being written is kept', () async {
+    await insertDeck();
+    const count = 200;
+    String id(int i) => 'card-${i.toString().padLeft(3, '0')}';
+    final versions = <String, String>{};
+    for (var i = 0; i < count; i++) {
+      await insertCard(id: id(i));
+      final card = (await cardRepo.getById(id(i)))!;
+      versions[id(i)] = card.updatedAt.toUtc().toIso8601String();
+    }
+    await cardRepo.markSynced(versions);
+    tableBuilders[DatabaseConstants.tableCards]!.setResult([
+      for (var i = 0; i < count; i++) remoteCardRow(id: id(i), front: 'pulled'),
+    ]);
+
+    // Save the last card as soon as the pull has written the first one.
+    final pull = buildService().pull();
+    while ((await cardRepo.getById(id(0)))!.front != 'pulled') {}
+    await cardRepo.updateText(id(count - 1), front: 'edited', back: 'A');
+    expect(await pull, isTrue);
+
+    final saved = (await cardRepo.getById(id(count - 1)))!;
+    expect(saved.front, 'edited');
+    expect(saved.syncStatus, SyncStatus.pending);
+  });
+
   group('session summary pull', () {
     test('pulls new session summary from remote', () async {
       tableBuilders[DatabaseConstants.tableReviewSessionSummary]!.setResult([
