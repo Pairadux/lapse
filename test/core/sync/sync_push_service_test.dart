@@ -290,6 +290,35 @@ void main() {
     },
   );
 
+  test('a held review stays pending while everything else is sent', () async {
+    await insertDeck();
+    await insertCard();
+    Review review() => Review(
+      cardId: 'card-1',
+      reviewedAt: DateTime.now(),
+      rating: Rating.good,
+      scheduledDays: 1,
+      elapsedDays: 0,
+      state: CardState.learning,
+    );
+    final held = review();
+    await reviewRepo.addReview(review());
+    await reviewRepo.addReview(held);
+
+    final result = await buildService().pushWithDetail(
+      holdReviewId: held.reviewId,
+    );
+
+    expect(result.ok, isTrue);
+    expect(await deckRepo.getUnsynced(), isEmpty);
+    expect(await cardRepo.getUnsynced(), isEmpty);
+    final pending = await reviewRepo.getUnsynced();
+    expect(pending.single.reviewId, held.reviewId);
+
+    await buildService().push();
+    expect(await reviewRepo.getUnsynced(), isEmpty);
+  });
+
   group('rejected rows', () {
     late RejectingQueryBuilder cardsBuilder;
 

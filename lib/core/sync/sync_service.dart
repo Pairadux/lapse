@@ -129,8 +129,18 @@ class SyncServiceNotifier extends Notifier<SyncState> {
     }
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(seconds: 3), () {
+      // A running sync may have read its rows before this write, so wait for
+      // it instead of dropping the request.
+      if (state.isSyncing) return schedulePush();
       _doSync();
     });
+  }
+
+  /// Uploads pending changes right away without pulling, even while paused:
+  /// a pull could change cards under an open study session. [holdReviewId] is
+  /// left for a later sync, since an uploaded review can't be taken back.
+  Future<void> pushNow({String? holdReviewId}) async {
+    await _doSync(pull: false, holdReviewId: holdReviewId);
   }
 
   /// Runs push then pull immediately. Called by the manual sync button.
@@ -254,8 +264,9 @@ class SyncServiceNotifier extends Notifier<SyncState> {
     }
   }
 
-  /// Core sync cycle: push then pull. Guards against concurrent runs.
-  Future<SyncResult> _doSync() async {
+  /// Core sync cycle: push, then pull unless [pull] is false. Guards against
+  /// concurrent runs.
+  Future<SyncResult> _doSync({bool pull = true, String? holdReviewId}) async {
     if (state.isSyncing) {
       return const SyncResult.success('Sync already in progress');
     }
@@ -276,8 +287,12 @@ class SyncServiceNotifier extends Notifier<SyncState> {
         return SyncResult.failure(versionError);
       }
 
-      final pushResult = await _pushService.pushWithDetail();
-      final pullResult = await _pullService.pullWithDetail();
+      final pushResult = await _pushService.pushWithDetail(
+        holdReviewId: holdReviewId,
+      );
+      final pullResult = pull
+          ? await _pullService.pullWithDetail()
+          : const SyncResult.success('');
 
       final ok = pushResult.ok && pullResult.ok;
       final parts = <String>[
@@ -287,7 +302,10 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       final message = parts.isNotEmpty ? parts.join('. ') : 'Sync complete';
 
       if (ok) {
-        state = state.copyWith(isSyncing: false, lastSyncTime: DateTime.now());
+        state = state.copyWith(
+          isSyncing: false,
+          lastSyncTime: pull ? DateTime.now() : null,
+        );
         // Refresh all data providers so UI reflects pulled changes.
         // deckDetailProvider also rebuilds via its lastSyncTime watcher, but
         // explicit invalidation prevents regressions if that watcher is removed.

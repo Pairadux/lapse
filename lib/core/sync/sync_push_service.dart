@@ -54,7 +54,8 @@ class SyncPushService {
   Future<bool> push() async => (await pushWithDetail()).ok;
 
   /// Like [push], but returns a [SyncResult] with error detail on failure.
-  Future<SyncResult> pushWithDetail() async {
+  /// The review [holdReviewId], if given, stays pending for a later push.
+  Future<SyncResult> pushWithDetail({String? holdReviewId}) async {
     final client = _clientOverride;
     if (client == null) {
       if (!SupabaseConfig.isConfigured) {
@@ -65,13 +66,16 @@ class SyncPushService {
         debugPrint('[SyncPush] No active session — skipping push');
         return const SyncResult.failure('Not signed in');
       }
-      return _pushAll(SupabaseConfig.client);
+      return _pushAll(SupabaseConfig.client, holdReviewId);
     }
-    return _pushAll(client);
+    return _pushAll(client, holdReviewId);
   }
 
   /// Executes the sequential push across all tables using [client].
-  Future<SyncResult> _pushAll(SupabaseClient client) async {
+  Future<SyncResult> _pushAll(
+    SupabaseClient client,
+    String? holdReviewId,
+  ) async {
     debugPrint('[SyncPush] Starting push...');
 
     // Sequential push in FK-dependency order. If a table fails for a network
@@ -118,8 +122,10 @@ class SyncPushService {
         table: DatabaseConstants.tableReviews,
         pkColumn: DatabaseConstants.colReviewId,
         hasUpdatedAt: false,
-        getUnsynced: () async =>
-            (await _reviewRepo.getUnsynced()).map((r) => r.toMap()).toList(),
+        getUnsynced: () async => (await _reviewRepo.getUnsynced())
+            .where((r) => r.reviewId != holdReviewId)
+            .map((r) => r.toMap())
+            .toList(),
         upsert: (rows) => client
             .from(DatabaseConstants.tableReviews)
             .upsert(
