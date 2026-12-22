@@ -83,6 +83,16 @@ class CardRepository {
     return rows.map(Flashcard.fromMap).toList();
   }
 
+  /// Returns the number of non-deleted cards in all decks.
+  Future<int> countAll() async {
+    final db = await _dbHelper.database;
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM ${DatabaseConstants.tableCards} '
+      'WHERE ${DatabaseConstants.colIsDeleted} = 0',
+    );
+    return result.first['c'] as int;
+  }
+
   /// Returns the number of non-deleted cards in [deckId].
   Future<int> countByDeckId(String deckId) async {
     final db = await _dbHelper.database;
