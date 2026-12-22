@@ -202,3 +202,134 @@ test('a clock that runs ahead is held to the server time', async () => {
   await pushCards(cardRow(id, deckId, now, { reps: 2 }));
   assert.equal((await card(id)).reps, 2);
 });
+
+/** Runs [check] with a fresh account that has [count] decks, 100 by default. */
+async function withFullAccount(check, count = 100) {
+  const owner = newId();
+  await db.exec('RESET ROLE');
+  await db.query('INSERT INTO auth.users VALUES ($1)', [owner]);
+  await db.exec(`SET test.uid = '${owner}'; SET ROLE authenticated;`);
+  try {
+    const row = (id, updatedAt, fields = {}) =>
+      deckRow(id, updatedAt, { user_id: owner, ...fields });
+    const ids = Array.from({ length: count }, newId);
+    await pushDecks(...ids.map((id) => row(id, monday)));
+    await check(ids, row, owner);
+  } finally {
+    await db.exec(`SET test.uid = '${user}'`);
+  }
+}
+const overLimit = /Row limit exceeded: maximum 100/;
+
+test('a full account can still edit and delete, but not add', async () => {
+  await withFullAccount(async ([first, second, third], row) => {
+    await pushDecks(row(first, tuesday, { deck_name: 'Renamed' }));
+    assert.equal((await deck(first)).deck_name, 'Renamed');
+
+    await assert.rejects(pushDecks(row(newId(), tuesday)), overLimit);
+
+    // Deleting makes room for exactly one more.
+    await pushDecks(row(second, tuesday, { is_deleted: true }));
+    await pushDecks(row(newId(), tuesday));
+    await assert.rejects(pushDecks(row(newId(), tuesday)), overLimit);
+
+    // An edit and a new deck in one page: the page is refused as a whole.
+    await assert.rejects(
+      pushDecks(row(third, tuesday, { deck_name: 'No' }), row(newId(), tuesday)),
+      overLimit,
+    );
+    assert.equal((await deck(third)).deck_name, 'Deck');
+  });
+});
+
+test('the limit counts rows added earlier in the same page', async () => {
+  await withFullAccount(async (_, row) => {
+    await assert.rejects(
+      pushDecks(row(newId(), tuesday), row(newId(), tuesday)),
+      overLimit,
+    );
+    await pushDecks(row(newId(), tuesday));
+  }, 99);
+});
+
+test('a row that arrives already deleted needs no room', async () => {
+  await withFullAccount(async (_, row) => {
+    const id = newId();
+    await pushDecks(row(id, tuesday, { is_deleted: true }));
+    assert.equal((await deck(id)).is_deleted, true);
+  });
+});
+
+test('bringing back a deleted row counts as adding one', async () => {
+  await withFullAccount(async ([first], row) => {
+    await pushDecks(row(first, tuesday, { is_deleted: true }));
+    await pushDecks(row(newId(), tuesday));
+
+    await assert.rejects(pushDecks(row(first, wednesday)), overLimit);
+    assert.equal((await deck(first)).is_deleted, true);
+
+    // An older edit is skipped as usual, not refused.
+    await pushDecks(row(first, monday));
+    assert.equal((await deck(first)).is_deleted, true);
+  });
+});
+
+test('a full account can still rate its cards', async () => {
+  await withFullAccount(async ([deckId], _, owner) => {
+    // Filled directly: pushing 10,000 rows counts them once per row.
+    await db.exec('RESET ROLE; ALTER TABLE cards DISABLE TRIGGER USER;');
+    await db.query(
+      `INSERT INTO cards
+         (card_id, deck_id, front, back, user_id, created_at, updated_at, due_date)
+       SELECT ('20000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid,
+         $1, 'front', 'back', $2, $3, $3, $3
+       FROM generate_series(1, 10000) i`,
+      [deckId, owner, monday],
+    );
+    await db.exec(
+      'ALTER TABLE cards ENABLE TRIGGER USER; SET ROLE authenticated;',
+    );
+    const rated = '20000000-0000-0000-0000-000000000001';
+    const row = (id, fields) =>
+      cardRow(id, deckId, tuesday, { user_id: owner, ...fields });
+
+    await pushCards(row(rated, { reps: 1 }));
+    assert.equal((await card(rated)).reps, 1);
+    await assert.rejects(pushCards(row(newId())), /maximum 10000/);
+  });
+});
+
+test('a full history of study sessions can still be corrected', async () => {
+  const owner = newId();
+  await db.exec('RESET ROLE');
+  await db.query('INSERT INTO auth.users VALUES ($1)', [owner]);
+  await db.exec('ALTER TABLE review_session_summary DISABLE TRIGGER USER');
+  await db.query(
+    `INSERT INTO review_session_summary
+       (id, user_id, date, started_at, ended_at, total_reviews, updated_at)
+     SELECT ('30000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid,
+       $1, '2026-12-07', $2, $2, 1, $2
+     FROM generate_series(1, 5000) i`,
+    [owner, monday],
+  );
+  await db.exec(`ALTER TABLE review_session_summary ENABLE TRIGGER USER;
+    SET test.uid = '${owner}'; SET ROLE authenticated;`);
+  const summary = (id) => ({
+    id,
+    user_id: owner,
+    date: '2026-12-07',
+    started_at: monday,
+    ended_at: monday,
+    total_reviews: 2,
+    updated_at: tuesday,
+  });
+  const known = '30000000-0000-0000-0000-000000000001';
+  await push('review_session_summary', 'id', [summary(known)]);
+  const row = await stored('review_session_summary', 'id', known);
+  assert.equal(row.total_reviews, 2);
+  await assert.rejects(
+    push('review_session_summary', 'id', [summary(newId())]),
+    /maximum 5000/,
+  );
+  await db.exec(`SET test.uid = '${user}'`);
+});
