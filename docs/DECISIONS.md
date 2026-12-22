@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-22 — Due counts reload on opening and on coming back, not on a timer (P2-07)
+- **Decision:** `deckDetailProvider` is `autoDispose`, both deck providers reload when the app comes to the front (`refreshOnResume`), and Study counts what's due when it's tapped. A reload fetches as many cards as were already loaded.
+- **Why:** those are the moments someone looks at a count or acts on it. A timer would keep querying for a number nobody is watching; a window left in front for hours can still show an old count, but Study won't act on it. Reloading only the counts would have needed a second loading path, and would have left long lists jumping back to the first 50 cards after a sync or an edit.
+
 ## 2026-12-22 — Account limits block only adding; refused items are retried by hand (P2-05)
 - **Decision:** the limits stay the same (100 decks, 10,000 cards), but a row the server already has always passes, and so does one that arrives deleted. Bringing back a deleted row counts as adding. Refused items are sent again with one **Try again** button, not automatically. The import preview warns about going over a limit and still allows it.
 - **Why:** the app upserts everything, so the insert trigger also ran for edits and deletes, and there was no way back under a limit. Retrying on every sync would resend rows that can never pass, one request each. Import doesn't block because the app works without an account, where no limit applies.
