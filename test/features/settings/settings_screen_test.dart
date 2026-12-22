@@ -1,8 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lapse/core/database/study_data_eraser.dart';
+import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_rejection_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/features/decks/data/deck_repository_provider.dart';
+import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/decks/domain/deck_with_counts.dart';
+import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
+import 'package:lapse/features/notifications/application/due_reminder_scheduler.dart';
+import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/settings/presentation/screens/settings_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +19,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeSyncServiceNotifier extends SyncServiceNotifier {
   @override
   SyncState build() => const SyncState();
+}
+
+class _FakeDeckRepository extends DeckRepository {
+  List<DeckWithCounts> decks = [
+    DeckWithCounts(
+      deck: Deck.create(deckName: 'Spanish'),
+      cardCount: 1,
+      dueCount: 0,
+    ),
+  ];
+
+  @override
+  Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async =>
+      decks;
+}
+
+class _FakeEraser implements StudyDataEraser {
+  _FakeEraser(this.decks);
+
+  final _FakeDeckRepository decks;
+  bool fails = false;
+
+  @override
+  Future<void> eraseDevice() async {
+    if (fails) throw StateError('disk full');
+    decks.decks = [];
+  }
+}
+
+class _FakeReminderScheduler implements DueReminderScheduler {
+  int calls = 0;
+
+  @override
+  Future<void> rescheduleAll() async => calls++;
 }
 
 void main() {
@@ -84,4 +127,66 @@ void main() {
       expect(find.text('Reminder time'), findsNothing);
     },
   );
+
+  group('delete all study data', () {
+    late _FakeEraser eraser;
+    late _FakeReminderScheduler reminders;
+
+    /// Opens Settings on top of the deck list and confirms the delete.
+    Future<void> deleteAll(WidgetTester tester, {bool fails = false}) async {
+      tester.view.physicalSize = const Size(600, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final decks = _FakeDeckRepository();
+      eraser = _FakeEraser(decks)..fails = fails;
+      reminders = _FakeReminderScheduler();
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: Routes.home, builder: (_, _) => const DeckListScreen()),
+          GoRoute(
+            path: Routes.settings,
+            builder: (_, _) => const SettingsScreen(),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
+            syncRejectionsProvider.overrideWith((ref) async => []),
+            deckRepositoryProvider.overrideWithValue(decks),
+            studyDataEraserProvider.overrideWithValue(eraser),
+            dueReminderSchedulerProvider.overrideWithValue(reminders),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Spanish'), findsOneWidget);
+
+      router.push(Routes.settings);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('empties the deck list at once', (tester) async {
+      await deleteAll(tester);
+
+      expect(find.byType(DeckListScreen), findsOneWidget);
+      expect(find.text('Spanish'), findsNothing);
+      expect(reminders.calls, 1);
+    });
+
+    testWidgets('stays in Settings when it fails', (tester) async {
+      await deleteAll(tester, fails: true);
+
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(reminders.calls, 0);
+    });
+  });
 }

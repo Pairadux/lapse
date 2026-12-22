@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +8,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/database/database_helper.dart';
+import '../../../../core/database/study_data_eraser.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../core/supabase/supabase_config.dart';
-import '../../../../core/sync/sync_pull_service.dart';
 import '../../../../core/sync/sync_rejection_provider.dart';
 import '../../../../core/sync/sync_service.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -17,6 +18,7 @@ import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../auth/application/auth_service.dart';
+import '../../../decks/presentation/providers/deck_list_provider.dart';
 import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/core/utils/count_label.dart';
@@ -1366,12 +1368,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    await DatabaseHelper.instance.clearAllData();
-    await SyncPullService.resetLastPullTimestamp();
-    if (mounted) {
-      AppSnackBar.show(context, 'All study data deleted');
-      context.go(Routes.home);
+    try {
+      await ref.read(studyDataEraserProvider).eraseDevice();
+    } catch (e) {
+      if (mounted) _showError("Couldn't delete the study data: $e");
+      return;
     }
+    if (!mounted) return;
+    ref.invalidate(deckListProvider);
+    ref.invalidate(syncRejectionsProvider);
+    unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
+    AppSnackBar.show(context, 'All study data deleted');
+    context.go(Routes.home);
   }
 
   Widget _buildDataSection() {
