@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/utils/refresh_on_resume.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
@@ -8,8 +11,9 @@ import 'package:lapse/features/decks/presentation/providers/deck_list_provider.d
 
 const int _cardPageSize = 50;
 
-final deckDetailProvider =
-    AsyncNotifierProvider.family<DeckDetailNotifier, DeckDetailState, String>(
+/// Dropped when the deck's page closes, so it reloads each time it's opened.
+final deckDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<DeckDetailNotifier, DeckDetailState, String>(
       (arg) => DeckDetailNotifier(arg),
     );
 
@@ -22,6 +26,10 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
     // Rebuild when a sync cycle completes so remote changes appear.
     // Local changes are already handled by invalidateSelf() and didPopNext().
     ref.watch(syncServiceProvider.select((s) => s.lastSyncTime));
+    refreshOnResume(ref);
+
+    // A reload keeps every page loaded so far, so a long list doesn't jump.
+    final cardLimit = max(_cardPageSize, state.value?.cards.length ?? 0);
 
     final deckRepo = ref.watch(deckRepositoryProvider);
     final cardRepo = ref.watch(cardRepositoryProvider);
@@ -30,7 +38,7 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
       deckRepo.getById(deckId),
       deckRepo.getAncestors(deckId),
       deckRepo.getDecksWithCounts(parentId: deckId),
-      cardRepo.getByDeckId(deckId, limit: _cardPageSize, offset: 0),
+      cardRepo.getByDeckId(deckId, limit: cardLimit, offset: 0),
       deckRepo.getAggregatedCounts(deckId),
     ).wait;
 
@@ -41,7 +49,7 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
       ancestors: ancestors,
       children: children,
       cards: cards,
-      hasMoreCards: cards.length == _cardPageSize,
+      hasMoreCards: cards.length == cardLimit,
       isLoadingMoreCards: false,
       totalCardCount: counts.cardCount,
       totalDueCount: counts.dueCount,
@@ -57,6 +65,9 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
     }
 
     state = AsyncData(current.copyWith(isLoadingMoreCards: true));
+    // Goes stale when the page closes or reloads meanwhile; what this loads
+    // is then out of date.
+    final ref = this.ref;
 
     try {
       final cardRepo = ref.read(cardRepositoryProvider);
@@ -68,6 +79,7 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
         limit: _cardPageSize,
         offset: current.cards.length,
       );
+      if (!ref.mounted) return;
 
       if (nextCards.isEmpty) {
         state = AsyncData(
@@ -84,43 +96,50 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
         ),
       );
     } catch (_) {
+      if (!ref.mounted) return;
       state = AsyncData(current.copyWith(isLoadingMoreCards: false));
     }
   }
 
   Future<void> deleteChildDeck(String childDeckId) async {
     await ref.read(deckRepositoryProvider).delete(childDeckId);
+    if (!ref.mounted) return;
     ref.invalidateSelf();
     ref.invalidate(deckListProvider);
   }
 
   Future<void> moveChildDeck(String childDeckId, String? newParentId) async {
     final deckRepo = ref.read(deckRepositoryProvider);
+    final sync = ref.read(syncServiceProvider.notifier);
     final deck = await deckRepo.getById(childDeckId);
     if (deck == null) return;
 
     await deckRepo.update(deck.copyWith(parentId: Optional.value(newParentId)));
+    sync.schedulePush();
+    if (!ref.mounted) return;
     ref.invalidateSelf();
     if (newParentId != null) {
       ref.invalidate(deckDetailProvider(newParentId));
     }
     ref.invalidate(deckListProvider);
-    ref.read(syncServiceProvider.notifier).schedulePush();
   }
 
   Future<void> moveCard(String cardId, String newDeckId) async {
     final cardRepo = ref.read(cardRepositoryProvider);
+    final sync = ref.read(syncServiceProvider.notifier);
     final card = await cardRepo.getById(cardId);
     if (card == null) return;
 
     await cardRepo.update(card.copyWith(deckId: newDeckId));
+    sync.schedulePush();
+    if (!ref.mounted) return;
     ref.invalidateSelf();
     ref.invalidate(deckListProvider);
-    ref.read(syncServiceProvider.notifier).schedulePush();
   }
 
   Future<void> deleteCard(String cardId) async {
     await ref.read(cardRepositoryProvider).delete(cardId);
+    if (!ref.mounted) return;
     ref.invalidate(deckListProvider);
 
     final current = state.asData?.value;
