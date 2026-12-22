@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lapse/core/sync/account_limits.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
@@ -376,6 +377,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 style: secondary,
               ),
             ],
+            for (final warning in _limitWarnings(plan)) ...[
+              const SizedBox(height: Spacing.md),
+              Text(
+                warning,
+                style: textTheme.bodyMedium?.copyWith(color: AppColors.warning),
+              ),
+            ],
             if (skipped.isNotEmpty) ...[
               const SizedBox(height: Spacing.md),
               Text(
@@ -397,6 +405,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         ),
       ),
     );
+  }
+
+  /// Warns when the import adds more than an account can sync. It's still
+  /// allowed: the app works without an account, where there's no limit.
+  List<String> _limitWarnings(ImportPlan plan) {
+    String warning(String things, int after, int limit) =>
+        'This would make $after $things, but only $limit can sync. The rest '
+        'would stay on this device.';
+    return [
+      if (plan.newDeckPaths.isNotEmpty && plan.decksAfter > AccountLimits.decks)
+        warning('decks', plan.decksAfter, AccountLimits.decks),
+      if (plan.cards.isNotEmpty && plan.cardsAfter > AccountLimits.cards)
+        warning('cards', plan.cardsAfter, AccountLimits.cards),
+    ];
   }
 
   Widget _buildImportButton() {

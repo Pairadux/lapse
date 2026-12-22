@@ -87,6 +87,8 @@ class DeckImportService {
       cards: cards,
       deckCount: deckPaths.length,
       newDeckPaths: newDeckPaths.toList()..sort(),
+      decksAfter: (await _deckRepository.getAll()).length + newDeckPaths.length,
+      cardsAfter: await _cardRepository.countAll() + cards.length,
       duplicateCount: duplicates,
       skipped: parsed.skipped,
     );
@@ -471,6 +473,11 @@ class ImportPlan {
   /// A new `A::B` also lists `A` when `A` is new.
   final List<String> newDeckPaths;
 
+  /// How many decks and cards there would be in all, for comparing with
+  /// `AccountLimits`.
+  final int decksAfter;
+  final int cardsAfter;
+
   /// Cards left out because their front was already in their deck or came
   /// earlier in the file.
   final int duplicateCount;
@@ -483,6 +490,8 @@ class ImportPlan {
     required this.cards,
     required this.deckCount,
     required this.newDeckPaths,
+    required this.decksAfter,
+    required this.cardsAfter,
     required this.duplicateCount,
     required this.skipped,
   });

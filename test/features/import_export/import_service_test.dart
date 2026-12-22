@@ -430,6 +430,8 @@ void main() {
       expect(plan.cards, hasLength(3));
       expect(plan.deckCount, 3);
       expect(plan.newDeckPaths, ['French', 'French::Nouns', 'Spanish::Verbs']);
+      expect(plan.decksAfter, 4);
+      expect(plan.cardsAfter, 4);
       expect(await deckRepo.getAll(), hasLength(1));
       expect(await cardRepo.getAllCards(), hasLength(1));
     });

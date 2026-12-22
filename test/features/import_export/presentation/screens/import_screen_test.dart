@@ -34,9 +34,13 @@ class _FakeDeckRepository extends DeckRepository {
 }
 
 class _FakeCardRepository extends CardRepository {
-  _FakeCardRepository(this.cardsByDeck);
+  _FakeCardRepository(this.cardsByDeck, this.cardCount);
 
   final Map<String, List<Flashcard>> cardsByDeck;
+  final int cardCount;
+
+  @override
+  Future<int> countAll() async => cardCount;
 
   @override
   Future<List<Flashcard>> getByDeckId(
@@ -89,6 +93,7 @@ Future<_Harness> _pumpImportScreen(
   WidgetTester tester, {
   List<Deck> decks = const [],
   Map<String, List<Flashcard>> cardsByDeck = const {},
+  int cardCount = 0,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
@@ -96,7 +101,10 @@ Future<_Harness> _pumpImportScreen(
 
   final deckRepo = _FakeDeckRepository(decks);
   final harness = _Harness(
-    _RecordingImportService(deckRepo, _FakeCardRepository(cardsByDeck)),
+    _RecordingImportService(
+      deckRepo,
+      _FakeCardRepository(cardsByDeck, cardCount),
+    ),
     _FakeSyncServiceNotifier(),
   );
   final router = GoRouter(
@@ -262,5 +270,54 @@ void main() {
     expect(find.text('1 card into 1 deck'), findsOneWidget);
     expect(find.text('New deck: French'), findsOneWidget);
     await _settleToasts(tester);
+  });
+
+  group('account limits', () {
+    final decks = [
+      for (var i = 0; i < 99; i++) Deck.create(deckName: 'Deck $i'),
+    ];
+    const card = {'front': 'uno', 'back': 'one'};
+
+    testWidgets('warns about an import that goes over', (tester) async {
+      await _pumpImportScreen(tester, decks: decks, cardCount: 9999);
+      await _enterText(
+        tester,
+        _decksJson([
+          {
+            'deck': 'New::Sub',
+            'cards': [
+              card,
+              {'front': 'dos', 'back': 'two'},
+            ],
+          },
+        ]),
+      );
+
+      expect(
+        find.textContaining('would make 101 decks, but only 100 can sync'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('would make 10001 cards, but only 10000 can sync'),
+        findsOneWidget,
+      );
+      expect(_importEnabled(tester), isTrue, reason: "it's only a warning");
+    });
+
+    testWidgets('says nothing about one that just fits', (tester) async {
+      await _pumpImportScreen(tester, decks: decks, cardCount: 9999);
+      await _enterText(
+        tester,
+        _decksJson([
+          {
+            'deck': 'New',
+            'cards': [card],
+          },
+        ]),
+      );
+
+      expect(find.text('1 card into 1 deck'), findsOneWidget);
+      expect(find.textContaining('can sync'), findsNothing);
+    });
   });
 }
