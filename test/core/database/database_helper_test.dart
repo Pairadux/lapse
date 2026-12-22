@@ -396,4 +396,97 @@ void main() {
       },
     );
   });
+
+  test('v8 migration corrects the state and interval of old reviews', () async {
+    const dbName = 'test_v8_migration.db';
+    final path = join(await getDatabasesPath(), dbName);
+    await deleteDatabase(path);
+    addTearDown(() => deleteDatabase(path));
+
+    // The tables are unchanged since v7.
+    final v7 = await openDatabase(
+      path,
+      version: 7,
+      onCreate: (db, _) async {
+        for (final sql in DatabaseConstants.createStatements) {
+          await db.execute(sql);
+        }
+      },
+    );
+    final now = DateTime.utc(2026, 5, 1).toIso8601String();
+    await v7.insert(DatabaseConstants.tableDecks, {
+      DatabaseConstants.colDeckId: 'deck-1',
+      DatabaseConstants.colDeckName: 'Deck',
+      DatabaseConstants.colUserId: '',
+      DatabaseConstants.colCreatedAt: now,
+      DatabaseConstants.colUpdatedAt: now,
+    });
+    for (final id in ['card-1', 'card-2']) {
+      await v7.insert(DatabaseConstants.tableCards, {
+        DatabaseConstants.colCardId: id,
+        DatabaseConstants.colDeckId: 'deck-1',
+        DatabaseConstants.colUserId: '',
+        DatabaseConstants.colFront: 'Q',
+        DatabaseConstants.colBack: 'A',
+        DatabaseConstants.colCreatedAt: now,
+        DatabaseConstants.colUpdatedAt: now,
+        DatabaseConstants.colDueDate: now,
+      });
+    }
+
+    // Each entry: review id, card, day, stored interval, state it left behind.
+    // Inserted newest first, so the migration has to put them in order.
+    const learning = 1, review = 2, relearning = 3;
+    for (final (id, card, day, days, stateAfter) in [
+      ('d', 'card-1', 25, 0, relearning),
+      ('c', 'card-1', 4, 17, review),
+      ('b', 'card-1', 3, 0, review),
+      ('a', 'card-1', 2, 0, learning),
+      ('e', 'card-2', 2, 15, review),
+    ]) {
+      await v7.insert(DatabaseConstants.tableReviews, {
+        DatabaseConstants.colReviewId: id,
+        DatabaseConstants.colCardId: card,
+        DatabaseConstants.colReviewedAt: DateTime.utc(
+          2026,
+          5,
+          day,
+        ).toIso8601String(),
+        DatabaseConstants.colRating: 3,
+        DatabaseConstants.colScheduledDays: days,
+        DatabaseConstants.colElapsedDays: 0,
+        DatabaseConstants.colState: stateAfter,
+        DatabaseConstants.colSyncStatus: 'pending',
+      });
+    }
+    await v7.close();
+
+    final upgraded = DatabaseHelper.forTesting(dbName: dbName);
+    final rows = await (await upgraded.database).query(
+      DatabaseConstants.tableReviews,
+      orderBy: DatabaseConstants.colReviewId,
+    );
+    await upgraded.close();
+
+    expect(
+      [
+        for (final r in rows)
+          (
+            r[DatabaseConstants.colReviewId],
+            r[DatabaseConstants.colState],
+            r[DatabaseConstants.colScheduledDays],
+          ),
+      ],
+      [
+        ('a', 0, 0),
+        ('b', learning, 1),
+        ('c', review, 18),
+        ('d', review, 0),
+        ('e', 0, 16),
+      ],
+    );
+    for (final r in rows) {
+      expect(r[DatabaseConstants.colSyncStatus], 'pending');
+    }
+  });
 }

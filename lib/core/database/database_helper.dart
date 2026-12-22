@@ -96,6 +96,9 @@ class DatabaseHelper {
         case 7:
           await _migrateV7(db);
           break;
+        case 8:
+          await _migrateV8(db);
+          break;
         default:
           break;
       }
@@ -249,6 +252,54 @@ class DatabaseHelper {
   /// a row (see `SyncStatus.rejected`).
   Future<void> _migrateV7(Database db) async {
     await db.execute(DatabaseConstants.createSyncRejectionsTable);
+  }
+
+  /// v8: Correct reviews written by earlier versions, which stored the card's
+  /// state after the rating instead of before it, and intervals one day short
+  /// (a second clock reading turned 18 days into 17.99999). No schema change.
+  ///
+  /// Each review's state becomes the one the card's previous review left it
+  /// in, or new for its first. Only ratings that left the card in review were
+  /// scheduled in days; learning steps are minutes, so their 0 is right.
+  Future<void> _migrateV8(Database db) async {
+    // Values of card states as stored in v7.
+    const newCard = 0;
+    const review = 2;
+
+    final rows = await db.query(
+      DatabaseConstants.tableReviews,
+      columns: [
+        DatabaseConstants.colReviewId,
+        DatabaseConstants.colCardId,
+        DatabaseConstants.colScheduledDays,
+        DatabaseConstants.colState,
+      ],
+      orderBy:
+          '${DatabaseConstants.colCardId}, ${DatabaseConstants.colReviewedAt}',
+    );
+    final batch = db.batch();
+    String? previousCardId;
+    var stateBefore = newCard;
+    for (final row in rows) {
+      final cardId = row[DatabaseConstants.colCardId] as String;
+      if (cardId != previousCardId) stateBefore = newCard;
+      final stateAfter = row[DatabaseConstants.colState] as int;
+      final storedDays = row[DatabaseConstants.colScheduledDays] as int;
+      batch.update(
+        DatabaseConstants.tableReviews,
+        {
+          DatabaseConstants.colState: stateBefore,
+          DatabaseConstants.colScheduledDays: stateAfter == review
+              ? storedDays + 1
+              : storedDays,
+        },
+        where: '${DatabaseConstants.colReviewId} = ?',
+        whereArgs: [row[DatabaseConstants.colReviewId]],
+      );
+      previousCardId = cardId;
+      stateBefore = stateAfter;
+    }
+    await batch.commit(noResult: true);
   }
 
   /// Purges soft-deleted rows older than 7 days that are safe to remove.
