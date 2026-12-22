@@ -1,0 +1,257 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lapse/core/routing/route_observer.dart';
+import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/decks/data/deck_repository_provider.dart';
+import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/decks/domain/deck_with_counts.dart';
+import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
+import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
+import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite/sqflite.dart';
+
+final _deck = Deck.create(deckName: 'Spanish');
+
+/// One deck whose [due] count changes as time passes.
+class _FakeDeckRepository extends DeckRepository {
+  int due = 0;
+  int cards = 3;
+
+  /// When set, counting waits for it.
+  Completer<void>? holdCounts;
+
+  @override
+  Future<Deck?> getById(String deckId) async => _deck;
+
+  @override
+  Future<List<Deck>> getAncestors(String deckId) async => [];
+
+  @override
+  Future<List<String>> getDescendantIds(String deckId) async => [deckId];
+
+  @override
+  Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async =>
+      parentId == null
+      ? [DeckWithCounts(deck: _deck, cardCount: cards, dueCount: due)]
+      : [];
+
+  @override
+  Future<({int cardCount, int dueCount})> getAggregatedCounts(
+    String deckId,
+  ) async {
+    await holdCounts?.future;
+    return (cardCount: cards, dueCount: due);
+  }
+}
+
+class _FakeCardRepository extends CardRepository {
+  _FakeCardRepository(int count)
+    : _cards = [
+        for (var i = 0; i < count; i++)
+          Flashcard.newCard(deckId: _deck.deckId, front: 'card $i', back: 'b'),
+      ];
+
+  final List<Flashcard> _cards;
+
+  /// When set, loading a further page waits for it.
+  Completer<void>? holdNextPage;
+
+  @override
+  Future<List<Flashcard>> getByDeckId(
+    String deckId, {
+    int? limit,
+    int? offset,
+    Transaction? txn,
+  }) async {
+    if (offset != null && offset > 0) await holdNextPage?.future;
+    return _cards.skip(offset ?? 0).take(limit ?? _cards.length).toList();
+  }
+}
+
+class _FakeSyncServiceNotifier extends SyncServiceNotifier {
+  @override
+  SyncState build() => const SyncState();
+
+  void finishSync() => state = state.copyWith(lastSyncTime: DateTime.now());
+}
+
+class _Harness {
+  _Harness(this.decks, this.cards, this.container);
+
+  final _FakeDeckRepository decks;
+  final _FakeCardRepository cards;
+  final ProviderContainer container;
+
+  int get loadedCards => container
+      .read(deckDetailProvider(_deck.deckId))
+      .requireValue
+      .cards
+      .length;
+
+  void finishSync() =>
+      (container.read(syncServiceProvider.notifier) as _FakeSyncServiceNotifier)
+          .finishSync();
+}
+
+Future<_Harness> _pumpDeckList(WidgetTester tester, {int cards = 3}) async {
+  final deckRepo = _FakeDeckRepository()..cards = cards;
+  final cardRepo = _FakeCardRepository(cards);
+  final container = ProviderContainer(
+    overrides: [
+      deckRepositoryProvider.overrideWithValue(deckRepo),
+      cardRepositoryProvider.overrideWithValue(cardRepo),
+      syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
+    ],
+  );
+  addTearDown(container.dispose);
+  final router = GoRouter(
+    observers: [routeObserver],
+    routes: [
+      GoRoute(path: Routes.home, builder: (_, _) => const DeckListScreen()),
+      GoRoute(
+        path: Routes.deck,
+        builder: (_, state) =>
+            DeckDetailScreen(deckId: state.pathParameters['deckId']!),
+      ),
+      GoRoute(
+        path: Routes.study,
+        builder: (_, _) => const Scaffold(body: Text('Studying')),
+      ),
+    ],
+  );
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return _Harness(deckRepo, cardRepo, container);
+}
+
+Future<void> _openDeck(WidgetTester tester) async {
+  await tester.tap(find.text('Spanish'));
+  await tester.pumpAndSettle();
+  expect(find.byType(DeckDetailScreen), findsOneWidget);
+}
+
+/// Sends the app to the background and brings it back.
+Future<void> _leaveAndReturn(WidgetTester tester) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls down until the second page of 50 cards has been asked for.
+Future<void> _scrollToSecondPage(WidgetTester tester) async {
+  await tester.drag(find.byType(CustomScrollView), const Offset(0, -20000));
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('a deck is counted again each time it is opened', (tester) async {
+    final h = await _pumpDeckList(tester);
+    await _openDeck(tester);
+    expect(find.textContaining('0 due'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    h.decks.due = 2;
+    await _openDeck(tester);
+
+    expect(find.textContaining('2 due'), findsOneWidget);
+  });
+
+  testWidgets('coming back to the app refreshes the deck list', (tester) async {
+    final h = await _pumpDeckList(tester);
+    expect(find.textContaining('2 due'), findsNothing);
+
+    h.decks.due = 2;
+    await _leaveAndReturn(tester);
+
+    expect(find.textContaining('2 due'), findsOneWidget);
+  });
+
+  testWidgets('coming back to the app refreshes the open deck', (tester) async {
+    final h = await _pumpDeckList(tester);
+    await _openDeck(tester);
+
+    h.decks.due = 2;
+    await _leaveAndReturn(tester);
+
+    expect(find.textContaining('2 due'), findsOneWidget);
+  });
+
+  testWidgets('Study goes by what is due now, not by the page', (tester) async {
+    final h = await _pumpDeckList(tester);
+    await _openDeck(tester);
+
+    await tester.tap(find.text('Study'));
+    await tester.pumpAndSettle();
+    expect(find.text('All caught up!'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    h.decks.due = 1;
+    await tester.tap(find.text('Study'));
+    await tester.pumpAndSettle();
+    expect(find.text('Studying'), findsOneWidget);
+  });
+
+  testWidgets('a reload keeps a long list and its place', (tester) async {
+    final h = await _pumpDeckList(tester, cards: 120);
+    await _openDeck(tester);
+    await _scrollToSecondPage(tester);
+    await tester.pumpAndSettle();
+    expect(h.loadedCards, 100);
+    double offset() => tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!
+        .offset;
+    final before = offset();
+    expect(before, greaterThan(0));
+
+    await _leaveAndReturn(tester);
+    expect(h.loadedCards, 100);
+    expect(offset(), before);
+
+    final hold = h.decks.holdCounts = Completer<void>();
+    h.finishSync();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CustomScrollView), findsOneWidget, reason: 'no flash');
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(h.loadedCards, 100);
+    expect(offset(), before);
+  });
+
+  testWidgets('closing a deck while more cards load is safe', (tester) async {
+    final h = await _pumpDeckList(tester, cards: 120);
+    await _openDeck(tester);
+    final hold = h.cards.holdNextPage = Completer<void>();
+    await _scrollToSecondPage(tester);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DeckDetailScreen), findsNothing);
+
+    hold.complete();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+}

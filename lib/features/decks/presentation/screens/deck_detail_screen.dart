@@ -117,9 +117,13 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   // ── Actions ─────────────────────────────────────────────────────
 
   Future<void> _study(DeckDetailState detail) async {
-    if (detail.totalCardCount == 0 || detail.totalDueCount == 0) {
-      if (!mounted) return;
-      final empty = detail.totalCardCount == 0;
+    // Cards come due while the page is open, so count again instead of going
+    // by the number on it.
+    final deckRepo = ref.read(deckRepositoryProvider);
+    final counts = await deckRepo.getAggregatedCounts(widget.deckId);
+    if (!mounted) return;
+    if (counts.dueCount == 0) {
+      final empty = counts.cardCount == 0;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
@@ -140,9 +144,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       return;
     }
 
-    final allIds = await ref
-        .read(deckRepositoryProvider)
-        .getDescendantIds(widget.deckId);
+    final allIds = await deckRepo.getDescendantIds(widget.deckId);
     if (mounted) {
       context.push(
         Routes.studyPath(widget.deckId),
@@ -307,6 +309,8 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     final asyncDetail = ref.watch(deckDetailProvider(widget.deckId));
 
     return asyncDetail.when(
+      // Keep showing the page while it reloads after a sync.
+      skipLoadingOnReload: true,
       loading: () => _buildScaffold(
         deckName: widget.deck?.deckName ?? 'Deck',
         deck: widget.deck,

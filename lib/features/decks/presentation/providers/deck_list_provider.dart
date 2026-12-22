@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/utils/refresh_on_resume.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
@@ -12,6 +13,7 @@ final deckListProvider =
 class DeckListNotifier extends AsyncNotifier<List<DeckWithCounts>> {
   @override
   Future<List<DeckWithCounts>> build() {
+    refreshOnResume(ref);
     final repo = ref.watch(deckRepositoryProvider);
     return repo.getDecksWithCounts();
   }
