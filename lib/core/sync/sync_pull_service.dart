@@ -113,6 +113,10 @@ class SyncPullService {
         pkColumn: DatabaseConstants.colCardId,
         timestampColumn: DatabaseConstants.colUpdatedAt,
         since: since,
+        parent: (
+          table: DatabaseConstants.tableDecks,
+          column: DatabaseConstants.colDeckId,
+        ),
       );
       stats['cards'] = result.count;
       if (result.maxTimestamp != null) {
@@ -193,6 +197,11 @@ class SyncPullService {
   /// - Local `pending` + remote newer → overwrite (counted)
   /// - Local `pending` + local newer → skip (local wins, pushes next cycle)
   ///
+  /// Rows whose [parent] isn't on this device are left out ([_withParent]).
+  ///
+  /// Each page is compared and written in one transaction, so a local edit
+  /// waits for the page instead of being overwritten by it.
+  ///
   /// The returned `maxTimestamp` is the newest `server_updated_at` seen.
   Future<({int count, String? maxTimestamp})> _pullTable({
     required SupabaseClient client,
@@ -200,6 +209,7 @@ class SyncPullService {
     required String pkColumn,
     required String timestampColumn,
     required String? since,
+    _ParentKey? parent,
   }) async {
     final db = await _dbHelper.database;
     var newRows = 0;
@@ -224,66 +234,66 @@ class SyncPullService {
       );
       if (remoteRows.isEmpty) break;
 
-      // Batch-fetch local state for this page's PKs to avoid N+1 queries.
-      final remotePks = remoteRows.map((r) => r[pkColumn] as String).toList();
-      final localIndex = await _buildLocalIndex(
-        db,
-        table,
-        pkColumn,
-        timestampColumn,
-        remotePks,
-      );
+      maxTimestamp = _latestServerTimestamp(maxTimestamp, remoteRows);
 
-      for (final remoteRow in remoteRows) {
-        // Track the latest server timestamp for pull cursor advancement.
-        final ts = remoteRow[DatabaseConstants.colServerUpdatedAt] as String?;
-        if (ts != null &&
-            (maxTimestamp == null || ts.compareTo(maxTimestamp) > 0)) {
-          maxTimestamp = ts;
-        }
+      await db.transaction((txn) async {
+        final rows = parent == null
+            ? remoteRows
+            : await _withParent(txn, remoteRows, parent);
 
-        final localRow = SyncAdapter.fromSupabaseRow(remoteRow);
-        final pk = localRow[pkColumn] as String;
-        final localInfo = localIndex[pk];
-
-        if (localInfo == null) {
-          await db.insert(table, localRow);
-          newRows++;
-          continue;
-        }
-
-        if (localInfo.syncStatus == SyncStatus.synced.name) {
-          // Already synced — silent refresh (likely echo of our own push).
-          // Use UPDATE instead of INSERT OR REPLACE to avoid triggering
-          // ON DELETE CASCADE on foreign keys (e.g. cards → decks).
-          await db.update(
-            table,
-            localRow,
-            where: '$pkColumn = ?',
-            whereArgs: [pk],
-          );
-          refreshed++;
-          continue;
-        }
-
-        // Local row has pending changes — compare timestamps.
-        final remoteTimestamp = DateTime.parse(
-          remoteRow[timestampColumn] as String,
+        // Batch-fetch local state for this page's PKs to avoid N+1 queries.
+        final localIndex = await _buildLocalIndex(
+          txn,
+          table,
+          pkColumn,
+          timestampColumn,
+          rows.map((r) => r[pkColumn] as String).toList(),
         );
 
-        if (remoteTimestamp.isAfter(localInfo.updatedAt)) {
-          // Remote wins — use UPDATE to avoid CASCADE deletes.
-          await db.update(
-            table,
-            localRow,
-            where: '$pkColumn = ?',
-            whereArgs: [pk],
+        for (final remoteRow in rows) {
+          final localRow = SyncAdapter.fromSupabaseRow(remoteRow);
+          final pk = localRow[pkColumn] as String;
+          final localInfo = localIndex[pk];
+
+          if (localInfo == null) {
+            await txn.insert(table, localRow);
+            newRows++;
+            continue;
+          }
+
+          if (localInfo.syncStatus == SyncStatus.synced.name) {
+            // Already synced — silent refresh (likely echo of our own push).
+            // Use UPDATE instead of INSERT OR REPLACE to avoid triggering
+            // ON DELETE CASCADE on foreign keys (e.g. cards → decks).
+            await txn.update(
+              table,
+              localRow,
+              where: '$pkColumn = ?',
+              whereArgs: [pk],
+            );
+            refreshed++;
+            continue;
+          }
+
+          // Local row has pending changes — compare timestamps.
+          final remoteTimestamp = DateTime.parse(
+            remoteRow[timestampColumn] as String,
           );
-          conflictWins++;
-        } else {
-          skipped++;
+
+          if (remoteTimestamp.isAfter(localInfo.updatedAt)) {
+            // Remote wins — use UPDATE to avoid CASCADE deletes.
+            await txn.update(
+              table,
+              localRow,
+              where: '$pkColumn = ?',
+              whereArgs: [pk],
+            );
+            conflictWins++;
+          } else {
+            skipped++;
+          }
         }
-      }
+      });
 
       // If we got fewer rows than a full page, there are no more pages.
       if (remoteRows.length < _pageSize) break;
@@ -302,7 +312,8 @@ class SyncPullService {
     return (count: newRows + conflictWins, maxTimestamp: maxTimestamp);
   }
 
-  /// Pulls reviews — insert-only since reviews are immutable.
+  /// Pulls reviews — insert-only since reviews are immutable. Reviews whose
+  /// card isn't on this device are left out ([_withParent]).
   /// Returns the number of rows inserted and the newest `server_updated_at`.
   Future<({int count, String? maxTimestamp})> _pullReviews({
     required SupabaseClient client,
@@ -328,21 +339,23 @@ class SyncPullService {
       );
       if (remoteRows.isEmpty) break;
 
-      final batch = db.batch();
-      for (final remoteRow in remoteRows) {
-        final ts = remoteRow[DatabaseConstants.colServerUpdatedAt] as String?;
-        if (ts != null &&
-            (maxTimestamp == null || ts.compareTo(maxTimestamp) > 0)) {
-          maxTimestamp = ts;
+      maxTimestamp = _latestServerTimestamp(maxTimestamp, remoteRows);
+
+      final results = await db.transaction((txn) async {
+        final rows = await _withParent(txn, remoteRows, (
+          table: DatabaseConstants.tableCards,
+          column: DatabaseConstants.colCardId,
+        ));
+        final batch = txn.batch();
+        for (final remoteRow in rows) {
+          batch.insert(
+            DatabaseConstants.tableReviews,
+            SyncAdapter.fromSupabaseRow(remoteRow),
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
         }
-        final localRow = SyncAdapter.fromSupabaseRow(remoteRow);
-        batch.insert(
-          DatabaseConstants.tableReviews,
-          localRow,
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
-      }
-      final results = await batch.commit();
+        return batch.commit();
+      });
       totalInserted += results.where((r) => r is int && r > 0).length;
 
       if (remoteRows.length < _pageSize) break;
@@ -356,39 +369,100 @@ class SyncPullService {
     return (count: totalInserted, maxTimestamp: maxTimestamp);
   }
 
+  /// Returns the later of [current] and the newest `server_updated_at` in
+  /// [rows], for advancing the pull cursor.
+  static String? _latestServerTimestamp(
+    String? current,
+    List<Map<String, dynamic>> rows,
+  ) {
+    var latest = current;
+    for (final row in rows) {
+      final ts = row[DatabaseConstants.colServerUpdatedAt] as String?;
+      if (ts != null && (latest == null || ts.compareTo(latest) > 0)) {
+        latest = ts;
+      }
+    }
+    return latest;
+  }
+
+  /// Returns the [rows] whose [parent] row exists on this device.
+  ///
+  /// Writing any other row breaks its foreign key, which would fail this pull
+  /// and every one after it. Usually the parent was deleted here and purged,
+  /// so its rows aren't wanted. If it was only created while this pull ran,
+  /// the next pull brings both, since it re-checks [_cursorOverlap].
+  Future<List<Map<String, dynamic>>> _withParent(
+    DatabaseExecutor db,
+    List<Map<String, dynamic>> rows,
+    _ParentKey parent,
+  ) async {
+    final found = await _selectByIds(
+      db,
+      parent.table,
+      parent.column,
+      {for (final row in rows) row[parent.column] as String}.toList(),
+      [parent.column],
+    );
+    final parentIds = {for (final row in found) row[parent.column]};
+    final kept = rows
+        .where((row) => parentIds.contains(row[parent.column]))
+        .toList();
+    if (kept.length < rows.length) {
+      debugPrint(
+        '[SyncPull]   skipped ${rows.length - kept.length} rows with no '
+        'local row in ${parent.table}',
+      );
+    }
+    return kept;
+  }
+
+  /// Selects [columns] of the rows in [table] whose [idColumn] is in [ids].
+  Future<List<Map<String, Object?>>> _selectByIds(
+    DatabaseExecutor db,
+    String table,
+    String idColumn,
+    List<String> ids,
+    List<String> columns,
+  ) async {
+    // SQLite has a limit of 999 variables per query. Chunk if needed.
+    final rows = <Map<String, Object?>>[];
+    for (var i = 0; i < ids.length; i += 500) {
+      final chunk = ids.sublist(i, (i + 500).clamp(0, ids.length));
+      final placeholders = List.filled(chunk.length, '?').join(', ');
+      rows.addAll(
+        await db.query(
+          table,
+          columns: columns,
+          where: '$idColumn IN ($placeholders)',
+          whereArgs: chunk,
+        ),
+      );
+    }
+    return rows;
+  }
+
   /// Builds a lookup map of {pk → local row info} for conflict resolution.
   /// Only fetches the columns needed (PK, sync_status, timestamp) — not
   /// full rows.
   Future<Map<String, _LocalRowInfo>> _buildLocalIndex(
-    Database db,
+    DatabaseExecutor db,
     String table,
     String pkColumn,
     String timestampColumn,
     List<String> pks,
   ) async {
-    if (pks.isEmpty) return {};
-
-    // SQLite has a limit of 999 variables per query. Chunk if needed.
-    final index = <String, _LocalRowInfo>{};
-    for (var i = 0; i < pks.length; i += 500) {
-      final end = (i + 500).clamp(0, pks.length);
-      final chunk = pks.sublist(i, end);
-      final placeholders = List.filled(chunk.length, '?').join(', ');
-      final rows = await db.query(
-        table,
-        columns: [pkColumn, DatabaseConstants.colSyncStatus, timestampColumn],
-        where: '$pkColumn IN ($placeholders)',
-        whereArgs: chunk,
-      );
-      for (final row in rows) {
-        final pk = row[pkColumn] as String;
-        index[pk] = _LocalRowInfo(
+    final rows = await _selectByIds(db, table, pkColumn, pks, [
+      pkColumn,
+      DatabaseConstants.colSyncStatus,
+      timestampColumn,
+    ]);
+    return {
+      for (final row in rows)
+        row[pkColumn] as String: _LocalRowInfo(
           syncStatus: row[DatabaseConstants.colSyncStatus] as String,
           updatedAt: DateTime.parse(row[timestampColumn] as String),
-        );
-      }
-    }
-    return index;
+        ),
+    };
   }
 
   /// Clears the stored pull timestamp, forcing the next pull to fetch
@@ -399,6 +473,10 @@ class SyncPullService {
     debugPrint('[SyncPull] Cleared last_pull_timestamp');
   }
 }
+
+/// The table a row's foreign key points to. The key column has the same name
+/// in both tables.
+typedef _ParentKey = ({String table, String column});
 
 /// Minimal info from a local row needed for conflict resolution.
 class _LocalRowInfo {
