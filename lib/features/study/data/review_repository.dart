@@ -32,6 +32,17 @@ class ReviewRepository {
     await db.insert(DatabaseConstants.tableReviews, syncReady.toMap());
   }
 
+  /// Deletes one review. Only for undoing a rating that hasn't been uploaded:
+  /// the server keeps every review it receives.
+  Future<void> delete(String reviewId) async {
+    final db = await _dbHelper.database;
+    await db.delete(
+      DatabaseConstants.tableReviews,
+      where: '${DatabaseConstants.colReviewId} = ?',
+      whereArgs: [reviewId],
+    );
+  }
+
   /// Fetches all historical reviews for cardId from the database.
   Future<List<Review>> getReviewsForCard(String cardId) async {
     final db = await _dbHelper.database;

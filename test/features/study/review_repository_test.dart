@@ -57,6 +57,26 @@ void main() {
       expect(result.first[DatabaseConstants.colCardId], 'test_card');
     });
 
+    test('delete removes only the given review', () async {
+      Review review() => Review(
+        cardId: 'test_card',
+        reviewedAt: DateTime.now(),
+        rating: Rating.good,
+        scheduledDays: 3,
+        elapsedDays: 0,
+        state: CardState.review,
+      );
+      final kept = review();
+      final undone = review();
+      await repository.addReview(kept);
+      await repository.addReview(undone);
+
+      await repository.delete(undone.reviewId);
+
+      final left = await repository.getReviewsForCard('test_card');
+      expect(left.single.reviewId, kept.reviewId);
+    });
+
     test('Should retrieve history for a specific card (Read)', () async {
       // Inserts a review for 'test_card_2'
       final review = Review(

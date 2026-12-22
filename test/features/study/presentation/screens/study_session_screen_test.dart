@@ -34,16 +34,27 @@ class _FakeReviewRepository extends ReviewRepository {
 
   @override
   Future<void> addReview(Review review) async => added.add(review);
+
+  @override
+  Future<void> delete(String reviewId) async =>
+      added.removeWhere((r) => r.reviewId == reviewId);
 }
 
 class _FakeSyncServiceNotifier extends SyncServiceNotifier {
   int pushes = 0;
+
+  /// The review held back by each [pushNow] call.
+  final List<String?> uploads = [];
 
   @override
   SyncState build() => const SyncState();
 
   @override
   void schedulePush() => pushes++;
+
+  @override
+  Future<void> pushNow({String? holdReviewId}) async =>
+      uploads.add(holdReviewId);
 
   @override
   void pause() => state = state.copyWith(isPaused: true);
@@ -68,9 +79,10 @@ class _Harness {
   final ProviderContainer container;
 
   bool get syncPaused => container.read(syncServiceProvider).isPaused;
-  int get pushes =>
-      (container.read(syncServiceProvider.notifier) as _FakeSyncServiceNotifier)
-          .pushes;
+  _FakeSyncServiceNotifier get _sync =>
+      container.read(syncServiceProvider.notifier) as _FakeSyncServiceNotifier;
+  int get pushes => _sync.pushes;
+  List<String?> get uploads => _sync.uploads;
 }
 
 /// Pumps a home screen, then pushes the study screen with [cards] due.
@@ -122,6 +134,19 @@ Future<void> _flipAndRate(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.pumpAndSettle();
 }
 
+/// Sends the app to the background and brings it back.
+Future<void> _leaveAndReturn(WidgetTester tester) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pumpAndSettle();
+}
+
 Flashcard _newCard(String front) =>
     Flashcard.newCard(deckId: 'd1', front: front, back: 'answer');
 
@@ -139,8 +164,6 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byType(StudySessionScreen), findsOneWidget);
-    expect(h.reviewRepo.added, isEmpty, reason: 'rating is still undoable');
-
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('End'));
@@ -170,24 +193,74 @@ void main() {
     expect(h.syncPaused, isFalse);
   });
 
-  testWidgets(
-    'disposing with a buffered rating saves it and resumes sync without throwing',
-    (tester) async {
-      final h = await _openStudy(tester, [_newCard('one'), _newCard('two')]);
-      await _flipAndRate(tester, LogicalKeyboardKey.digit3);
-      expect(h.syncPaused, isTrue);
+  testWidgets('leaving without an exit handler resumes sync without throwing', (
+    tester,
+  ) async {
+    final h = await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit3);
+    expect(h.syncPaused, isTrue);
 
-      // Replacing the stack disposes the screen without any exit handler.
-      h.router.go('/');
-      await tester.pumpAndSettle();
+    // Replacing the stack disposes the screen without any exit handler.
+    h.router.go('/');
+    await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('Home'), findsOneWidget);
-      expect(h.cardRepo.updated, hasLength(1));
-      expect(h.reviewRepo.added, hasLength(1));
-      expect(h.syncPaused, isFalse);
-    },
-  );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Home'), findsOneWidget);
+    expect(h.cardRepo.updated, hasLength(1));
+    expect(h.reviewRepo.added, hasLength(1));
+    expect(h.syncPaused, isFalse);
+  });
+
+  testWidgets('a rating is saved as soon as it is given', (tester) async {
+    final h = await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.byType(StudySessionScreen), findsOneWidget);
+    expect(h.cardRepo.updated.single.cardState, CardState.review);
+    expect(h.reviewRepo.added, hasLength(1));
+    expect(h.uploads, isEmpty, reason: 'uploads wait while studying');
+  });
+
+  testWidgets('leaving the app uploads all but the review undo can remove', (
+    tester,
+  ) async {
+    final h = await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+
+    await _leaveAndReturn(tester);
+
+    expect(h.uploads, [h.reviewRepo.added.single.reviewId]);
+    expect(h.syncPaused, isTrue, reason: 'the session is still open');
+  });
+
+  testWidgets('finishing the session uploads it before Done is tapped', (
+    tester,
+  ) async {
+    final h = await _openStudy(tester, [_newCard('one')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.text('Session Complete!'), findsOneWidget);
+    expect(h.uploads, [h.reviewRepo.added.single.reviewId]);
+  });
+
+  testWidgets('undo takes back a rating after the app was left', (
+    tester,
+  ) async {
+    final card = _newCard('one');
+    final h = await _openStudy(tester, [card, _newCard('two')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+    await _leaveAndReturn(tester);
+
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('one', findRichText: true), findsOneWidget);
+    expect(h.reviewRepo.added, isEmpty);
+    expect(h.cardRepo.updated.last, card, reason: 'its old schedule is back');
+
+    await _leaveAndReturn(tester);
+    expect(h.uploads.last, isNull, reason: 'nothing is left to hold back');
+  });
 
   testWidgets('a card shows a single line break as a new line', (tester) async {
     await _openStudy(tester, [_newCard('line one\nline two')]);
