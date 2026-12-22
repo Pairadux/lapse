@@ -2,34 +2,29 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-21 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-22 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223) but its server migration isn't applied: the newest edit wins, whichever device syncs first. Still open, and able to lose data: leaving the app mid-study drops the last rating (P2-03), a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
-- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). Server migrations up to `prune_reviews` (2026-12-18) are applied and recorded in the migration history; **`20261221220201_keep_newest_edit.sql` is not applied yet.**
+- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223): the newest edit wins, whichever device syncs first. **P2-03 is done** (#224): ratings are saved at once and uploaded when you leave the app. Still open, and able to lose data: a pull can fail for good (P2-04), and the account limits block edits and deletes (P2-05).
+- Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). Every server migration is applied and recorded in the migration history, the latest being `keep_newest_edit` (2026-12-22; its triggers were checked on the live project).
 - **Phase 2 so far (2026-12-20):** the import review is done: CSV hardening with a one-transaction write (#214), JSON import and the AI prompt in `docs/import-format.md` (#215), the Import screen with paste and preview (#216), roadmap close-out (#217). Also single line breaks on cards show as new lines (#218), and counts say "1 card" (#219).
 - **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (needs a phone; a widget test with iOS-style pages couldn't reproduce it on 2026-12-21). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
 - **Android (P1-18):** CI builds the APK (`android.yml`), but **nothing has been published**: the owner hasn't created the upload key yet (no bandwidth; they'll do it when Android work comes up). Every step, including what to send the tester (the owner's brother): **`docs/setup/android.md`**. When the owner asks how to get Lapse on Android, point them there.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (Phase 2 Engineering item). It passed when run by hand on 2026-12-20 (stable 3.50.3).
 - 2026-12-17 desktop run (real data): the local v6 migration worked (23 reviews now rated 1–4 with UTC times, all pending upload). **Sync didn't run:** the saved session had expired, so the owner must sign in again in Settings — **after P2-06**, see Next step. A pre-migration backup is at `~/.local/share/co.lapseapp.lapse/lapse.db.bak-pre-v6-2026-12-17` (safe to delete once the re-upload is confirmed).
-- Server state: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards (as of 2026-12-17; nothing has synced since).
+- Server state: 0 reviews, 0 session summaries, `min_app_version` 0.6.1, 16 decks, 215 cards (2026-12-22).
 - `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK — it tags, which publishes a release.
 - The `main` ruleset requires a PR, rebase-merge, and a green `check` (see DECISIONS).
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- **PR #223** (`fix/newest-edit-wins`, P2-02) is finished and waiting for the owner. The session ended before they answered these, so ask again:
-  1. OK to merge #223?
-  2. OK to apply its migration to the live Supabase project (`just db-push`)?
-  3. OK to start P2-03?
-- This file is newest on that branch until #223 merges; the checkout was left there. No other work is open.
+- **P2-04** is approved and starts right after P2-03 merges; the plan is in Next step.
 
 ## Next step
-1. Apply `20261221220201_keep_newest_edit.sql` with `just db-push`, after merging #223 and only with the owner's OK. It changes no RLS policy, and builds from 0.6.1 on work with it unchanged. Then update its status here, in ROADMAP (P2-02) and in `docs/design/sync-and-auth.md`.
-2. Continue with **P2-03** (post the overview first; each item needs its own OK). App code only. Save the held rating and send pending changes when the app goes to the background, and when a session completes; undo of the last rating should keep working while the screen is open.
-3. **P2-06 before the desktop signs in.** The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
-4. P2-05 needs a server migration too, so `just db-push` needs the owner's OK. It changes no RLS policy.
-5. Waiting on the owner, whenever they have time:
+1. **P2-04**, app code only: skip a pulled card whose deck isn't on this device, and a review whose card isn't, instead of failing the pull; and write each pulled page in one transaction, so a card saved meanwhile is kept.
+2. **P2-06 before the desktop signs in.** The 23 local reviews hold the wrong interval and state, and the app can't change a review once it's uploaded. If the owner has already signed in, correcting them on the server takes a migration like P1-02's.
+3. P2-05 needs a server migration, so `just db-push` needs the owner's OK. It changes no RLS policy.
+4. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - After P2-06: sign in on desktop so the corrected reviews upload; then confirm them on the server and check P1-14 (Realtime).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
@@ -39,11 +34,13 @@
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
+- **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
+- `SyncServiceNotifier` can't be unit-tested as it is: `SupabaseConfig` reads compile-time defines. P2-03's upload was checked with a throwaway test that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
 - **Testing server SQL:** `just test-db` runs the migrations on an embedded Postgres, with small stand-ins for what Supabase provides (`supabase/tests/sync_rules.test.mjs`). It doesn't cover Supabase itself (Auth, Realtime, PostgREST).
 - toastification keeps one global overlay. A widget test that shows a toast must let it finish (`settleToasts` in `card_browser_screen_test.dart`), or the next test's toast never appears.
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
-- **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
+- **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). If it fails with "The log reader stopped unexpectedly", the shell probably has no `WAYLAND_DISPLAY`: set it to the socket in `$XDG_RUNTIME_DIR` (`wayland-1` on 2026-12-22). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
 - The AI prompt exists twice on purpose: `aiImportPrompt` (app) and the ````text block in `docs/import-format.md`. `ai_import_prompt_test.dart` fails if they differ, so edit both.
 - Integration tests don't register a test text input (`IntegrationTestWidgetsFlutterBinding.registerTestTextInput` is false). To type, wrap `tester.enterText` in `tester.testTextInput.register()` / `unregister()`, as the smoke test's import step does. Don't use the clipboard there: on Linux it's the owner's real clipboard.
 - Card text renders as Markdown with `softLineBreak: true` (study card, editor preview), so a single `\n` is a new line, unlike standard Markdown. A new place that renders card text should do the same.

@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-22 — Ratings are written at once; only the upload of the last review waits (P2-03)
+- **Decision:** a rating goes to the local database as soon as it's given, and undo writes the card back and deletes the review. This replaces holding the last rating in memory. While the study screen is open, uploads happen when the app goes to the background and when the last card is rated. They never pull, and they leave out the review that can still be undone.
+- **Why:** the app can be closed without any notice. iOS closes apps in the background, and on Linux `window_manager` disconnects Flutter's close handler, so saving "just before closing" can't be relied on. The review waits because devices can't delete reviews on the server, so an undone rating would stay in the history for good. The card's new schedule doesn't wait: an undo is simply a newer edit.
+
 ## 2026-12-21 — The newest edit wins, by the device's clock (P2-02)
 - **Decision:** `updated_at` on the server is the time an edit was made. The `keep_newest_edit` trigger skips an update older than the stored row, accepts equal times, and holds times in the future to `now()`. The app doesn't change: it still pushes, then pulls, and the pull hands a skipped device the newer row.
 - **Why:** push runs first and the server used to accept and restamp everything, so the last device to sync won. Pulling before pushing wouldn't have been enough, because the restamping had already lost the real edit times. The cost is trusting device clocks: one running hours slow could lose an edit to a card the other device had just changed. Phones and most desktops set their clocks automatically, so that's accepted.

@@ -29,13 +29,12 @@ The app works fully without network. Sync is optional and an account is never re
 
 **Pull:** guard → read `last_pull_timestamp` from SharedPreferences → `select().gt('server_updated_at', lastPull - 5 minutes)` per table in FK order, paginated by primary key → per remote row: no local row → insert; local `synced` → overwrite; local `pending` → newer `updated_at` wins. Reviews are insert-only, skipping rows that already exist. `server_updated_at` is stamped by the server on every write (P1-03); the cursor advances to the newest one seen, and only if every table succeeds. If the local DB has no decks but a cursor exists, the pull starts over from scratch.
 
-**Conflict resolution:** the newest edit wins, by `updated_at`: the time of the edit on the device that made it. The pull compares it for rows with pending changes, and the server's `keep_newest_edit` trigger skips an update older than its own row (P2-02). A skipped push still reports success, and the pull that follows brings the newer row. The server holds times in the future to its own clock. Until `20261221220201_keep_newest_edit.sql` is applied to the live project (see HANDOFF), the last device to sync wins instead.
+**Conflict resolution:** the newest edit wins, by `updated_at`: the time of the edit on the device that made it. The pull compares it for rows with pending changes, and the server's `keep_newest_edit` trigger skips an update older than its own row (P2-02). A skipped push still reports success, and the pull that follows brings the newer row. The server holds times in the future to its own clock.
 
 **Known gaps** (2026-12-21 review; details and status in ROADMAP):
-- P2-03 — sync stays paused while the study screen is open, even with the app in the background.
 - P2-04 — a pulled row whose deck or card was already purged here fails every pull from then on; a row saved while a pull is writing its page is overwritten.
 - P2-05 — at the deck or card limit the server also refuses updates and deletes, and rejected rows are only retried one edit at a time.
-- P2-09 — a sync requested during another is dropped, a failed one isn't retried, and only Settings shows it.
+- P2-09 — a sync requested during another is dropped (except the debounced one after a local write, which waits its turn), a failed one isn't retried, and only Settings shows it.
 - P2-11 — pulled rows are inserted with every column the server sends, so a new server column breaks pulls on older builds. Until that's fixed, raise `min_app_version` in the same migration that adds a column (as P1-02 and P1-03 did together).
 
 **Triggers:**
@@ -45,7 +44,7 @@ The app works fully without network. Sync is optional and an account is never re
 - Connectivity restored: flush pending changes. An offline/online snackbar shows on transitions.
 - Realtime notification: pull.
 
-**Study session isolation:** `SyncService.pause()` / `resume()`. While studying, pushes are queued and Realtime notifications ignored; ending the session flushes.
+**Study session isolation:** `SyncService.pause()` / `resume()`. While studying, pushes are queued and Realtime notifications ignored; ending the session flushes. When the app goes to the background, and when the last card is rated, `pushNow()` uploads without pulling, so the open session's cards can't change under it. It leaves out the review that can still be undone, because the server never deletes one on a device's request; that review goes with the next sync (P2-03).
 
 ## Soft-delete purge
 

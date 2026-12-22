@@ -20,7 +20,7 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 **Desktop:** Space flips, 1–4 rate, plus a button row. The card slides off-screen on rate.
 
-**Undo:** single-level. The latest rating is held in memory (not yet written) until the next rating or session end, so undo just discards it. **Known gap (P2-03):** it's also not written when the app goes to the background.
+**Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on "Session Complete!" and after leaving the app and coming back (P2-03).
 
 ## Deck detail layout
 
