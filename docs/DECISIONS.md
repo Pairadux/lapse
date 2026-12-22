@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-22 — Account limits block only adding; refused items are retried by hand (P2-05)
+- **Decision:** the limits stay the same (100 decks, 10,000 cards), but a row the server already has always passes, and so does one that arrives deleted. Bringing back a deleted row counts as adding. Refused items are sent again with one **Try again** button, not automatically. The import preview warns about going over a limit and still allows it.
+- **Why:** the app upserts everything, so the insert trigger also ran for edits and deletes, and there was no way back under a limit. Retrying on every sync would resend rows that can never pass, one request each. Import doesn't block because the app works without an account, where no limit applies.
+
 ## 2026-12-22 — A review stores the state before the rating and the interval after it (P2-06)
 - **Decision:** `reviews.state` is the card's state when it was shown (new for its first review), and `scheduled_days` is the exact interval the rating gave, 0 for learning steps. Local schema v8 rebuilds both for older reviews: a review's state is the one the previous review left behind, and intervals given by ratings that put the card in review gain a day. The cards' own `scheduled_days` has the same missing day and isn't corrected: only the debug panel shows it, and the next rating replaces it.
 - **Why:** py-fsrs and go-fsrs log the state before the rating, and the FSRS optimizer defines `review_state` as the state at the time of review, with 0 for new, which the app could never store. The owner's 23 reviews confirmed the rule before it was applied: complete histories, only legal state changes, and corrected intervals that match every due date. `min_app_version` stays, because the server has no reviews and no other device has the app.

@@ -126,7 +126,7 @@ At the end of every work unit — and before a session ends or context runs low:
 
 ### Rate limits & abuse prevention
 
-- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard. A row over a limit is refused and shows under Settings → Sync issues. At a limit, updates and deletes are refused too (P2-05).
+- **Row limits per user, enforced by Postgres triggers:** decks 100 (active), cards 10,000 (active), session summaries 5,000 (total). Soft-deleted rows don't count. Limits are deliberately strict — raising them later is easy, lowering them is hard. A row over a limit is refused and shows under Settings → Sync issues. Only adding is refused, which includes bringing back a deleted row; edits and deletes always pass (P2-05). The app's copy of the deck and card limits is `AccountLimits` (`core/sync/account_limits.dart`).
 - **Reviews are pruned, not limited:** the server keeps each account's newest 10,000 (`prune_reviews` trigger, `SECURITY DEFINER`), and devices trim to the same count at startup.
 - **Payload limits (server CHECK):** deck name 100 chars (client 50); card front/back 2,000 chars each (client 300).
 - **`app_config` table:** key-value server settings such as `min_app_version`. Read-only for `authenticated`; writable only by `postgres`/admin.
