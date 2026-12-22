@@ -5,7 +5,7 @@
 **Last updated:** 2026-12-22 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223): the newest edit wins, whichever device syncs first. **P2-03 is done** (#224): ratings are saved at once and uploaded when you leave the app. **P2-04 is done** (#225): an orphaned row can't stop a pull, and an edit made during one is kept. **P2-06 is done** (#226): the review history is recorded correctly, and existing reviews are corrected. **P2-05 is done** (#227): the account limits only block adding.
+- **2026-12-21: full codebase review** (#221; docs only). The foundations hold: analyzer clean, all 294 tests pass, RLS and privileges in the migrations match CLAUDE.md's rules (the live server wasn't checked). It found 11 fixes, **P2-01 to P2-11** in ROADMAP Phase 2. **P2-01 is done** (#222): editing a card no longer touches its schedule, and All cards is always current. **P2-02 is done** (#223): the newest edit wins, whichever device syncs first. **P2-03 is done** (#224): ratings are saved at once and uploaded when you leave the app. **P2-04 is done** (#225): an orphaned row can't stop a pull, and an edit made during one is kept. **P2-06 is done** (#226): the review history is recorded correctly, and existing reviews are corrected. **P2-05 is done** (#227): the account limits only block adding. **P2-07 is in review** (#229): due counts stay current.
 - Phase 0 is done (#193, #194). Phase 1 done: P1-01 (#195), P1-02 (#196), P1-03 (#197), P1-04 (#199, #200, #201), P1-05 (#202), P1-06 (#203), P1-07 (#204), P1-10, P1-15 (#208), P1-16 (#207), P1-17 (#206), P1-18 (#209), P1-13 (#211), P1-09 (#212). The integration smoke test is merged (#205). Every server migration is applied and recorded in the migration history, the latest being `limits_block_only_new_rows` (2026-12-22; its triggers were checked on the live project).
 - **Phase 2 so far (2026-12-20):** the import review is done: CSV hardening with a one-transaction write (#214), JSON import and the AI prompt in `docs/import-format.md` (#215), the Import screen with paste and preview (#216), roadmap close-out (#217). Also single line breaks on cards show as new lines (#218), and counts say "1 card" (#219).
 - **Phase 1 leftovers:** P1-12 verify nested-deck back navigation (needs a phone; a widget test with iOS-style pages couldn't reproduce it on 2026-12-21). Owner-blocked: P1-11 (Apple enrollment), P1-14 (Realtime check after sign-in). The owner started Phase 2 with these open (DECISIONS).
@@ -18,12 +18,13 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) + iPhone. The owner's brother will test on Android. TestFlight signing and upload wait on Apple enrollment (P1-11).
 
 ## Active work
-- None. The next item needs the owner's OK.
+- **PR #229** (`fix/fresh-due-counts`, P2-07): app code only, waiting for the owner's OK to merge. No other work is open.
 
 ## Next step
 1. The owner opens the app from `main` once (this runs the local v8 migration), then signs in on the desktop. They plan to do this from home, and it isn't urgent. Then confirm on the server that 23 reviews arrived, with 8 of them in state 0 (new), and check P1-14 (Realtime).
-2. **P2-07** is next in the ROADMAP order (post the overview first; it needs its own OK). It doesn't depend on step 1.
-3. Waiting on the owner, whenever they have time:
+2. Merge #229 once the owner OKs it, and mark P2-07 done in ROADMAP.
+3. **P2-08** is next in the ROADMAP order (post the overview first; it needs its own OK). (b) is small. For (a), deleting everything on the account needs a design and probably a server migration, so settle that with the owner before writing code.
+4. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
