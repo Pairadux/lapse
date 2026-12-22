@@ -70,20 +70,18 @@ class _ReviewLogEntry {
   }) : timestamp = DateTime.now();
 }
 
-/// Buffers one card's DB write so the most recent rating can be undone.
+/// The most recent rating, kept so it can be undone.
 ///
-/// Instead of writing card updates and reviews to the DB immediately after
-/// each rating, we hold the write here for one card. The pending write is
-/// flushed to DB when the next card is rated or when the session ends.
-/// If the user hits undo, the pending write is simply discarded — no DB
-/// rollback needed.
-class _PendingRating {
+/// Every rating is written to the database at once, because the app can be
+/// closed at any moment. Undo writes the card back as it was and deletes the
+/// review, which isn't uploaded while it can still be undone.
+class _LastRating {
   final StudySessionResult result;
   final StudySession previousSession;
   final Rating rating;
   final bool graduated;
 
-  const _PendingRating({
+  const _LastRating({
     required this.result,
     required this.previousSession,
     required this.rating,
@@ -107,13 +105,13 @@ class StudySessionScreen extends ConsumerStatefulWidget {
 
 class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     with SingleTickerProviderStateMixin {
-  // Captured in initState: `ref` is unusable in dispose(), where the
-  // safety-net flush still needs them.
+  // Captured in initState: `ref` is unusable in dispose().
   late final CardRepository _cardRepo;
   late final ReviewRepository _reviewRepo;
   final _studySessionService = StudySessionService();
   late StudySession _session;
   late final SyncServiceNotifier _syncNotifier;
+  late final AppLifecycleListener _lifecycleListener;
 
   // Fix: FocusNode leak, stores it as a state variable
   late final FocusNode _focusNode;
@@ -130,9 +128,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   /// Set once an exit starts, so a double tap on Done or End can't pop twice.
   bool _isExiting = false;
 
-  /// Holds the most recent rating's DB write, deferred by one card for undo.
   /// Null when there is nothing to undo (start of session or after undo).
-  _PendingRating? _pendingRating;
+  _LastRating? _lastRating;
 
   List<Flashcard> _cards = [];
   bool _isLoading = true;
@@ -165,6 +162,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     _syncNotifier = ref.read(syncServiceProvider.notifier);
     _cardRepo = ref.read(cardRepositoryProvider);
     _reviewRepo = ref.read(reviewRepositoryProvider);
+    _lifecycleListener = AppLifecycleListener(onHide: _uploadRatings);
     _focusNode = FocusNode();
     _dismissController =
         AnimationController(
@@ -193,23 +191,12 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   @override
   void dispose() {
-    // Safety net for exits that bypass _finishAndPop (e.g. the route being
-    // replaced programmatically): persist any buffered rating. Must not touch
-    // `ref` — Riverpod throws during dispose, which would skip resume() below.
-    final pending = _pendingRating;
-    if (pending != null) {
-      _pendingRating = null;
-      unawaited(
-        _persist(pending).catchError((Object e) {
-          debugPrint('[Study] Failed to save buffered rating on dispose: $e');
-        }),
-      );
-      // Paused here, so this only queues a push for resume() to run.
-      _syncNotifier.schedulePush();
-    }
+    // Must not touch `ref`: Riverpod throws during dispose, which would skip
+    // resume() and leave sync paused.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncNotifier.resume();
     });
+    _lifecycleListener.dispose();
     _focusNode.dispose();
     _dismissController.dispose();
     super.dispose();
@@ -264,19 +251,20 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     await _rateCard(rating);
   }
 
-  /// Persists the buffered rating's card update and review to the database.
-  /// Called before buffering the next rating, and on session exit.
-  Future<void> _flushPendingWrite() async {
-    final pending = _pendingRating;
-    if (pending == null) return;
-    _pendingRating = null;
-    await _persist(pending);
+  /// Writes a rating's card update and review to the database. Sync is paused
+  /// while studying, so this only queues a sync for when the session ends.
+  Future<void> _save(StudySessionResult result) async {
+    await _cardRepo.update(result.updatedCard);
+    await _reviewRepo.addReview(result.review);
     _syncNotifier.schedulePush();
   }
 
-  Future<void> _persist(_PendingRating pending) async {
-    await _cardRepo.update(pending.result.updatedCard);
-    await _reviewRepo.addReview(pending.result.review);
+  /// Sends the session's ratings to the server without waiting for the screen
+  /// to close, so other devices don't show these cards as due.
+  void _uploadRatings() {
+    unawaited(
+      _syncNotifier.pushNow(holdReviewId: _lastRating?.result.review.reviewId),
+    );
   }
 
   /// Single exit path for the close button and system back (including the
@@ -284,40 +272,45 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Future<void> _requestExit() async {
     if (_isExiting) return;
     if (!_isSessionComplete && !await _confirmEndSession()) return;
-    await _finishAndPop();
+    _finishAndPop();
   }
 
-  /// Saves the buffered rating, refreshes deck counts and reminders, then
-  /// leaves the screen. Used by every exit path, including Done.
-  Future<void> _finishAndPop() async {
-    if (_isExiting) return;
+  /// Refreshes deck counts and reminders, then leaves the screen. Used by
+  /// every exit path, including Done.
+  void _finishAndPop() {
+    if (_isExiting || !mounted) return;
     _isExiting = true;
-    try {
-      await _flushPendingWrite();
-    } catch (e) {
-      if (mounted) AppSnackBar.show(context, 'Failed to save review: $e');
-    }
-    if (!mounted) return;
     _invalidateDeckProviders();
     unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
     context.pop();
   }
 
-  /// Undoes the most recent rating by discarding the pending DB write
-  /// and restoring local state to before that rating.
-  /// Only one level of undo — button is disabled when [_pendingRating] is null.
-  void _undo() {
-    final pending = _pendingRating;
-    if (pending == null) return;
+  /// Undoes the most recent rating, in the database and on screen.
+  /// Only one level of undo — button is disabled when [_lastRating] is null.
+  Future<void> _undo() async {
+    final last = _lastRating;
+    if (last == null || _isProcessing) return;
+    _isProcessing = true;
     HapticFeedback.lightImpact();
+    try {
+      await _reviewRepo.delete(last.result.review.reviewId);
+      await _cardRepo.update(last.previousSession.currentCard!);
+      _syncNotifier.schedulePush();
+    } catch (e) {
+      if (mounted) AppSnackBar.show(context, 'Failed to undo: $e');
+      return;
+    } finally {
+      _isProcessing = false;
+    }
+    if (!mounted) return;
     setState(() {
-      _pendingRating = null;
-      _session = pending.previousSession;
-      _cards = pending.previousSession.cards;
+      _lastRating = null;
+      _session = last.previousSession;
+      _cards = last.previousSession.cards;
       _currentIndex--;
-      _ratingCounts[pending.rating] = _ratingCounts[pending.rating]! - 1;
-      if (pending.graduated) {
-        _graduatedCardIds.remove(pending.result.updatedCard.cardId);
+      _ratingCounts[last.rating] = _ratingCounts[last.rating]! - 1;
+      if (last.graduated) {
+        _graduatedCardIds.remove(last.result.updatedCard.cardId);
       }
       if (_reviewLog.isNotEmpty) _reviewLog.removeLast();
       _showingAnswer = false;
@@ -330,24 +323,21 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     if (_isProcessing) return;
     _isProcessing = true;
     try {
-      // Flush the previous card's pending write before buffering a new one.
-      // This keeps DB writes at most one card behind, balancing crash safety
-      // with the ability to undo the most recent rating.
-      await _flushPendingWrite();
-
       final before = _CardSnapshot.fromCard(_currentCard);
       final result = _studySessionService.rateCard(
         _session,
         _currentCard,
         rating,
       );
+      await _save(result);
+      if (!mounted) return;
+
       final after = _CardSnapshot.fromCard(result.updatedCard);
       final graduated = result.updatedCard.cardState == CardState.review;
       final previousSession = _session;
 
       setState(() {
-        // Buffer this rating — written to DB on the next rating or session end.
-        _pendingRating = _PendingRating(
+        _lastRating = _LastRating(
           result: result,
           previousSession: previousSession,
           rating: rating,
@@ -374,6 +364,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         _currentIndex++;
         _showingAnswer = false;
       });
+      if (_isSessionComplete) _uploadRatings();
     } catch (e) {
       if (mounted) {
         AppSnackBar.show(context, 'Failed to save review: $e');
@@ -407,12 +398,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         title: Text(widget.deckName),
         centerTitle: true,
         actions: [
-          // Undo: enabled when there is a buffered (not-yet-persisted) rating.
           // Disabled after use — only one level of undo is supported.
           IconButton(
             icon: const Icon(Icons.undo),
             tooltip: 'Undo last rating',
-            onPressed: _pendingRating != null ? _undo : null,
+            onPressed: _lastRating != null ? _undo : null,
           ),
           if (kDebugMode)
             IconButton(
