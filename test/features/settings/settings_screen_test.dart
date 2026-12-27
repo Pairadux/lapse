@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,11 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeSyncServiceNotifier extends SyncServiceNotifier {
+  _FakeSyncServiceNotifier({this.canSync = false});
+
+  @override
+  final bool canSync;
+
   @override
   SyncState build() => const SyncState();
 }
@@ -40,10 +47,21 @@ class _FakeEraser implements StudyDataEraser {
 
   final _FakeDeckRepository decks;
   bool fails = false;
+  bool? clearedAccount;
+
+  /// Holds the delete until completed.
+  Completer<void>? gate;
 
   @override
-  Future<void> eraseDevice() async {
+  Future<void> eraseAccountAndDevice() => _erase(account: true);
+
+  @override
+  Future<void> eraseDevice() => _erase(account: false);
+
+  Future<void> _erase({required bool account}) async {
+    await gate?.future;
     if (fails) throw StateError('disk full');
+    clearedAccount = account;
     decks.decks = [];
   }
 }
@@ -132,13 +150,16 @@ void main() {
     late _FakeEraser eraser;
     late _FakeReminderScheduler reminders;
 
-    /// Opens Settings on top of the deck list and confirms the delete.
-    Future<void> deleteAll(WidgetTester tester, {bool fails = false}) async {
+    /// Opens Settings on top of the deck list and asks to delete everything.
+    Future<void> openDialog(
+      WidgetTester tester, {
+      bool signedIn = false,
+    }) async {
       tester.view.physicalSize = const Size(600, 4000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final decks = _FakeDeckRepository();
-      eraser = _FakeEraser(decks)..fails = fails;
+      eraser = _FakeEraser(decks);
       reminders = _FakeReminderScheduler();
       final router = GoRouter(
         routes: [
@@ -152,7 +173,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
+            syncServiceProvider.overrideWith(
+              () => _FakeSyncServiceNotifier(canSync: signedIn),
+            ),
             syncRejectionsProvider.overrideWith((ref) async => []),
             deckRepositoryProvider.overrideWithValue(decks),
             studyDataEraserProvider.overrideWithValue(eraser),
@@ -168,14 +191,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
       await tester.pumpAndSettle();
+    }
+
+    Future<void> confirm(WidgetTester tester) async {
       await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pump();
+    }
+
+    /// Lets the delete end and its toast close.
+    Future<void> finish(WidgetTester tester) async {
       await tester.pump();
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
     }
 
     testWidgets('empties the deck list at once', (tester) async {
-      await deleteAll(tester);
+      await openDialog(tester);
+      await confirm(tester);
+      await finish(tester);
 
       expect(find.byType(DeckListScreen), findsOneWidget);
       expect(find.text('Spanish'), findsNothing);
@@ -183,10 +216,62 @@ void main() {
     });
 
     testWidgets('stays in Settings when it fails', (tester) async {
-      await deleteAll(tester, fails: true);
+      await openDialog(tester);
+      eraser.fails = true;
+      await confirm(tester);
+      // The toast is added after a frame, then slides in.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.textContaining('disk full'), findsOneWidget);
+      await finish(tester);
 
       expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Deleting…'), findsNothing);
       expect(reminders.calls, 0);
+    });
+
+    testWidgets('clears the account too when signed in', (tester) async {
+      await openDialog(tester, signedIn: true);
+      expect(
+        find.textContaining('from your account and this device. Your other'),
+        findsOneWidget,
+      );
+      await confirm(tester);
+      await finish(tester);
+
+      expect(eraser.clearedAccount, isTrue);
+    });
+
+    testWidgets('says the account is kept when signed out', (tester) async {
+      await openDialog(tester);
+      expect(find.textContaining("You're not signed in"), findsOneWidget);
+      await confirm(tester);
+      await finish(tester);
+
+      expect(eraser.clearedAccount, isFalse);
+    });
+
+    testWidgets('blocks the app until it is done', (tester) async {
+      await openDialog(tester);
+      final gate = eraser.gate = Completer<void>();
+      await confirm(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Deleting…'), findsOneWidget);
+      final surface = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(Material),
+      );
+      expect(tester.getSize(surface.first).height, lessThan(150));
+
+      await tester.binding.handlePopRoute();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Deleting…'), findsOneWidget);
+
+      gate.complete();
+      await finish(tester);
+      expect(find.byType(DeckListScreen), findsOneWidget);
     });
   });
 }

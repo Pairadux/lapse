@@ -116,7 +116,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
   }
 
   /// Whether sync can run (Supabase configured + active session).
-  bool get _canSync =>
+  bool get canSync =>
       SupabaseConfig.isConfigured &&
       SupabaseConfig.client.auth.currentSession != null;
 
@@ -167,9 +167,32 @@ class SyncServiceNotifier extends Notifier<SyncState> {
     }
   }
 
+  /// Runs [action] while no sync is running, waiting for one to end first.
+  /// Syncs requested meanwhile are treated as during any other sync.
+  Future<void> withoutSync(Future<void> Function() action) async {
+    while (state.isSyncing) {
+      await _syncEnd();
+    }
+    state = state.copyWith(isSyncing: true);
+    try {
+      await action();
+    } finally {
+      state = state.copyWith(isSyncing: false);
+    }
+  }
+
+  /// Completes when the running sync ends.
+  Future<void> _syncEnd() {
+    final ended = Completer<void>();
+    final stopListening = listenSelf((_, next) {
+      if (!next.isSyncing && !ended.isCompleted) ended.complete();
+    });
+    return ended.future.whenComplete(stopListening);
+  }
+
   void _onLifecycleChange(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
-      if (!_canSync || state.isPaused) return;
+      if (!canSync || state.isPaused) return;
       debugPrint('[SyncService] App resumed — triggering sync');
       _doSync();
     }
@@ -189,7 +212,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
 
       state = state.copyWith(isOnline: _pendingOnline);
 
-      if (_pendingOnline && _canSync && !state.isPaused) {
+      if (_pendingOnline && canSync && !state.isPaused) {
         debugPrint('[SyncService] Back online — flushing pending changes');
         _doSync();
       }
@@ -221,7 +244,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
   }
 
   void _onRemoteChange() {
-    if (!_canSync || state.isPaused) return;
+    if (!canSync || state.isPaused) return;
     debugPrint('[SyncService] Realtime notification — triggering sync');
     _doSync();
   }
@@ -270,7 +293,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
     if (state.isSyncing) {
       return const SyncResult.success('Sync already in progress');
     }
-    if (!_canSync) {
+    if (!canSync) {
       return const SyncResult.success('Not signed in');
     }
 
