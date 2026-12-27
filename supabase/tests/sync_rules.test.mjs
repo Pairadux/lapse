@@ -29,12 +29,17 @@ before(async () => {
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
       $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
     GRANT USAGE ON SCHEMA auth, public TO authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON TABLES TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON FUNCTIONS TO anon, authenticated;
     CREATE SCHEMA realtime;
-    CREATE TABLE realtime.messages (id int);
+    CREATE TABLE realtime.messages (topic text, payload jsonb);
     CREATE FUNCTION realtime.topic() RETURNS text LANGUAGE sql AS
       $$ SELECT '' $$;
     CREATE FUNCTION realtime.send(jsonb, text, text, boolean)
-      RETURNS void LANGUAGE sql AS $$ SELECT $$;
+      RETURNS void LANGUAGE sql AS
+      $$ INSERT INTO realtime.messages VALUES ($3, $1) $$;
   `);
   for (const file of readdirSync(migrations).sort()) {
     if (file.endsWith('.sql')) {
@@ -45,14 +50,19 @@ before(async () => {
   await db.exec(`SET test.uid = '${user}'; SET ROLE authenticated;`);
 });
 
-/** Upserts rows in one statement, as the app's push does through PostgREST. */
+/**
+ * Upserts rows in one statement, as the app's push does through PostgREST.
+ * Reviews never change, so the app skips the ones the server already has.
+ */
 async function push(table, key, rows) {
   const columns = Object.keys(rows[0]);
   const updates = columns.map((c) => `${c} = excluded.${c}`).join(', ');
+  const onConflict =
+    table === 'reviews' ? 'DO NOTHING' : `DO UPDATE SET ${updates}`;
   await db.query(
     `INSERT INTO ${table} (${columns})
      SELECT ${columns} FROM json_populate_recordset(null::${table}, $1)
-     ON CONFLICT (${key}) DO UPDATE SET ${updates}`,
+     ON CONFLICT (${key}) ${onConflict}`,
     [JSON.stringify(rows)],
   );
 }
@@ -332,4 +342,183 @@ test('a full history of study sessions can still be corrected', async () => {
     /maximum 5000/,
   );
   await db.exec(`SET test.uid = '${user}'`);
+});
+
+/** Runs [work] as [account], then goes back to the default one. */
+async function as(account, work) {
+  await db.exec(`SET test.uid = '${account}'`);
+  try {
+    return await work();
+  } finally {
+    await db.exec(`SET test.uid = '${user}'`);
+  }
+}
+
+/** Runs [sql] past RLS and returns its rows. */
+async function asAdmin(sql, params) {
+  await db.exec('RESET ROLE');
+  try {
+    return (await db.query(sql, params)).rows;
+  } finally {
+    await db.exec('SET ROLE authenticated');
+  }
+}
+
+/** A fresh account with a deck, two cards (one deleted), a review and a summary. */
+async function newAccount() {
+  const owner = newId();
+  await asAdmin('INSERT INTO auth.users VALUES ($1)', [owner]);
+  const ids = {
+    owner,
+    deckId: newId(),
+    cardId: newId(),
+    deletedCardId: newId(),
+    reviewId: newId(),
+    summaryId: newId(),
+  };
+  await as(owner, async () => {
+    const own = { user_id: owner };
+    await pushDecks(deckRow(ids.deckId, monday, own));
+    await pushCards(
+      cardRow(ids.cardId, ids.deckId, monday, own),
+      cardRow(ids.deletedCardId, ids.deckId, monday, {
+        ...own,
+        is_deleted: true,
+      }),
+    );
+    await push('reviews', 'review_id', [
+      {
+        review_id: ids.reviewId,
+        card_id: ids.cardId,
+        reviewed_at: monday,
+        rating: 3,
+        scheduled_days: 1,
+        elapsed_days: 0,
+        state: 0,
+        ...own,
+      },
+    ]);
+    await push('review_session_summary', 'id', [
+      {
+        id: ids.summaryId,
+        date: '2026-12-07',
+        started_at: monday,
+        ended_at: monday,
+        updated_at: monday,
+        ...own,
+      },
+    ]);
+  });
+  return ids;
+}
+
+const deleteAll = (account) =>
+  as(account, () => db.query('SELECT public.delete_all_study_data()'));
+
+/** Everything the server holds for [account]. */
+async function dataOf(account) {
+  const data = {};
+  for (const table of ['decks', 'cards', 'reviews', 'review_session_summary']) {
+    data[table] = await asAdmin(`SELECT * FROM ${table} WHERE user_id = $1`, [
+      account,
+    ]);
+  }
+  return data;
+}
+
+test('deleting all study data clears that account and no other', async () => {
+  const mine = await newAccount();
+  const other = await newAccount();
+  const otherBefore = await dataOf(other.owner);
+
+  await deleteAll(mine.owner);
+
+  const left = await dataOf(mine.owner);
+  assert.equal(left.reviews.length, 0);
+  assert.equal(left.review_session_summary.length, 0);
+  assert.deepEqual(
+    left.decks.map((d) => [d.is_deleted, d.deck_name]),
+    [[true, '-']],
+  );
+  assert.deepEqual(
+    left.cards.map((c) => [c.is_deleted, c.front, c.back]),
+    [
+      [true, '-', '-'],
+      [true, '-', '-'],
+    ],
+  );
+  assert.deepEqual(await dataOf(other.owner), otherBefore);
+});
+
+test('an edit made before the delete does not bring anything back', async () => {
+  const { owner, deckId, cardId, deletedCardId } = await newAccount();
+  await deleteAll(owner);
+
+  await as(owner, async () => {
+    const own = { user_id: owner };
+    await pushDecks(deckRow(deckId, wednesday, own));
+    await pushCards(
+      cardRow(cardId, deckId, wednesday, own),
+      cardRow(deletedCardId, deckId, wednesday, own),
+    );
+  });
+
+  const { decks, cards } = await dataOf(owner);
+  for (const row of [...decks, ...cards]) assert.equal(row.is_deleted, true);
+  for (const row of cards) assert.equal(row.front, '-');
+});
+
+test('an account can delete only its own reviews and summaries', async () => {
+  const mine = await newAccount();
+  const other = await newAccount();
+  const otherBefore = await dataOf(other.owner);
+
+  await as(mine.owner, async () => {
+    await db.query('DELETE FROM reviews');
+    await db.query('DELETE FROM review_session_summary');
+    for (const table of ['decks', 'cards']) {
+      await assert.rejects(db.query(`DELETE FROM ${table}`), /permission denied/);
+    }
+  });
+
+  const left = await dataOf(mine.owner);
+  assert.equal(left.reviews.length, 0);
+  assert.equal(left.review_session_summary.length, 0);
+  assert.equal(left.cards.length, 2);
+  assert.deepEqual(await dataOf(other.owner), otherBefore);
+});
+
+test('only signed-in users can call the delete', async () => {
+  const [row] = await asAdmin(`SELECT
+    has_function_privilege('anon', 'delete_all_study_data()', 'execute') AS anon,
+    has_function_privilege('authenticated', 'delete_all_study_data()', 'execute')
+      AS authenticated`);
+  assert.deepEqual(row, { anon: false, authenticated: true });
+});
+
+test('devices hear about a write once, however many rows it has', async () => {
+  const { owner, deckId } = await newAccount();
+  const messages = () =>
+    asAdmin('SELECT payload FROM realtime.messages WHERE topic = $1', [
+      `user:${owner}:sync`,
+    ]);
+  const countFor = async (work) => {
+    const before = (await messages()).length;
+    await work();
+    return (await messages()).slice(before).map((m) => m.payload.table);
+  };
+
+  const cards = Array.from({ length: 50 }, () =>
+    cardRow(newId(), deckId, tuesday, { user_id: owner }),
+  );
+  // An upsert counts as an insert and an update.
+  assert.deepEqual(await countFor(() => as(owner, () => pushCards(...cards))), [
+    'cards',
+    'cards',
+  ]);
+  assert.deepEqual((await countFor(() => deleteAll(owner))).sort(), [
+    'cards',
+    'decks',
+    'review_session_summary',
+  ]);
 });
