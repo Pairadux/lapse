@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-27 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-27 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** P2-01 to P2-09 are done (#222 to #227, #229, #230, #232, #234). P2-10 is in progress. Left after it: P2-11. After those come the 1.0 features, P2-12 on.
@@ -17,10 +17,22 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-10:** branch `fix/rate-long-cards`, no code yet. The owner ruled out rating buttons on phones for good.
+- **P2-10:** branch `fix/rate-long-cards`, pushed, docs only: no code and no PR yet. The approach is agreed with the owner, so build it without asking again. The merge needs its own OK.
 
 ## Next step
-1. **P2-10: agree on the approach, then build it.** Proposed on 2026-12-27: on phones, shrink a long card's text until it fits, so nothing scrolls and all four swipes work. Measured with 300-character cards (normal text is 24 px): in portrait everything fits at 16 px or more, 15 px on an iPhone SE. In landscape, lists of about 15 lines or more don't fit at any readable size. For those: scroll, and rate only with a swipe that starts at the end (up, Easy) or at the top (down, Again).
+1. **Build P2-10** (what and why: DECISIONS, 2026-12-27). On phones only:
+   - **Shrink to fit:** a card side whose text doesn't fit is shown at the largest size that does, from the normal 24 px down to 15 px.
+   - **If it still doesn't fit** (long lists with the phone sideways): it scrolls at 15 px. A swipe that starts at the end and goes up is Easy; one that starts at the top and goes down is Again. A swipe that starts anywhere else only scrolls, even if it reaches the edge.
+   - **No rating buttons on phones, in any form.**
+
+   Where and what to watch out for:
+   - `_buildCardContent` in `study_session_screen.dart` lays out both sides; `SwipeableCard` holds the swipe. Its pan loses to the card's `SingleChildScrollView` only when the content overflows, so a card that fits needs no gesture change.
+   - `isDesktop` reads `dart:io`'s `Platform`, so widget tests always get the desktop layout. Add a way to turn on the touch layout in tests, such as an optional constructor parameter, and test all four swipes on a long card.
+   - `MarkdownStyleSheet.textScaler` doesn't scale list bullets, so lists stay tall. Scale through `MediaQuery` as well, or set the font sizes. Keep the phone's own text-size setting in effect.
+   - Shrinking changes where lines wrap, so a fixed scale like `FittedBox` isn't enough: the size has to be found by laying the text out.
+   - Code blocks and tables scroll sideways in their own scroll view, which takes left and right swipes that start on them. Not discussed with the owner; check it, and raise it if it's a problem.
+   - Widget tests use a font with square letters: about right for Japanese, too wide for English.
+   - A real phone check waits on P1-11. Until then, use a phone-sized window or test view.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
