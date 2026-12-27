@@ -1357,24 +1357,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // ─── Data section (danger zone) ───────────────────────────────────────
 
   Future<void> _deleteAllData() async {
+    final sync = ref.read(syncServiceProvider.notifier);
+    final eraser = ref.read(studyDataEraserProvider);
+    final signedIn = sync.canSync;
     final confirmed = await ConfirmDialog.show(
       context: context,
       title: 'Delete all study data?',
-      message:
-          'This will permanently delete all decks, cards, and reviews '
-          'from this device. This action cannot be undone.',
+      message: signedIn
+          ? 'This permanently deletes all decks, cards, and reviews from your '
+                'account and this device. Your other devices delete theirs the '
+                'next time they sync. This action cannot be undone.'
+          : 'This permanently deletes all decks, cards, and reviews from this '
+                "device. You're not signed in, so if you have an account, its "
+                'data stays there and comes back when you sign in. This action '
+                'cannot be undone.',
       confirmLabel: 'Delete',
       isDestructive: true,
     );
     if (!confirmed || !mounted) return;
 
+    final navigator = Navigator.of(context, rootNavigator: true);
+    _showDeletingDialog();
+    Object? error;
     try {
-      await ref.read(studyDataEraserProvider).eraseDevice();
+      await sync.withoutSync(
+        signedIn ? eraser.eraseAccountAndDevice : eraser.eraseDevice,
+      );
     } catch (e) {
-      if (mounted) _showError("Couldn't delete the study data: $e");
+      error = e;
+    }
+    navigator.pop();
+    if (!mounted) return;
+    if (error != null) {
+      _showError("Couldn't delete the study data: $error");
       return;
     }
-    if (!mounted) return;
     ref.invalidate(deckListProvider);
     ref.invalidate(syncRejectionsProvider);
     unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
@@ -1382,7 +1399,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     context.go(Routes.home);
   }
 
+  /// Blocks the app until the delete ends, so it can't be started twice or
+  /// left halfway.
+  void _showDeletingDialog() {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              SizedBox(
+                width: Spacing.xl,
+                height: Spacing.xl,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              SizedBox(width: Spacing.lg),
+              Text('Deleting…'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildDataSection() {
+    ref.watch(syncServiceProvider);
+    final signedIn = ref.read(syncServiceProvider.notifier).canSync;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1402,8 +1446,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   color: AppColors.error,
                 ),
                 title: 'Delete all study data',
-                subtitle:
-                    'Permanently remove all decks, cards, and reviews from this device',
+                subtitle: signedIn
+                    ? 'Permanently remove all decks, cards, and reviews from '
+                          'your account and this device'
+                    : 'Permanently remove all decks, cards, and reviews from '
+                          'this device',
                 trailing: OutlinedButton(
                   onPressed: _deleteAllData,
                   style: OutlinedButton.styleFrom(
