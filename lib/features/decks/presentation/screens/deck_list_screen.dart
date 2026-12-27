@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
+import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/presentation/providers/card_list_provider.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
@@ -24,6 +26,7 @@ class DeckListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncDecks = ref.watch(deckListProvider);
+    final syncProblem = ref.watch(syncAttentionProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -40,6 +43,15 @@ class DeckListScreen extends ConsumerWidget {
             tooltip: 'View all cards',
             onPressed: () => context.push(Routes.cardBrowser),
           ),
+          if (syncProblem != null)
+            IconButton(
+              icon: const Icon(
+                Icons.cloud_off_outlined,
+                color: AppColors.warning,
+              ),
+              tooltip: syncProblem,
+              onPressed: () => context.push(Routes.settings),
+            ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(Routes.settings),

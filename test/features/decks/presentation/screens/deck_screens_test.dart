@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/route_observer.dart';
 import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -118,7 +119,11 @@ class _Harness {
   void finishSync() => _sync.finishSync();
 }
 
-Future<_Harness> _pumpDeckList(WidgetTester tester, {int cards = 3}) async {
+Future<_Harness> _pumpDeckList(
+  WidgetTester tester, {
+  int cards = 3,
+  String? syncProblem,
+}) async {
   final deckRepo = _FakeDeckRepository()..cards = cards;
   final cardRepo = _FakeCardRepository(cards);
   final container = ProviderContainer(
@@ -126,6 +131,7 @@ Future<_Harness> _pumpDeckList(WidgetTester tester, {int cards = 3}) async {
       deckRepositoryProvider.overrideWithValue(deckRepo),
       cardRepositoryProvider.overrideWithValue(cardRepo),
       syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
+      syncAttentionProvider.overrideWithValue(syncProblem),
     ],
   );
   addTearDown(container.dispose);
@@ -141,6 +147,10 @@ Future<_Harness> _pumpDeckList(WidgetTester tester, {int cards = 3}) async {
       GoRoute(
         path: Routes.study,
         builder: (_, _) => const Scaffold(body: Text('Studying')),
+      ),
+      GoRoute(
+        path: Routes.settings,
+        builder: (_, _) => const Scaffold(body: Text('Settings')),
       ),
     ],
   );
@@ -191,6 +201,21 @@ void main() {
     await _openDeck(tester);
 
     expect(find.textContaining('2 due'), findsOneWidget);
+  });
+
+  testWidgets('home warns about a sync problem and leads to Settings', (
+    tester,
+  ) async {
+    await _pumpDeckList(tester, syncProblem: 'Sync keeps failing');
+
+    await tester.tap(find.byTooltip('Sync keeps failing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets('home shows no sync icon while sync is fine', (tester) async {
+    await _pumpDeckList(tester);
+    expect(find.byIcon(Icons.cloud_off_outlined), findsNothing);
   });
 
   testWidgets('coming back to the app refreshes the deck list', (tester) async {
