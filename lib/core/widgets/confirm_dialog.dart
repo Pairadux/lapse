@@ -8,6 +8,10 @@ class ConfirmDialog extends StatelessWidget {
   final String cancelLabel;
   final bool isDestructive;
 
+  /// Material's dialog widths. Without a maximum, a long message stretches
+  /// the dialog across a wide window.
+  static const _width = BoxConstraints(minWidth: 280, maxWidth: 560);
+
   const ConfirmDialog({
     super.key,
     required this.title,
@@ -41,6 +45,7 @@ class ConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      constraints: _width,
       title: Text(title),
       content: Text(message, style: TextStyle(color: AppColors.textSecondary)),
       actions: [
