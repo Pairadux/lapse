@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
@@ -12,6 +13,7 @@ import 'sync_push_service.dart';
 import 'sync_rejection_provider.dart';
 import 'sync_realtime_service.dart';
 import 'sync_adapter.dart';
+import '../../features/auth/application/auth_service.dart';
 import '../../features/cards/presentation/providers/card_browser_provider.dart';
 import '../../features/cards/presentation/providers/card_list_provider.dart';
 import '../../features/decks/presentation/providers/deck_detail_provider.dart';
@@ -28,6 +30,12 @@ class SyncState {
   /// True when the server requires a newer app version than is currently running.
   final bool requiresUpdate;
 
+  /// Failed syncs since the last one that worked, not counting offline ones.
+  final int failures;
+
+  /// True when the account was signed out without the user asking.
+  final bool wasSignedOut;
+
   const SyncState({
     this.isSyncing = false,
     this.lastSyncTime,
@@ -35,7 +43,12 @@ class SyncState {
     this.isPaused = false,
     this.isOnline = true,
     this.requiresUpdate = false,
+    this.failures = 0,
+    this.wasSignedOut = false,
   });
+
+  /// Whether sync failed, and its automatic retry failed too.
+  bool get keepsFailing => isOnline && failures >= 2;
 
   SyncState copyWith({
     bool? isSyncing,
@@ -44,6 +57,8 @@ class SyncState {
     bool? isPaused,
     bool? isOnline,
     bool? requiresUpdate,
+    int? failures,
+    bool? wasSignedOut,
     bool clearError = false,
   }) {
     return SyncState(
@@ -53,6 +68,8 @@ class SyncState {
       isPaused: isPaused ?? this.isPaused,
       isOnline: isOnline ?? this.isOnline,
       requiresUpdate: requiresUpdate ?? this.requiresUpdate,
+      failures: failures ?? this.failures,
+      wasSignedOut: wasSignedOut ?? this.wasSignedOut,
     );
   }
 }
@@ -63,15 +80,28 @@ final syncServiceProvider = NotifierProvider<SyncServiceNotifier, SyncState>(
 
 /// Orchestrates sync push/pull, debounced writes, and app lifecycle triggers.
 class SyncServiceNotifier extends Notifier<SyncState> {
+  /// Waits before each automatic retry; the last one repeats.
+  static const _retryDelays = [
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+    Duration(minutes: 15),
+    Duration(minutes: 30),
+  ];
+
+  final _authService = AuthService();
   late final SyncPushService _pushService;
   late final SyncPullService _pullService;
   Timer? _debounceTimer;
+  Timer? _retryTimer;
   Timer? _connectivityDebounce;
   AppLifecycleListener? _lifecycleListener;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   SyncRealtimeService? _realtimeService;
   StreamSubscription<AuthState>? _authSub;
-  bool _pushScheduledWhilePaused = false;
+
+  /// Whether a sync was asked for while none could start. It runs as soon as
+  /// the study session or the running sync ends.
+  bool _syncRequested = false;
 
   @override
   SyncState build() {
@@ -105,6 +135,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
 
     ref.onDispose(() {
       _debounceTimer?.cancel();
+      _retryTimer?.cancel();
       _connectivityDebounce?.cancel();
       _lifecycleListener?.dispose();
       _connectivitySub?.cancel();
@@ -124,16 +155,22 @@ class SyncServiceNotifier extends Notifier<SyncState> {
   /// local writes. Resets the timer on each call so rapid edits batch up.
   void schedulePush() {
     if (state.isPaused) {
-      _pushScheduledWhilePaused = true;
+      _syncRequested = true;
       return;
     }
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(seconds: 3), () {
-      // A running sync may have read its rows before this write, so wait for
-      // it instead of dropping the request.
-      if (state.isSyncing) return schedulePush();
-      _doSync();
-    });
+    _debounceTimer = Timer(const Duration(seconds: 3), requestSync);
+  }
+
+  /// Syncs now, or once the study session or the running sync ends. That one
+  /// may already have read the rows this request is about.
+  @visibleForTesting
+  void requestSync() {
+    if (state.isPaused || state.isSyncing) {
+      _syncRequested = true;
+      return;
+    }
+    _doSync();
   }
 
   /// Uploads pending changes right away without pulling, even while paused:
@@ -143,28 +180,27 @@ class SyncServiceNotifier extends Notifier<SyncState> {
     await _doSync(pull: false, holdReviewId: holdReviewId);
   }
 
-  /// Runs push then pull immediately. Called by the manual sync button.
+  /// Runs push then pull, after the running sync if there is one. Called by
+  /// the manual sync button.
   /// Returns a combined SyncResult for UI feedback.
   Future<SyncResult> syncNow() async {
     _debounceTimer?.cancel();
     return _doSync();
   }
 
-  /// Pauses sync (for study session isolation). Cancels any pending debounce.
-  /// Queued writes are tracked and flushed on resume.
+  /// Pauses sync (for study session isolation). Requests made meanwhile, or
+  /// still waiting for their debounce, run on resume.
   void pause() {
+    if (_debounceTimer?.isActive ?? false) _syncRequested = true;
     _debounceTimer?.cancel();
     state = state.copyWith(isPaused: true);
   }
 
-  /// Resumes sync after a study session. If writes were queued while paused,
-  /// triggers a sync cycle.
+  /// Resumes sync after a study session, and runs the one requested while
+  /// paused, if any.
   void resume() {
     state = state.copyWith(isPaused: false);
-    if (_pushScheduledWhilePaused) {
-      _pushScheduledWhilePaused = false;
-      schedulePush();
-    }
+    if (_syncRequested) schedulePush();
   }
 
   /// Runs [action] while no sync is running, waiting for one to end first.
@@ -178,6 +214,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       await action();
     } finally {
       state = state.copyWith(isSyncing: false);
+      _runRequested();
     }
   }
 
@@ -192,9 +229,8 @@ class SyncServiceNotifier extends Notifier<SyncState> {
 
   void _onLifecycleChange(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
-      if (!canSync || state.isPaused) return;
-      debugPrint('[SyncService] App resumed — triggering sync');
-      _doSync();
+      debugPrint('[SyncService] App resumed — requesting sync');
+      requestSync();
     }
   }
 
@@ -212,9 +248,9 @@ class SyncServiceNotifier extends Notifier<SyncState> {
 
       state = state.copyWith(isOnline: _pendingOnline);
 
-      if (_pendingOnline && canSync && !state.isPaused) {
+      if (_pendingOnline) {
         debugPrint('[SyncService] Back online — flushing pending changes');
-        _doSync();
+        requestSync();
       }
     });
   }
@@ -227,8 +263,9 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       if (userId != null) {
         _realtimeService?.subscribe(userId);
         // Sync on sign-in and on cold launch with a persisted session.
-        _doSync();
+        requestSync();
       }
+      _checkSignedOut();
     } else if (event == AuthChangeEvent.tokenRefreshed) {
       // Re-subscribe so the Realtime channel picks up the fresh JWT.
       // Without this, a cold start with an expired persisted token leaves
@@ -240,13 +277,21 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       }
     } else if (event == AuthChangeEvent.signedOut) {
       _realtimeService?.unsubscribe();
+      _retryTimer?.cancel();
+      state = state.copyWith(failures: 0, clearError: true);
+      _checkSignedOut();
     }
   }
 
+  /// Notes whether the account was signed out without the user asking.
+  Future<void> _checkSignedOut() async {
+    final wasSignedOut = await _authService.wasSignedOutUnexpectedly();
+    if (ref.mounted) state = state.copyWith(wasSignedOut: wasSignedOut);
+  }
+
   void _onRemoteChange() {
-    if (!canSync || state.isPaused) return;
-    debugPrint('[SyncService] Realtime notification — triggering sync');
-    _doSync();
+    debugPrint('[SyncService] Realtime notification — requesting sync');
+    requestSync();
   }
 
   /// Compares semantic version strings (e.g. "0.3.0" < "0.4.0").
@@ -265,7 +310,8 @@ class SyncServiceNotifier extends Notifier<SyncState> {
 
   /// Checks the server's min_app_version against the running app version.
   /// Returns null if OK, or an error message if the app is outdated.
-  Future<String?> _checkMinVersion() async {
+  @visibleForTesting
+  Future<String?> checkMinVersion() async {
     try {
       final row = await SupabaseConfig.client
           .from('app_config')
@@ -287,73 +333,102 @@ class SyncServiceNotifier extends Notifier<SyncState> {
     }
   }
 
-  /// Core sync cycle: push, then pull unless [pull] is false. Guards against
-  /// concurrent runs.
+  /// Core sync cycle: push, then pull unless [pull] is false. Waits for the
+  /// running sync first, if there is one.
   Future<SyncResult> _doSync({bool pull = true, String? holdReviewId}) async {
-    if (state.isSyncing) {
-      return const SyncResult.success('Sync already in progress');
+    while (state.isSyncing) {
+      await _syncEnd();
     }
     if (!canSync) {
       return const SyncResult.success('Not signed in');
     }
 
+    _retryTimer?.cancel();
+    if (pull) _syncRequested = false;
     state = state.copyWith(isSyncing: true, clearError: true);
 
     try {
-      final versionError = await _checkMinVersion();
+      final versionError = await checkMinVersion();
       if (versionError != null) {
-        state = state.copyWith(
-          isSyncing: false,
-          lastError: versionError,
-          requiresUpdate: true,
-        );
-        return SyncResult.failure(versionError);
+        return _onSyncFailed(versionError, requiresUpdate: true);
       }
 
-      final pushResult = await _pushService.pushWithDetail(
-        holdReviewId: holdReviewId,
-      );
-      final pullResult = pull
-          ? await _pullService.pullWithDetail()
-          : const SyncResult.success('');
+      final result = await transfer(pull: pull, holdReviewId: holdReviewId);
+      if (!result.ok) return _onSyncFailed(result.error ?? 'unknown');
 
-      final ok = pushResult.ok && pullResult.ok;
+      state = state.copyWith(
+        isSyncing: false,
+        lastSyncTime: pull ? DateTime.now() : null,
+        failures: 0,
+        requiresUpdate: false,
+      );
+      // Refresh all data providers so UI reflects pulled changes.
+      // deckDetailProvider also rebuilds via its lastSyncTime watcher, but
+      // explicit invalidation prevents regressions if that watcher is removed.
+      ref.invalidate(deckListProvider);
+      ref.invalidate(deckDetailProvider);
+      ref.invalidate(cardListProvider);
+      ref.invalidate(filteredCardsProvider);
+      ref.invalidate(syncRejectionsProvider);
+      _runRequested();
+      return result;
+    } catch (e) {
+      debugPrint('[SyncService] Sync error: $e');
+      return _onSyncFailed('Sync error: $e');
+    }
+  }
+
+  /// Exchanges the data with the server: push, then pull unless [pull] is
+  /// false.
+  @visibleForTesting
+  Future<SyncResult> transfer({
+    required bool pull,
+    required String? holdReviewId,
+  }) async {
+    final pushResult = await _pushService.pushWithDetail(
+      holdReviewId: holdReviewId,
+    );
+    final pullResult = pull
+        ? await _pullService.pullWithDetail()
+        : const SyncResult.success('');
+
+    if (pushResult.ok && pullResult.ok) {
       final parts = <String>[
         if (pushResult.message.isNotEmpty) pushResult.message,
         if (pullResult.message.isNotEmpty) pullResult.message,
       ];
-      final message = parts.isNotEmpty ? parts.join('. ') : 'Sync complete';
-
-      if (ok) {
-        state = state.copyWith(
-          isSyncing: false,
-          lastSyncTime: pull ? DateTime.now() : null,
-        );
-        // Refresh all data providers so UI reflects pulled changes.
-        // deckDetailProvider also rebuilds via its lastSyncTime watcher, but
-        // explicit invalidation prevents regressions if that watcher is removed.
-        ref.invalidate(deckListProvider);
-        ref.invalidate(deckDetailProvider);
-        ref.invalidate(cardListProvider);
-        ref.invalidate(filteredCardsProvider);
-        ref.invalidate(syncRejectionsProvider);
-        return SyncResult.success(message);
-      } else {
-        final errors = <String>[
-          if (!pushResult.ok) 'Push: ${pushResult.error ?? 'unknown'}',
-          if (!pullResult.ok) 'Pull: ${pullResult.error ?? 'unknown'}',
-        ];
-        final error = errors.join(' | ');
-        state = state.copyWith(isSyncing: false, lastError: error);
-        // A push that failed partway may still have rejected some rows.
-        ref.invalidate(syncRejectionsProvider);
-        return SyncResult.failure(error);
-      }
-    } catch (e) {
-      final error = 'Sync error: $e';
-      debugPrint('[SyncService] $error');
-      state = state.copyWith(isSyncing: false, lastError: error);
-      return SyncResult.failure(error);
+      return SyncResult.success(
+        parts.isNotEmpty ? parts.join('. ') : 'Sync complete',
+      );
     }
+    final errors = <String>[
+      if (!pushResult.ok) 'Push: ${pushResult.error ?? 'unknown'}',
+      if (!pullResult.ok) 'Pull: ${pullResult.error ?? 'unknown'}',
+    ];
+    return SyncResult.failure(errors.join(' | '));
+  }
+
+  /// Ends a failed sync and plans the next try. Offline, there's nothing to
+  /// plan or count: coming back online syncs.
+  SyncResult _onSyncFailed(String error, {bool requiresUpdate = false}) {
+    final failures = state.isOnline ? state.failures + 1 : state.failures;
+    state = state.copyWith(
+      isSyncing: false,
+      lastError: error,
+      requiresUpdate: requiresUpdate,
+      failures: failures,
+    );
+    if (state.isOnline && !requiresUpdate) {
+      final delay = _retryDelays[min(failures, _retryDelays.length) - 1];
+      _retryTimer = Timer(delay, requestSync);
+    }
+    // A push that failed partway may still have rejected some rows.
+    ref.invalidate(syncRejectionsProvider);
+    return SyncResult.failure(error);
+  }
+
+  /// Runs the sync that was requested while another was running, if any.
+  void _runRequested() {
+    if (_syncRequested && !state.isPaused) requestSync();
   }
 }
