@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — Long cards shrink to fit on phones; never rating buttons there (P2-10)
+- **Decision:** on phones, a card whose text doesn't fit is shown in smaller text, down to 15 px, so nothing scrolls and all four swipes work. A card that still doesn't fit scrolls, and rates up or down only with a swipe that starts where there's nothing left to scroll that way: at the end, up is Easy; at the top, down is Again. Desktop stays as it is. Phones never get rating buttons.
+- **Why:** the owner ruled out buttons on phones for good, also as an extra for long cards only. Card sides are capped at 300 characters, so shrinking covers nearly everything. Measured at the cap (normal text is 24 px): upright, everything fits at 16 px or more, 15 px on an iPhone SE. Only lists of about 15 lines or more with the phone sideways don't fit, so the swipe rule alone, which is easier to trigger by accident, stays the exception. The cost: text size varies a little between long cards.
+
 ## 2026-12-27 — Sync problems show as an icon on the home screen (P2-09)
 - **Decision:** a cloud icon next to the Settings gear, on the home screen only, for four cases: signed out without asking, app too old, sync failing twice in a row, and refused items. Nothing while offline, without an account, or after signing out on purpose. Failed syncs are retried after 1, 5, 15, then every 30 minutes, and requests made during a sync run right after it.
 - **Why:** the owner's desktop was signed out for days before anyone noticed. The home screen is passed all the time, and a message on every failure would be noise. Waiting for the second failure hides a brief hiccup. The SDK reports an expired session as a normal sign-out, so the app stores a flag when the user signs out; installs from before the flag treat a missing session as signed out by accident.
