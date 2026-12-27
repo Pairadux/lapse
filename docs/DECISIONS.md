@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — Devices are notified once per write, not once per row (P2-08)
+- **Decision:** the four broadcast triggers run per statement, and take the account from `auth.uid()` instead of the row. An upsert sends two messages, because it counts as an insert and an update. The app shows a blocking "Deleting…" dialog and gives up on the server after 30 seconds.
+- **Why:** measured on an embedded Postgres, deleting a full account (100 decks, 10,000 cards, 10,000 reviews, 5,000 summaries) sent 15,100 messages and took 1.2 s; now it sends 3 and takes 0.4 s. Realtime's Free plan allows 100 messages a second and disconnects clients above that. Devices only use a message as a signal to pull, so one is enough. The cost: a change made outside the API (dashboard, migration) has no `auth.uid()` and notifies nobody; devices get it with their next sync. The dialog is there because the delete now takes a network round trip, and could otherwise be started twice or left halfway.
+
 ## 2026-12-22 — How "Delete all study data" clears the account (P2-08)
 - **Decision:** the owner approved the design; it isn't built yet. One server function, running with the caller's own rights, deletes their reviews and session summaries, and marks every deck and card deleted with its text blanked. It needs two new RLS policies: users may delete their own reviews and session summaries. The app clears the server first, then the device, and deletes nothing if the server can't be reached.
 - **Why:** other devices learn of deletions only from tombstones; without them they'd keep their copies and upload them again. Blanking the text still removes the content. Supabase advises against `SECURITY DEFINER` functions that the app can call, because they bypass RLS; with narrow delete policies, RLS still guards every row. Server first, because clearing only the device would look finished and then download everything again.

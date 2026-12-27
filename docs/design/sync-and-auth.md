@@ -40,13 +40,13 @@ The app works fully without network. Sync is optional and an account is never re
 - Sync on sign-in, on cold start with a persisted session, and when the app returns to the foreground.
 - Manual "Sync now" in settings: push then pull.
 - Connectivity restored: flush pending changes. An offline/online snackbar shows on transitions.
-- Realtime notification: pull.
+- Realtime notification: pull. The server sends one per statement, not per row, so a big import or delete stays under Realtime's rate limit (P2-08).
 
-**Study session isolation:** `SyncService.pause()` / `resume()`. While studying, pushes are queued and Realtime notifications ignored; ending the session flushes. When the app goes to the background, and when the last card is rated, `pushNow()` uploads without pulling, so the open session's cards can't change under it. It leaves out the review that can still be undone, because the server never deletes one on a device's request; that review goes with the next sync (P2-03).
+**Study session isolation:** `SyncService.pause()` / `resume()`. While studying, pushes are queued and Realtime notifications ignored; ending the session flushes. When the app goes to the background, and when the last card is rated, `pushNow()` uploads without pulling, so the open session's cards can't change under it. It leaves out the review that can still be undone, because devices that already pulled a review never hear that it was deleted; that review goes with the next sync (P2-03).
 
 ## Soft-delete purge
 
-- **Server:** never hard-delete. Tombstones (`is_deleted = true`) are kept forever so any device, however long offline, eventually pulls the deletion.
+- **Server:** decks and cards are never hard-deleted. Tombstones (`is_deleted = true`) are kept forever so any device, however long offline, eventually pulls the deletion.
 - **Client (on app launch, `DatabaseHelper.purgeTombstones`):** delete rows where `is_deleted = 1 AND updated_at < now - 7 days AND (sync_status IN ('synced', 'rejected') OR user_id = '')`. Pending rows with a `user_id` are never purged — they must sync first. The 7-day grace period avoids races between pull and purge.
 
 ## Review data
@@ -68,4 +68,4 @@ Reviews are append-only and the highest-volume table (~100K/year for heavy users
 
 - **Server:** `ON DELETE CASCADE` from `auth.users` wipes all of a user's rows. Deleting the account from the app is **not implemented** (it needs an Edge Function; the placeholder was removed in P1-07).
 - **Local:** on account deletion, prompt to keep study data locally (default) or delete everything; kept data reverts to `user_id = ''`.
-- **"Delete all study data"** in settings clears every local table — essential on desktop, where uninstalling doesn't remove app data. It doesn't touch the server, so when signed in the next sync downloads everything again (P2-08).
+- **"Delete all study data"** in settings (`StudyDataEraser`, P2-08) clears every local table — essential on desktop, where uninstalling doesn't remove app data. When signed in, it first calls the server function `delete_all_study_data()`, which deletes the account's reviews and session summaries and turns every deck and card into a tombstone without its text. If that fails, the device is left as it is. It runs inside `SyncServiceNotifier.withoutSync`, so no sync uploads or downloads rows in between. Known limit: reviews another device made offline before the delete can still arrive afterwards.
