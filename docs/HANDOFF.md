@@ -5,8 +5,8 @@
 **Last updated:** 2026-12-27 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-08 are done (#222 to #227, #229, #230, #232). P2-09 is in review (#234). Left: P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 339 app tests, 18 server-rule tests (`just test-db`), and `just smoke` all pass. On the P2-09 branch: 354 app tests.
+- **Fixes from the 2026-12-21 review:** P2-01 to P2-09 are done (#222 to #227, #229, #230, #232, #234). P2-10 is in progress. Left after it: P2-11. After those come the 1.0 features, P2-12 on.
+- **Checks on `main`:** analyzer clean, 354 app tests, 18 server-rule tests (`just test-db`), and `just smoke` all pass.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
 - **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -17,10 +17,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-09:** branch `feat/sync-attention`, #234. Warning icon on the home screen, automatic retries, no dropped sync requests. No server changes. Waiting for the owner's OK to merge.
+- **P2-10:** branch `fix/rate-long-cards`, no code yet. The owner ruled out rating buttons on phones for good.
 
 ## Next step
-1. After P2-09 is merged, mark it done in the ROADMAP. **P2-10** (up and down swipes on cards that scroll) is next: post the overview first; it needs its own OK.
+1. **P2-10: agree on the approach, then build it.** Proposed on 2026-12-27: on phones, shrink a long card's text until it fits, so nothing scrolls and all four swipes work. Measured with 300-character cards (normal text is 24 px): in portrait everything fits at 16 px or more, 15 px on an iPhone SE. In landscape, lists of about 15 lines or more don't fit at any readable size. For those: scroll, and rate only with a swipe that starts at the end (up, Easy) or at the top (down, Again).
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
