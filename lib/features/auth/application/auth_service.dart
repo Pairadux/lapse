@@ -10,16 +10,20 @@ import 'user_id_migration_service.dart';
 /// auth operations are no-ops and [isAvailable] returns false.
 class AuthService {
   static const _storedUserIdKey = 'stored_user_id';
+  static const _signedOutByUserKey = 'signed_out_by_user';
 
   final UserIdMigrationService _migration;
+  final SupabaseClient? _clientOverride;
 
-  AuthService({UserIdMigrationService? migration})
-    : _migration = migration ?? UserIdMigrationService();
+  AuthService({UserIdMigrationService? migration, SupabaseClient? client})
+    : _migration = migration ?? UserIdMigrationService(),
+      _clientOverride = client;
 
   /// Whether Supabase auth is available (credentials were provided at build time).
-  bool get isAvailable => SupabaseConfig.isConfigured;
+  bool get isAvailable =>
+      _clientOverride != null || SupabaseConfig.isConfigured;
 
-  SupabaseClient get _client => SupabaseConfig.client;
+  SupabaseClient get _client => _clientOverride ?? SupabaseConfig.client;
 
   User? get currentUser => isAvailable ? _client.auth.currentUser : null;
 
@@ -72,11 +76,20 @@ class AuthService {
   Future<void> signOut() async {
     _requireAvailable();
     final userId = _client.auth.currentUser?.id;
-    if (userId != null) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_storedUserIdKey, userId);
-    }
+    final prefs = await SharedPreferences.getInstance();
+    if (userId != null) await prefs.setString(_storedUserIdKey, userId);
+    await prefs.setBool(_signedOutByUserKey, true);
     await _client.auth.signOut(scope: SignOutScope.local);
+  }
+
+  /// Whether this device's account was signed out without the user asking,
+  /// for example because its session expired.
+  Future<bool> wasSignedOutUnexpectedly() async {
+    if (!isAvailable) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return currentSession == null &&
+        prefs.containsKey(_storedUserIdKey) &&
+        !(prefs.getBool(_signedOutByUserKey) ?? false);
   }
 
   /// Send a password reset email.
@@ -132,6 +145,7 @@ class AuthService {
     await _migration.migrateLocalData(userId);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_storedUserIdKey, userId);
+    await prefs.remove(_signedOutByUserKey);
   }
 
   void _requireAvailable() {
