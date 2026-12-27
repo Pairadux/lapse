@@ -2,13 +2,13 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-22 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-27 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-07 are done (#222 to #227, #229), and so is the first part of P2-08 (#230). Left: the second part of P2-08 (approved, not started), then P2-09, P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 328 app tests, 13 server-rule tests (`just test-db`), and `just smoke` all pass.
-- **Not checked yet:** two real devices syncing (P2-02 to P2-05), and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
-- **Server:** every migration is applied, the latest being `limits_block_only_new_rows` (2026-12-22). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
+- **Fixes from the 2026-12-21 review:** P2-01 to P2-07 are done (#222 to #227, #229), and so is the first part of P2-08 (#230). The second part is in review (#232). Left after it: P2-09, P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
+- **Checks on `main`:** analyzer clean, 328 app tests, 13 server-rule tests (`just test-db`), and `just smoke` all pass. On the P2-08 branch: 339 and 18.
+- **Not checked yet:** two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device), and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
+- **Server:** applied up to `limits_block_only_new_rows` (2026-12-22). **`delete_all_study_data` (P2-08) is not applied yet.** It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
@@ -17,16 +17,11 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- None. No open PRs, and no work branches.
+- **P2-08, second part:** branch `feat/delete-account-study-data`, #232. "Delete all study data" clears the account, then the device. Waiting on the owner for two separate OKs: the merge, and applying the migration.
 
 ## Next step
-1. **P2-08, second part: "Delete all study data" also deletes the account's data.** The owner approved this design on 2026-12-22, including the two new RLS policies, so post a short overview and build it. **Applying its migration to the live project needs a separate OK.** The reasons are in DECISIONS.
-   - **Server:** a function `public.delete_all_study_data()`, `SECURITY INVOKER`, with `EXECUTE` revoked from `public` and `anon` and granted to `authenticated`. In one transaction it deletes the caller's reviews and session summaries, and marks all their decks and cards deleted with the text blanked, including rows that were already deleted.
-   - **RLS:** `DELETE` policies on `reviews` and `review_session_summary` (`TO authenticated USING ((select auth.uid()) = user_id)`) and the matching grants. Add tests to `supabase/tests/`, including that another account's rows are untouched.
-   - **App:** extend `StudyDataEraser` (`lib/core/database/`), which Settings calls. Clear the server first, then the device; if the server can't be reached, delete nothing and say so. Signed out, clear only the device, and say that in the dialog. No sync may run meanwhile (`SyncServiceNotifier` guards with `state.isSyncing`).
-   - **Watch out:** CHECK constraints refuse empty text, so blank it with a placeholder. `keep_newest_edit` skips an update older than its row, so set `updated_at` to `now()`. The broadcast triggers send one Realtime message per row, so try it with a large account in `just test-db`.
-   - **Known limit, accepted:** reviews another device made offline before the delete can still arrive afterwards.
-2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime).
+1. **Finish P2-08.** After the owner's OKs, merge, then `just db-push` for `20261227180543_delete_all_study_data.sql`. Until it's applied, deleting while signed in fails with a message and deletes nothing. The migration also changes Realtime notifications to one per statement (DECISIONS, 2026-12-27). Then mark P2-08 done in the ROADMAP.
+2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. **P2-09** is next in the ROADMAP order (post the overview first; it needs its own OK).
 4. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
@@ -38,7 +33,7 @@
 
 ## Gotchas
 - **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
-- `SyncServiceNotifier` can't be unit-tested as it is: `SupabaseConfig` reads compile-time defines. P2-03's upload and P2-05's Sync issues dialog were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
+- `SyncServiceNotifier` can't be unit-tested as it is: `SupabaseConfig` reads compile-time defines. Only `withoutSync` is (`sync_service_test.dart`), because it doesn't touch Supabase. P2-03's upload and P2-05's Sync issues dialog were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
 - **Testing server SQL:** `just test-db` runs the migrations on an embedded Postgres, with small stand-ins for what Supabase provides (`supabase/tests/sync_rules.test.mjs`). It doesn't cover Supabase itself (Auth, Realtime, PostgREST).
 - toastification keeps one global overlay. A widget test that shows a toast must let it finish (`settleToasts` in `card_browser_screen_test.dart`), or the next test's toast never appears.
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
@@ -59,6 +54,7 @@
 - **Two Material libraries (P1-09):** app code imports `package:material_ui/material_ui.dart` (and `cupertino_ui`), never `package:flutter/material.dart`; CI fails on the deprecation info. toastification, flutter_markdown_plus, fl_chart, modern_titlebar_buttons, supabase_flutter, and window_manager still use the legacy library and see the app theme only through `MaterialUiCompatibilityBridge` in `main.dart`, which maps colour scheme, text theme, density, and platform — nothing else. Their types don't mix with ours (`MarkdownStyleSheet.fromTheme` needs the legacy `ThemeData`; use `appMarkdownStyleSheet`). Widget tests have no bridge, so legacy widgets there get the default legacy theme. When all six have migrated, delete the bridge and the legacy import in `markdown_style.dart`.
 - `material_ui` is a separate, faster-moving copy of Material: upgrading it can change visual defaults (1.12 lightened Material 3 barriers, which `AppTheme` pins back to 54%). Read its CHANGELOG and compare `just smoke` screenshots before and after. Take both sets in the same session: the window size follows the Hyprland layout and changes between runs. PIL's `getbbox()` on RGBA images checks only alpha; convert to RGB before diffing.
 - Never read or commit `env.json` (Supabase secrets); its shape is in `env.example.json`. Likewise never read `~/.local/share/co.lapseapp.lapse/shared_preferences.json` — it holds the Supabase session.
+- `AppLoadingIndicator` centers itself, so in a dialog it stretches to the full window height. Use a sized `CircularProgressIndicator` there.
 - Settings sections are indexed by hand (`_sections[n]`, `_navItems`): Account 0, Sync 1, Notifications 2, Data 3, About 4. Keep them in step when adding or removing a section.
 - `StudySessionScreen` mirrors the session in its own `_cards` / `_currentIndex`; they must stay in step with `_session` (rating and undo both set `_cards` from a session).
 - Riverpod 3 throws if `ref` is used in `dispose()`. Capture what you need in `initState`.
