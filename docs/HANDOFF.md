@@ -5,10 +5,10 @@
 **Last updated:** 2026-12-27 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-07 are done (#222 to #227, #229), and so is the first part of P2-08 (#230). The second part is in review (#232). Left after it: P2-09, P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 328 app tests, 13 server-rule tests (`just test-db`), and `just smoke` all pass. On the P2-08 branch: 339 and 18.
-- **Not checked yet:** two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device), and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
-- **Server:** applied up to `limits_block_only_new_rows` (2026-12-22). **`delete_all_study_data` (P2-08) is not applied yet.** It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
+- **Fixes from the 2026-12-21 review:** P2-01 to P2-08 are done (#222 to #227, #229, #230, #232). Left: P2-09, P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
+- **Checks on `main`:** analyzer clean, 339 app tests, 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
+- **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
@@ -17,13 +17,12 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-08, second part:** branch `feat/delete-account-study-data`, #232. "Delete all study data" clears the account, then the device. Waiting on the owner for two separate OKs: the merge, and applying the migration.
+- None, apart from the docs PR that records P2-08.
 
 ## Next step
-1. **Finish P2-08.** After the owner's OKs, merge, then `just db-push` for `20261227180543_delete_all_study_data.sql`. Until it's applied, deleting while signed in fails with a message and deletes nothing. The migration also changes Realtime notifications to one per statement (DECISIONS, 2026-12-27). Then mark P2-08 done in the ROADMAP.
+1. **P2-09** is next in the ROADMAP order. Its overview was posted on 2026-12-27; it needs the owner's OK before work starts.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
-3. **P2-09** is next in the ROADMAP order (post the overview first; it needs its own OK).
-4. Waiting on the owner, whenever they have time:
+3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
@@ -47,7 +46,7 @@
 - In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.
 - End a study session normally before an integration test finishes, and wait for `StudySessionScreen` itself to go (not for the deck name: the study app bar shows it too), then pump one more frame. Tearing the app down with the study screen open, or before its post-frame `SyncServiceNotifier.resume()` runs, throws (Phase 2 item to guard it).
 - **Migrations go through `db push` only**, never just the SQL editor; otherwise the history doesn't record them and a later push re-runs them. If something was applied by hand, record it with `npx supabase migration repair --status applied <version>`.
-- Supabase CLI is 3.x (via `npx`) and this checkout is linked. Login is two-step: `npx supabase login` prints a link (with `session_id=`), then the owner runs `npx supabase login --session <id> --code <code>` in their own terminal. In agent mode, hosted changes (`db push --remote`) refuse to run without `--yes`; pass it only after the owner's OK. Commands target the local Docker stack unless given `--remote`; the `just db-*` recipes pass it where needed. `npx supabase db query --remote --read-only "..."` inspects server data safely.
+- Supabase CLI is 3.x (via `npx`) and this checkout is linked. Login is two-step: `npx supabase login` prints a link (with `session_id=`), then the owner runs `npx supabase login --session <id> --code <code>` in their own terminal. In agent mode, hosted changes (`db push --remote`) refuse to run without `--yes`; pass it only after the owner's OK. Commands target the local Docker stack unless given `--remote`; the `just db-*` recipes pass it where needed. `npx supabase db query --remote --read-only "..."` inspects server data safely. To check privileges with it, use `has_table_privilege(...)`: `information_schema` hides other roles' grants from its read-only role.
 - Android builds only in CI (no Android SDK locally; `enable-android: false` in the owner's Flutter config). Each Android fix costs a ~5-minute CI round; read the whole Gradle error, and check JDK/Gradle/AGP compatibility first (AGP 9 lint needs JDK 21). The `compileSdk` ≥ 36 override in `android/build.gradle.kts` must stay until the four plugins it names are upgraded.
 - `release.yml` runs only on `v*` tags, so its P1-13 action bumps (upload-artifact v7, download-artifact v8, action-gh-release v3) are untested until the next release. If that run fails, check those steps first.
 - Merging: only `gh pr merge --rebase` works (the ruleset blocks squash), and the `check` job must be green. `just smoke 2>&1 | tail` hides a failure behind `tail`'s exit code; check for "All tests passed!".
