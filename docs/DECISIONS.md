@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — Sync problems show as an icon on the home screen (P2-09)
+- **Decision:** a cloud icon next to the Settings gear, on the home screen only, for four cases: signed out without asking, app too old, sync failing twice in a row, and refused items. Nothing while offline, without an account, or after signing out on purpose. Failed syncs are retried after 1, 5, 15, then every 30 minutes, and requests made during a sync run right after it.
+- **Why:** the owner's desktop was signed out for days before anyone noticed. The home screen is passed all the time, and a message on every failure would be noise. Waiting for the second failure hides a brief hiccup. The SDK reports an expired session as a normal sign-out, so the app stores a flag when the user signs out; installs from before the flag treat a missing session as signed out by accident.
+
 ## 2026-12-27 — Devices are notified once per write, not once per row (P2-08)
 - **Decision:** the four broadcast triggers run per statement, and take the account from `auth.uid()` instead of the row. An upsert sends two messages, because it counts as an insert and an update. The app shows a blocking "Deleting…" dialog and gives up on the server after 30 seconds.
 - **Why:** measured on an embedded Postgres, deleting a full account (100 decks, 10,000 cards, 10,000 reviews, 5,000 summaries) sent 15,100 messages and took 1.2 s; now it sends 3 and takes 0.4 s. Realtime's Free plan allows 100 messages a second and disconnects clients above that. Devices only use a message as a signal to pull, so one is enough. The cost: a change made outside the API (dashboard, migration) has no `auth.uid()` and notifies nobody; devices get it with their next sync. The dialog is there because the delete now takes a network round trip, and could otherwise be started twice or left halfway.

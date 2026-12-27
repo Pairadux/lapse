@@ -5,8 +5,8 @@
 **Last updated:** 2026-12-27 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-08 are done (#222 to #227, #229, #230, #232). Left: P2-09, P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 339 app tests, 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Fixes from the 2026-12-21 review:** P2-01 to P2-08 are done (#222 to #227, #229, #230, #232). P2-09 is in review (#234). Left: P2-10 and P2-11. After those come the 1.0 features, P2-12 on.
+- **Checks on `main`:** analyzer clean, 339 app tests, 18 server-rule tests (`just test-db`), and `just smoke` all pass. On the P2-09 branch: 354 app tests.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
 - **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -17,11 +17,11 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- None, apart from the docs PR that records P2-08.
+- **P2-09:** branch `feat/sync-attention`, #234. Warning icon on the home screen, automatic retries, no dropped sync requests. No server changes. Waiting for the owner's OK to merge.
 
 ## Next step
-1. **P2-09** is next in the ROADMAP order. Its overview was posted on 2026-12-27; it needs the owner's OK before work starts.
-2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
+1. After P2-09 is merged, mark it done in the ROADMAP. **P2-10** (up and down swipes on cards that scroll) is next: post the overview first; it needs its own OK.
+2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
@@ -32,7 +32,7 @@
 
 ## Gotchas
 - **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
-- `SyncServiceNotifier` can't be unit-tested as it is: `SupabaseConfig` reads compile-time defines. Only `withoutSync` is (`sync_service_test.dart`), because it doesn't touch Supabase. P2-03's upload and P2-05's Sync issues dialog were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
+- **Testing `SyncServiceNotifier`:** the queue, retries and pausing are unit-tested by overriding `build`, `canSync`, `checkMinVersion` and `transfer` (`sync_service_test.dart`). The real `build` reads Supabase's compile-time defines, so its auth and lifecycle triggers aren't covered. P2-03's upload, P2-05's Sync issues dialog and P2-09's signed-out warning were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
 - **Testing server SQL:** `just test-db` runs the migrations on an embedded Postgres, with small stand-ins for what Supabase provides (`supabase/tests/sync_rules.test.mjs`). It doesn't cover Supabase itself (Auth, Realtime, PostgREST).
 - toastification keeps one global overlay. A widget test that shows a toast must let it finish (`settleToasts` in `card_browser_screen_test.dart`), or the next test's toast never appears.
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).

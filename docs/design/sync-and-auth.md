@@ -32,7 +32,6 @@ The app works fully without network. Sync is optional and an account is never re
 **Conflict resolution:** the newest edit wins, by `updated_at`: the time of the edit on the device that made it. The pull compares it for rows with pending changes, and the server's `keep_newest_edit` trigger skips an update older than its own row (P2-02). A skipped push still reports success, and the pull that follows brings the newer row. The server holds times in the future to its own clock.
 
 **Known gaps** (2026-12-21 review; details and status in ROADMAP):
-- P2-09 — a sync requested during another is dropped (except the debounced one after a local write, which waits its turn), a failed one isn't retried, and only Settings shows it.
 - P2-11 — pulled rows are inserted with every column the server sends, so a new server column breaks pulls on older builds. Until that's fixed, raise `min_app_version` in the same migration that adds a column (as P1-02 and P1-03 did together).
 
 **Triggers:**
@@ -42,7 +41,13 @@ The app works fully without network. Sync is optional and an account is never re
 - Connectivity restored: flush pending changes. An offline/online snackbar shows on transitions.
 - Realtime notification: pull. The server sends one per statement, not per row, so a big import or delete stays under Realtime's rate limit (P2-08).
 
-**Study session isolation:** `SyncService.pause()` / `resume()`. While studying, pushes are queued and Realtime notifications ignored; ending the session flushes. When the app goes to the background, and when the last card is rated, `pushNow()` uploads without pulling, so the open session's cards can't change under it. It leaves out the review that can still be undone, because devices that already pulled a review never hear that it was deleted; that review goes with the next sync (P2-03).
+**Requests, retries and warnings (P2-09):**
+- Every automatic trigger goes through `requestSync()`. If a sync is running or a study session is open, the request is remembered, and one sync runs right after, however many asked.
+- A failed sync is tried again after 1, 5, 15, then every 30 minutes. Not while offline (coming back online syncs) or when the app is below `min_app_version`.
+- `syncAttentionProvider` says why sync needs the user: signed out without asking, app too old, two failures in a row, or refused items. The home screen shows it as a cloud icon that opens Settings.
+- An expired session and a normal sign-out look the same to the Supabase SDK, so `AuthService.signOut` stores a flag (`signed_out_by_user`). A saved `user_id` without a session or that flag means the user was signed out.
+
+**Study session isolation:** `SyncService.pause()` / `resume()`. While studying, sync requests wait, Realtime ones included; ending the session runs one. When the app goes to the background, and when the last card is rated, `pushNow()` uploads without pulling, so the open session's cards can't change under it. It leaves out the review that can still be undone, because devices that already pulled a review never hear that it was deleted; that review goes with the next sync (P2-03).
 
 ## Soft-delete purge
 
