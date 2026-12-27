@@ -1100,7 +1100,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final statusSubtitle = !isConfigured
         ? 'Unavailable in this build'
         : !isSignedIn
-        ? 'Not signed in'
+        ? syncState.wasSignedOut
+              ? "You've been signed out. Sign in to sync again."
+              : 'Not signed in'
         : syncState.lastError != null
         ? 'Error: ${syncState.lastError}'
         : syncState.lastSyncTime != null
