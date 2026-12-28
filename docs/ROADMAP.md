@@ -119,7 +119,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 
 **Engineering** (no direct user-facing change; each still needs an OK)
 - `riverpod_lint` and stricter analyzer rules (`unawaited_futures`, `discarded_futures`, strict casts/inference)
-- Move study-session state into a Notifier (`studySessionProvider` exists but is unused); split the 1,500-line `settings_screen.dart` (auth flows into the auth feature)
+- Move study-session state into a Notifier; split the 1,500-line `settings_screen.dart` (auth flows into the auth feature)
 - Route by ID instead of `extra` maps (`app_router.dart:62-84`, #119)
 - `drift` instead of raw `sqflite` (reactive queries replace manual `ref.invalidate`, the shared cause of P2-01, P2-07 and P2-08a; typed schema; migration tests) — new dependency
 - Code-generated models (`freezed` or `dart_mappable`) — new dependency
