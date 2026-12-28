@@ -2,6 +2,7 @@ import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
+import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:sqflite/sqflite.dart';
@@ -187,12 +188,12 @@ class DeckRepository {
   /// Pass [parentId] = null for root decks, or a deck ID for its children.
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async {
     final db = await _dbHelper.database;
-    final now = DateTime.now().toUtc().toIso8601String();
+    final dueArgs = DueRule(DateTime.now()).sqlArgs;
 
     final parentCondition = parentId != null
         ? '${DatabaseConstants.colParentId} = ?'
         : '${DatabaseConstants.colParentId} IS NULL';
-    final args = parentId != null ? [parentId, now] : [now];
+    final args = [?parentId, ...dueArgs];
 
     final rows = await db.rawQuery('''
       WITH RECURSIVE
@@ -222,7 +223,7 @@ class DeckRepository {
         SELECT
           dt.anchor_id,
           COUNT(c.${DatabaseConstants.colCardId}) AS card_count,
-          SUM(CASE WHEN c.${DatabaseConstants.colDueDate} <= ? THEN 1 ELSE 0 END) AS due_count
+          SUM(CASE WHEN ${DueRule.sql('c')} THEN 1 ELSE 0 END) AS due_count
         FROM descendants dt
         LEFT JOIN ${DatabaseConstants.tableCards} c
           ON c.${DatabaseConstants.colDeckId} = dt.${DatabaseConstants.colDeckId}
@@ -249,7 +250,7 @@ class DeckRepository {
     String deckId,
   ) async {
     final db = await _dbHelper.database;
-    final now = DateTime.now().toUtc().toIso8601String();
+    final dueArgs = DueRule(DateTime.now()).sqlArgs;
 
     final rows = await db.rawQuery(
       '''
@@ -266,13 +267,13 @@ class DeckRepository {
       )
       SELECT
         COUNT(c.${DatabaseConstants.colCardId}) AS card_count,
-        COALESCE(SUM(CASE WHEN c.${DatabaseConstants.colDueDate} <= ? THEN 1 ELSE 0 END), 0) AS due_count
+        COALESCE(SUM(CASE WHEN ${DueRule.sql('c')} THEN 1 ELSE 0 END), 0) AS due_count
       FROM descendants dt
       LEFT JOIN ${DatabaseConstants.tableCards} c
         ON c.${DatabaseConstants.colDeckId} = dt.${DatabaseConstants.colDeckId}
         AND c.${DatabaseConstants.colIsDeleted} = 0
     ''',
-      [deckId, now],
+      [deckId, ...dueArgs],
     );
 
     final row = rows.first;

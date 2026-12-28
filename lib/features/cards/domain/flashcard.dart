@@ -4,7 +4,15 @@ import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:uuid/uuid.dart';
 import 'package:lapse/core/database/database_constants.dart';
 
-enum CardState { newCard, learning, review, relearning }
+enum CardState {
+  newCard,
+  learning,
+  review,
+  relearning;
+
+  /// Whether a card in this state comes back after minutes, not days.
+  bool get isLearning => this == learning || this == relearning;
+}
 
 class Flashcard extends Equatable {
   /// Longest front or back text the app accepts. The server allows 2,000;
@@ -86,6 +94,8 @@ class Flashcard extends Equatable {
       userId: '',
     );
   }
+
+  bool get isLearning => cardState.isLearning;
 
   // Sentinel to distinguish "not provided" from "set to null" for nullable int fields.
   static const int _stepUnset = -1;

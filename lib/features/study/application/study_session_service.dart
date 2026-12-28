@@ -2,6 +2,7 @@ import 'package:lapse/features/study/application/fsrs_service.dart';
 import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/domain/review.dart';
 import 'package:lapse/features/study/domain/study_session.dart';
+import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 
 /// Manages study session flow and card rating
@@ -89,7 +90,7 @@ class StudySessionService {
 
     final nextIndex = session.currentIndex + 1;
     final upcoming = session.cards.sublist(nextIndex);
-    if (_isLearning(updatedCard)) upcoming.add(updatedCard);
+    if (updatedCard.isLearning) upcoming.add(updatedCard);
 
     return StudySession(
       deckId: session.deckId,
@@ -118,24 +119,19 @@ class StudySessionService {
     List<Flashcard> upcoming,
     DateTime now,
   ) {
-    bool isDue(Flashcard card) => !card.dueDate.isAfter(now);
+    final isDue = DueRule(now).isDue;
+    final soon = now.add(learnAheadLimit);
     Flashcard? earliest(Iterable<Flashcard> cards) => cards.isEmpty
         ? null
         : cards.reduce((a, b) => b.dueDate.isBefore(a.dueDate) ? b : a);
 
     final next =
-        earliest(upcoming.where((card) => _isLearning(card) && isDue(card))) ??
+        earliest(upcoming.where((card) => card.isLearning && isDue(card))) ??
         upcoming.where(isDue).firstOrNull ??
-        earliest(upcoming);
-    if (next == null || next.dueDate.isAfter(now.add(learnAheadLimit))) {
-      return [];
-    }
+        earliest(upcoming.where((card) => !card.dueDate.isAfter(soon)));
+    if (next == null) return [];
     return [next, ...upcoming.where((card) => !identical(card, next))];
   }
-
-  static bool _isLearning(Flashcard card) =>
-      card.cardState == CardState.learning ||
-      card.cardState == CardState.relearning;
 }
 
 class StudySessionResult {

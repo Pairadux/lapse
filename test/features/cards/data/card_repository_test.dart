@@ -5,6 +5,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
+import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
@@ -48,6 +49,7 @@ void main() {
     DateTime? dueDate,
     DateTime? createdAt,
     DateTime? updatedAt,
+    CardState state = CardState.newCard,
   }) {
     final now = DateTime.now();
     final created = createdAt ?? now;
@@ -65,7 +67,7 @@ void main() {
       scheduledDays: 0,
       reps: 0,
       lapses: 0,
-      cardState: CardState.newCard,
+      cardState: state,
     );
   }
 
@@ -516,14 +518,17 @@ void main() {
       final future = now.add(const Duration(hours: 1));
 
       await cardRepo.create(makeCard(id: 'c-very-past', dueDate: past));
-      // Set c-recent due date to just after 'recent'
+      // Learning cards are due to the minute; others are due all day.
       await cardRepo.create(
         makeCard(
           id: 'c-recent',
           dueDate: recent.add(const Duration(minutes: 1)),
+          state: CardState.learning,
         ),
       );
-      await cardRepo.create(makeCard(id: 'c-future', dueDate: future));
+      await cardRepo.create(
+        makeCard(id: 'c-future', dueDate: future, state: CardState.learning),
+      );
 
       // Query as of now - should get both past cards
       final all = await cardRepo.getDueCards('deck-1', asOf: now);
@@ -533,6 +538,32 @@ void main() {
       final filtered = await cardRepo.getDueCards('deck-1', asOf: recent);
       expect(filtered, hasLength(1));
       expect(filtered.first.cardId, 'c-very-past');
+    });
+
+    test('finds the same cards as the due rule', () async {
+      await insertParentDeck();
+      final now = DateTime(2026, 6, 15, 8);
+      final cards = [
+        for (final state in CardState.values)
+          for (final (i, dueDate) in [
+            DateTime(2026, 6, 14, 20),
+            now,
+            DateTime(2026, 6, 15, 8, 1),
+            DateTime(2026, 6, 16, 3, 59),
+            DateTime(2026, 6, 16, 4),
+          ].indexed)
+            makeCard(id: '${state.name}-$i', dueDate: dueDate, state: state),
+      ];
+      for (final card in cards) {
+        await cardRepo.create(card);
+      }
+
+      final due = await cardRepo.getDueCards('deck-1', asOf: now);
+
+      expect(due.map((c) => c.cardId).toSet(), {
+        for (final card in cards.where(DueRule(now).isDue)) card.cardId,
+      });
+      expect(due, hasLength(4 + 4 + 2 + 2));
     });
 
     test('returns results ordered by due date', () async {

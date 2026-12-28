@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/core/utils/refresh_on_resume.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
@@ -154,8 +155,7 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
 
     final deletedCard = current.cards[cardIndex];
     final updatedCards = [...current.cards]..removeAt(cardIndex);
-    final now = DateTime.now();
-    final wasDue = !deletedCard.dueDate.isAfter(now);
+    final wasDue = DueRule(DateTime.now()).isDue(deletedCard);
 
     state = AsyncData(
       current.copyWith(
