@@ -35,6 +35,34 @@ void main() {
     await deleteDatabase(await dbPath());
   });
 
+  test(
+    'countByStudyDay counts reviews before 4am for the day before',
+    () async {
+      for (final time in [
+        DateTime(2026, 6, 14, 12),
+        DateTime(2026, 6, 15, 4),
+        DateTime(2026, 6, 15, 23, 30),
+        DateTime(2026, 6, 16, 3, 59),
+      ]) {
+        await repository.addReview(
+          Review(
+            cardId: 'test_card',
+            reviewedAt: time,
+            rating: Rating.good,
+            scheduledDays: 3,
+            elapsedDays: 0,
+            state: CardState.review,
+          ),
+        );
+      }
+
+      expect(await repository.countByStudyDay(), {
+        DateTime(2026, 6, 14): 1,
+        DateTime(2026, 6, 15): 3,
+      });
+    },
+  );
+
   group('ReviewRepository CRUD Tests', () {
     test('Should persist a new review record (Create)', () async {
       // Creates a test Review object

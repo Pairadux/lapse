@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/domain/sync_status.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/study/domain/review.dart';
 
@@ -69,6 +70,21 @@ class ReviewRepository {
       [since.toUtc().toIso8601String(), CardState.newCard.index],
     );
     return rows.first['c'] as int;
+  }
+
+  /// How many reviews were done on each study day that has any.
+  Future<Map<DateTime, int>> countByStudyDay() async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT ${StudyDay.sqlOf(DatabaseConstants.colReviewedAt)} AS day, '
+      'COUNT(*) AS c '
+      'FROM ${DatabaseConstants.tableReviews} '
+      'GROUP BY day',
+    );
+    return {
+      for (final row in rows)
+        DateTime.parse(row['day'] as String): row['c'] as int,
+    };
   }
 
   /// Returns all reviews with pending sync status.
