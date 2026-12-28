@@ -6,9 +6,9 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover) is in review; P2-14 (daily new-card limit) comes after it.
-- **Checks:** analyzer clean, 508 app tests and `just smoke` pass on P2-13's branch. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, and P2-21's tags); and a phone (P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
+- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover, #241) is done too. P2-14 (daily new-card limit) is in review; P2-15 (study everything due) comes after it.
+- **Checks:** analyzer clean, 522 app tests and `just smoke` pass on P2-14's branch. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, and P2-14's shared count of new cards); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
@@ -18,10 +18,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-13** (day rollover): branch `feat/day-rollover`, PR #241. The code is complete. It waits for the owner's OK to merge.
+- **P2-14** (daily new-card limit): branch `feat/new-card-limit`, PR #242. The code is complete. It waits for the owner's OK to merge.
 
 ## Next step
-1. Once P2-13 is merged: mark it done in ROADMAP, then propose **P2-14** (daily new-card limit). It needs the owner's OK, and an answer on whether the limit syncs between devices or is set on each (settings are per device today).
+1. Once P2-14 is merged: mark it done in ROADMAP, then propose **P2-15** (study everything due from the home screen). Its queue is ready: `CardRepository.getDueCards` takes a list of decks. It needs the owner's OK.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).

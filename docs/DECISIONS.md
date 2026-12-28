@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — How the daily new-card limit works (P2-14)
+- **Decision:** one limit covers all decks together, 20 by default. It's kept per device for now; the owner wants settings to sync eventually, so it's a plain number behind one provider, and Settings also shows a value that isn't one of its choices. How many new cards were started today is counted from the review history (reviews whose card was new, since 4am), fresh each time (`NewCardAllowance`).
+- **Decision:** a new card counts as new, never as due. Decks show "5 due · 20 new", All cards marks it "New", and the stats forecast leaves it out. A session has all the due cards first, in order of due date across its decks, then new ones, oldest first.
+- **Decision:** when nothing is left for today but new cards are waiting, Study offers another day's worth. That's for one session and isn't stored.
+- **Why:** reviews already sync, so new cards started on one device count on the other without syncing anything else. A cached count would be one more thing for every screen to refresh, the cause of P2-01 and P2-07. If new cards counted as due, importing 300 would look like 300 due today. An extra batch that raised the day's limit would need storing per day, and syncing later.
+
 ## 2026-12-28 — A study day runs from 4am to 4am (P2-13)
 - **Decision:** a review is due from the start of the study day its due date falls in. Cards in learning keep their exact times. The hour is fixed at 4am local time; it isn't a setting (owner, 2026-12-28). `DueRule` decides what's due, for loaded cards and in queries, and `StudyDay` holds the day itself, which the stats forecast and the reminders also go by. Stored due dates stay exact times, so nothing changes in the database or on the server.
 - **Decision:** the days since a card's last review are counted in study days too, both for FSRS and in the review history (`elapsed_days`). The `fsrs` package counts whole 24-hour blocks, so `FsrsService` hands it a last review that is a whole number of days ago.
