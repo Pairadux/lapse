@@ -6,8 +6,8 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text) is in review; P2-21 (tags) is next.
-- **Checks on `main`:** analyzer clean, 393 app tests (460 with P2-12), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Features for 1.0:** P2-12 (Japanese text) is done (#237); P2-21 (tags) is next.
+- **Checks on `main`:** analyzer clean, 460 app tests (462 with the quote fix), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -18,10 +18,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-12:** branch `feat/japanese-text`, PR open, built and tested. The merge needs the owner's OK.
+- **Quote contrast** (the owner asked for it, 2026-12-27): branch `fix/quote-contrast`. Quotes on cards were grey on light blue; now they have a dark box.
 
 ## Next step
-1. **Merge P2-12** once the owner says so, then propose **P2-21** (tags on cards). It needs its own OK, and a server migration, which needs one too.
+1. **P2-21** (tags on cards): the owner said to continue with it after P2-12. Settle its design with them first; its server migration needs its own OK before it's applied.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
@@ -29,7 +29,6 @@
 
 ## Open questions for the owner
 - On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
-- Quotes (`> text`) are drawn as grey text on a light-blue box, the Markdown package's default for light themes, and hard to read on the dark card. It was like this before P2-12. Fix it with a dark box?
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
