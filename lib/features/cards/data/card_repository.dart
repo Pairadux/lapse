@@ -10,10 +10,8 @@ import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CardRepository {
-  /// The study day a card is due on, as [StudyDay.of] counts them.
-  static const _dueStudyDay =
-      "DATE(${DatabaseConstants.colDueDate}, 'localtime', "
-      "'-${StudyDay.rolloverHour} hours')";
+  /// The study day a card is due on.
+  static final _dueStudyDay = StudyDay.sqlOf(DatabaseConstants.colDueDate);
 
   final DatabaseHelper _dbHelper;
   final AuthService _authService;
