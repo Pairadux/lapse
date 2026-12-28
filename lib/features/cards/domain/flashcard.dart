@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:lapse/core/domain/sync_status.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:uuid/uuid.dart';
 import 'package:lapse/core/database/database_constants.dart';
 
@@ -14,6 +15,7 @@ class Flashcard extends Equatable {
   final String deckId; // Parent deck
   final String front; // Question/prompt side
   final String back; // Answer side
+  final List<String> tags; // Tidied, see CardTags
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDeleted; // Soft delete for sync
@@ -38,6 +40,7 @@ class Flashcard extends Equatable {
     required this.deckId,
     required this.front,
     required this.back,
+    this.tags = const [],
     required this.createdAt,
     required this.updatedAt,
     this.isDeleted = false,
@@ -60,6 +63,7 @@ class Flashcard extends Equatable {
     required String deckId,
     required String front,
     required String back,
+    List<String> tags = const [],
   }) {
     final now = DateTime.now();
     return Flashcard(
@@ -67,6 +71,7 @@ class Flashcard extends Equatable {
       deckId: deckId,
       front: front,
       back: back,
+      tags: tags,
       dueDate: now,
       stability: 0.0,
       difficulty: 0.0,
@@ -89,6 +94,7 @@ class Flashcard extends Equatable {
     String? deckId,
     String? front,
     String? back,
+    List<String>? tags,
     DateTime? updatedAt,
     bool? isDeleted,
     DateTime? dueDate,
@@ -109,6 +115,7 @@ class Flashcard extends Equatable {
       deckId: deckId ?? this.deckId,
       front: front ?? this.front,
       back: back ?? this.back,
+      tags: tags ?? this.tags,
       createdAt: createdAt, // immutable — set at creation
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -134,6 +141,7 @@ class Flashcard extends Equatable {
       DatabaseConstants.colDeckId: deckId,
       DatabaseConstants.colFront: front,
       DatabaseConstants.colBack: back,
+      DatabaseConstants.colTags: CardTags.encode(tags),
       DatabaseConstants.colCreatedAt: createdAt.toUtc().toIso8601String(),
       DatabaseConstants.colUpdatedAt: updatedAt.toUtc().toIso8601String(),
       DatabaseConstants.colIsDeleted: isDeleted ? 1 : 0,
@@ -160,6 +168,7 @@ class Flashcard extends Equatable {
       deckId: map[DatabaseConstants.colDeckId] as String,
       front: map[DatabaseConstants.colFront] as String,
       back: map[DatabaseConstants.colBack] as String,
+      tags: CardTags.decode(map[DatabaseConstants.colTags] as String),
       createdAt: DateTime.parse(map[DatabaseConstants.colCreatedAt] as String),
       updatedAt: DateTime.parse(map[DatabaseConstants.colUpdatedAt] as String),
       isDeleted: map[DatabaseConstants.colIsDeleted] == 1,
@@ -186,6 +195,7 @@ class Flashcard extends Equatable {
     deckId,
     front,
     back,
+    tags,
     createdAt,
     updatedAt,
     isDeleted,

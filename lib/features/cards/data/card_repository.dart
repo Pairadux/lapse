@@ -2,6 +2,7 @@ import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:sqflite/sqflite.dart';
@@ -231,13 +232,14 @@ class CardRepository {
     return updated;
   }
 
-  /// Saves new text for a card and leaves its schedule, deck, and everything
+  /// Saves a card's text and tags and leaves its schedule, deck, and everything
   /// else as stored, since the caller's copy of the card may be out of date.
   /// Returns false, writing nothing, if the card was deleted.
   Future<bool> updateText(
     String cardId, {
     required String front,
     required String back,
+    required List<String> tags,
   }) async {
     final db = await _dbHelper.database;
     final changed = await db.update(
@@ -245,6 +247,7 @@ class CardRepository {
       {
         DatabaseConstants.colFront: front,
         DatabaseConstants.colBack: back,
+        DatabaseConstants.colTags: CardTags.encode(tags),
         DatabaseConstants.colUpdatedAt: DateTime.now()
             .toUtc()
             .toIso8601String(),

@@ -144,6 +144,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           widget.card!.cardId,
           front: _textToSave(_frontController),
           back: _textToSave(_backController),
+          tags: widget.card!.tags,
         );
         if (!saved) {
           if (mounted) {

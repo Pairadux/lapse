@@ -37,10 +37,11 @@ class _FakeCardRepository extends CardRepository {
     String cardId, {
     required String front,
     required String back,
+    required List<String> tags,
   }) async {
     final row = rows[cardId];
     if (row == null || row.isDeleted) return false;
-    rows[cardId] = row.copyWith(front: front, back: back);
+    rows[cardId] = row.copyWith(front: front, back: back, tags: tags);
     return true;
   }
 

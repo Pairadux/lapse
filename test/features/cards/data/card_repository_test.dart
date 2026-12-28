@@ -144,7 +144,12 @@ void main() {
     expect(before.syncStatus, SyncStatus.synced);
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
-    final saved = await cardRepo.updateText('card-1', front: 'F', back: 'B');
+    final saved = await cardRepo.updateText(
+      'card-1',
+      front: 'F',
+      back: 'B',
+      tags: const ['verb'],
+    );
 
     expect(saved, isTrue);
     final after = (await cardRepo.getById('card-1'))!;
@@ -154,6 +159,7 @@ void main() {
       before.copyWith(
         front: 'F',
         back: 'B',
+        tags: ['verb'],
         updatedAt: after.updatedAt,
         syncStatus: SyncStatus.pending,
       ),
@@ -165,7 +171,15 @@ void main() {
     await cardRepo.create(makeCard());
     await cardRepo.delete('card-1');
 
-    expect(await cardRepo.updateText('card-1', front: 'F', back: 'B'), isFalse);
+    expect(
+      await cardRepo.updateText(
+        'card-1',
+        front: 'F',
+        back: 'B',
+        tags: const ['verb'],
+      ),
+      isFalse,
+    );
     expect(await cardRepo.getById('card-1'), isNull);
   });
 
