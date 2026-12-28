@@ -18,16 +18,20 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- None. P2-21 was the last one, merged with the owner's OK.
+- No code in progress. This handoff is on branch `docs/handoff-day-rollover` with a PR open; the owner stopped for the night before it could be merged, so ask first thing.
 
 ## Next step
-1. Propose **P2-13** (day rollover). It needs its own OK.
+1. **P2-13** (day rollover) was proposed on 2026-12-27 and waits for the owner's answer: start it, and is the hour fixed or a setting (Open questions)? The proposal:
+   - Reviews due before the next 4am count as due today. Learning and relearning cards keep their exact step times.
+   - One shared rule for "due". Today these each work it out: `CardRepository.getDueCards`, `countDueByDeckId`, `getDueDateCounts` and `getDistinctDueDates`, two queries in `DeckRepository`, `deck_detail_provider.dart`, `StudySessionService`'s queue (which must keep learning steps to the minute), the Due badge in `card_list_item.dart`, and `DueForecast`.
+   - Check that reviewing a few hours early gives sensible FSRS intervals, and that due reminders agree with the new rule.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
+- **Day rollover (P2-13):** may it start, and is the hour fixed at 4am (the agent's recommendation) or a setting?
 - On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
