@@ -80,7 +80,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 | ID | Item | Notes | Status |
 |----|------|-------|--------|
 | P2-12 | **Japanese text on cards** (#188). Furigana above kanji; bold that works next to Japanese punctuation; Japanese character shapes on every device. | Stored as Anki writes it, `食[た]べる`, and typed in `（ ）`, `「 」` or `[ ]` (Settings → Cards). Lists, search and duplicate checks skip the readings; the AI prompt explains the format (`docs/import-format.md`). Decisions in DECISIONS (2026-12-27) | done (#237) — still to check on the iPhone: the character shapes, and typing with its Japanese keyboard. Known gap: in a link, a word with furigana can't be tapped |
-| P2-21 | **Tags** on cards (owner, 2026-12-21: most useful when an AI makes the cards). An optional `tags` list in the JSON import and the AI prompt, edit them on a card, filter All cards by them. | Tags nest with a slash (`japanese/people/family`; owner, 2026-12-27). Also a `tags` column in CSV. Local schema v9 downloads everything again once. Tags move to notes in the Note/Card split. Studying by tag can come later. Decisions in DECISIONS (2026-12-27) | in-review — the server migration must be applied before the merge |
+| P2-21 | **Tags** on cards (owner, 2026-12-21: most useful when an AI makes the cards). An optional `tags` list in the JSON import and the AI prompt, edit them on a card, filter All cards by them. | Tags nest with a slash (`japanese/people/family`; owner, 2026-12-27). Also a `tags` column in CSV. Local schema v9 downloads everything again once. Tags move to notes in the Note/Card split. Studying by tag can come later. Decisions in DECISIONS (2026-12-27) | in-review — server migration applied 2026-12-27 |
 | P2-13 | **Day rollover.** Everything due before the next rollover (e.g. 4am) counts as due today, not only what's due by this exact minute. | Shares its due-count logic with P2-07 | todo |
 | P2-14 | **Daily new-card limit**, separate from reviews (#169), with reviews first. A setting, 20 by default, with a way to study more new cards on a day you want to. | Today every new card is due the moment it's created, and the queue sorts by due date, so an import of 300 cards also goes ahead of reviews that come due after it. Needs P2-06: counting today's new cards relies on the recorded state. Settings are per device, so decide whether this one and the rollover hour sync | todo |
 | P2-15 | **Study everything due** from the home screen, across all decks. | The study screen already takes a list of decks, but loads them one after another, so mix them by due date | todo |
@@ -94,6 +94,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 
 - **Reverse and cloze cards** via the Note/Card split (#149, `docs/note-card-rework-plan.md`). Not for 1.0, but new work should make it easier: see DECISIONS (2026-12-21) for the ground rules. The plan wipes local data at cutover; it must be rewritten to migrate it.
 - Pausing (suspending) a card
+- Renaming a tag, or one level of a nested tag, on every card that has it (owner, 2026-12-27: wanted at some point, not needed now)
 - Importing Anki decks (`.apkg`): not a priority (owner, 2026-12-21)
 - Desired-retention setting (fixed at 90%, FSRS's default)
 - Light theme (the app is dark-only) · reduced motion (#168)
