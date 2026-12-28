@@ -1,8 +1,41 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/database/database_constants.dart';
+import 'package:lapse/features/cards/data/card_repository.dart';
+
+/// The cards table before v9 added tags, for databases of older versions.
+const _cardsTableV8 = '''
+  CREATE TABLE cards (
+    card_id        TEXT PRIMARY KEY,
+    deck_id        TEXT NOT NULL REFERENCES decks(deck_id) ON DELETE CASCADE,
+    front          TEXT NOT NULL,
+    back           TEXT NOT NULL,
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL,
+    is_deleted     INTEGER NOT NULL DEFAULT 0,
+    due_date       TEXT NOT NULL,
+    stability      REAL NOT NULL DEFAULT 0.0,
+    difficulty     REAL NOT NULL DEFAULT 0.0,
+    elapsed_days   INTEGER NOT NULL DEFAULT 0,
+    scheduled_days INTEGER NOT NULL DEFAULT 0,
+    reps           INTEGER NOT NULL DEFAULT 0,
+    lapses         INTEGER NOT NULL DEFAULT 0,
+    last_review    TEXT,
+    card_state     INTEGER NOT NULL DEFAULT 0,
+    step           INTEGER,
+    user_id        TEXT NOT NULL,
+    sync_status    TEXT NOT NULL DEFAULT 'synced'
+  )
+''';
+
+/// Everything a v7 or v8 database holds; v8 changed no tables.
+final _createStatementsV8 = [
+  for (final sql in DatabaseConstants.createStatements)
+    sql == DatabaseConstants.createCardsTable ? _cardsTableV8 : sql,
+];
 
 void main() {
   // Use FFI-backed sqflite so tests run on desktop without a real device.
@@ -12,6 +45,7 @@ void main() {
   late DatabaseHelper helper;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     helper = DatabaseHelper.forTesting(dbName: 'test_db_helper.db');
   });
 
@@ -316,14 +350,14 @@ void main() {
         // Written by the old app: local time without an offset.
         final localReviewTime = DateTime(2026, 3, 1, 21, 30);
 
-        // These tables are unchanged since v5; later versions add others.
+        // Apart from cards, these tables are unchanged since v5.
         final v5 = await openDatabase(
           path,
           version: 5,
           onCreate: (db, _) async {
             for (final sql in [
               DatabaseConstants.createDecksTable,
-              DatabaseConstants.createCardsTable,
+              _cardsTableV8,
               DatabaseConstants.createReviewsTable,
               DatabaseConstants.createReviewSessionSummaryTable,
             ]) {
@@ -403,12 +437,11 @@ void main() {
     await deleteDatabase(path);
     addTearDown(() => deleteDatabase(path));
 
-    // The tables are unchanged since v7.
     final v7 = await openDatabase(
       path,
       version: 7,
       onCreate: (db, _) async {
-        for (final sql in DatabaseConstants.createStatements) {
+        for (final sql in _createStatementsV8) {
           await db.execute(sql);
         }
       },
@@ -488,5 +521,57 @@ void main() {
     for (final r in rows) {
       expect(r[DatabaseConstants.colSyncStatus], 'pending');
     }
+  });
+
+  test('v9 migration gives cards tags and pulls everything again', () async {
+    const dbName = 'test_v9_migration.db';
+    final path = join(await getDatabasesPath(), dbName);
+    await deleteDatabase(path);
+    addTearDown(() => deleteDatabase(path));
+    SharedPreferences.setMockInitialValues({
+      'last_pull_timestamp': '2026-05-01T00:00:00.000Z',
+      'user_id': 'user-1',
+    });
+
+    final v8 = await openDatabase(
+      path,
+      version: 8,
+      onCreate: (db, _) async {
+        for (final sql in _createStatementsV8) {
+          await db.execute(sql);
+        }
+      },
+    );
+    final now = DateTime.utc(2026, 5, 1).toIso8601String();
+    await v8.insert(DatabaseConstants.tableDecks, {
+      DatabaseConstants.colDeckId: 'deck-1',
+      DatabaseConstants.colDeckName: 'Deck',
+      DatabaseConstants.colUserId: 'user-1',
+      DatabaseConstants.colCreatedAt: now,
+      DatabaseConstants.colUpdatedAt: now,
+    });
+    await v8.insert(DatabaseConstants.tableCards, {
+      DatabaseConstants.colCardId: 'card-1',
+      DatabaseConstants.colDeckId: 'deck-1',
+      DatabaseConstants.colUserId: 'user-1',
+      DatabaseConstants.colFront: 'Q',
+      DatabaseConstants.colBack: 'A',
+      DatabaseConstants.colReps: 4,
+      DatabaseConstants.colCreatedAt: now,
+      DatabaseConstants.colUpdatedAt: now,
+      DatabaseConstants.colDueDate: now,
+    });
+    await v8.close();
+
+    final upgraded = DatabaseHelper.forTesting(dbName: dbName);
+    final card = await CardRepository(dbHelper: upgraded).getById('card-1');
+    await upgraded.close();
+
+    expect(card!.tags, isEmpty);
+    expect(card.front, 'Q');
+    expect(card.reps, 4);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('last_pull_timestamp'), isNull);
+    expect(prefs.getString('user_id'), 'user-1');
   });
 }

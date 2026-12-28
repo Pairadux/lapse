@@ -349,7 +349,7 @@ void main() {
       tableBuilders[DatabaseConstants.tableCards]!.setResult([
         {
           ...remoteCardRow(id: 'card-1'),
-          'tags': ['verb'],
+          'color': ['red'],
         },
       ]);
       tableBuilders[DatabaseConstants.tableReviews]!.setResult([
@@ -365,6 +365,19 @@ void main() {
 
       expect(await cardRepo.getById('card-1'), isNotNull);
       expect(await reviewRepo.getReviewsForCard('card-1'), hasLength(1));
+    });
+
+    test('brings the tags of cards', () async {
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([
+        remoteDecRow(id: 'deck-1'),
+      ]);
+      tableBuilders[DatabaseConstants.tableCards]!.setResult([
+        {...remoteCardRow(id: 'card-1'), 'tags': '["verb","n5"]'},
+      ]);
+
+      expect((await buildService().pullWithDetail()).ok, isTrue);
+
+      expect((await cardRepo.getById('card-1'))!.tags, ['verb', 'n5']);
     });
 
     test('pull with no client override returns false', () async {
@@ -963,7 +976,12 @@ void main() {
     // Save the last card as soon as the pull has written the first one.
     final pull = buildService().pull();
     while ((await cardRepo.getById(id(0)))!.front != 'pulled') {}
-    await cardRepo.updateText(id(count - 1), front: 'edited', back: 'A');
+    await cardRepo.updateText(
+      id(count - 1),
+      front: 'edited',
+      back: 'A',
+      tags: const [],
+    );
     expect(await pull, isTrue);
 
     final saved = (await cardRepo.getById(id(count - 1)))!;

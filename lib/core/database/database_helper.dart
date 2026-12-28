@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/sync_status.dart';
+import '../sync/sync_pull_service.dart';
 import 'database_constants.dart';
 
 /// Singleton helper that owns the app's SQLite [Database] connection.
@@ -98,6 +99,9 @@ class DatabaseHelper {
           break;
         case 8:
           await _migrateV8(db);
+          break;
+        case 9:
+          await _migrateV9(db);
           break;
         default:
           break;
@@ -300,6 +304,16 @@ class DatabaseHelper {
       stateBefore = stateAfter;
     }
     await batch.commit(noResult: true);
+  }
+
+  /// v9: Add tags to cards. Earlier versions dropped the column from what they
+  /// pulled, so the next sync downloads everything again to fill it in.
+  Future<void> _migrateV9(Database db) async {
+    await db.execute(
+      'ALTER TABLE ${DatabaseConstants.tableCards} '
+      "ADD COLUMN ${DatabaseConstants.colTags} TEXT NOT NULL DEFAULT '[]'",
+    );
+    await SyncPullService.resetLastPullTimestamp();
   }
 
   /// Purges soft-deleted rows older than 7 days that are safe to remove.
