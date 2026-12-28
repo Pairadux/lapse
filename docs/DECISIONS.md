@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — Shrinking caps the text size instead of scaling everything (P2-10)
+- **Decision:** a long card lowers the largest text size it allows, one pixel at a time from 24 to 15, instead of scaling all its text by one factor. The size is found while the card is laid out, by a small widget of our own (`ShrinkTextToFit`).
+- **Why:** code is normally about 12 px, so one factor would take it to about 7 px. A cap leaves small text alone. `FittedBox` can't wrap lines again at the new size, and correcting the size after a frame would flicker.
+
 ## 2026-12-27 — Long cards shrink to fit on phones; never rating buttons there (P2-10)
 - **Decision:** on phones, a card whose text doesn't fit is shown in smaller text, down to 15 px, so nothing scrolls and all four swipes work. A card that still doesn't fit scrolls, and rates up or down only with a swipe that starts where there's nothing left to scroll that way: at the end, up is Easy; at the top, down is Again. Desktop stays as it is. Phones never get rating buttons.
 - **Why:** the owner ruled out buttons on phones for good, also as an extra for long cards only. Card sides are capped at 300 characters, so shrinking covers nearly everything. Measured at the cap (normal text is 24 px): upright, everything fits at 16 px or more, 15 px on an iPhone SE. Only lists of about 15 lines or more with the phone sideways don't fit, so the swipe rule alone, which is easier to trigger by accident, stays the exception. The cost: text size varies a little between long cards.
