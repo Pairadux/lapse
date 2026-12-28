@@ -379,10 +379,11 @@ async function newAccount() {
   await as(owner, async () => {
     const own = { user_id: owner };
     await pushDecks(deckRow(ids.deckId, monday, own));
+    const tagged = { ...own, tags: '["verb"]' };
     await pushCards(
-      cardRow(ids.cardId, ids.deckId, monday, own),
+      cardRow(ids.cardId, ids.deckId, monday, tagged),
       cardRow(ids.deletedCardId, ids.deckId, monday, {
-        ...own,
+        ...tagged,
         is_deleted: true,
       }),
     );
@@ -426,6 +427,32 @@ async function dataOf(account) {
   return data;
 }
 
+test('a build that does not know tags leaves them as they are', async () => {
+  const deckId = await newDeck();
+  const id = newId();
+  await pushCards(cardRow(id, deckId, monday));
+  assert.equal((await card(id)).tags, '[]');
+
+  await pushCards(cardRow(id, deckId, tuesday, { tags: '["verb","n5"]' }));
+  await pushCards(cardRow(id, deckId, wednesday, { reps: 3 }));
+
+  const after = await card(id);
+  assert.equal(after.reps, 3);
+  assert.equal(after.tags, '["verb","n5"]');
+});
+
+test('tags must be a list of a reasonable length', async () => {
+  const deckId = await newDeck();
+  const withTags = (tags) =>
+    pushCards(cardRow(newId(), deckId, monday, { tags }));
+
+  await assert.rejects(withTags('verb'), /chk_tags_list/);
+  await assert.rejects(withTags(`["${'a'.repeat(2000)}"]`), /chk_tags_length/);
+  // The most the app allows, with every character escaped in JSON.
+  const fullest = Array(10).fill('"'.repeat(30));
+  await withTags(JSON.stringify(fullest));
+});
+
 test('deleting all study data clears that account and no other', async () => {
   const mine = await newAccount();
   const other = await newAccount();
@@ -441,10 +468,10 @@ test('deleting all study data clears that account and no other', async () => {
     [[true, '-']],
   );
   assert.deepEqual(
-    left.cards.map((c) => [c.is_deleted, c.front, c.back]),
+    left.cards.map((c) => [c.is_deleted, c.front, c.back, c.tags]),
     [
-      [true, '-', '-'],
-      [true, '-', '-'],
+      [true, '-', '-', '[]'],
+      [true, '-', '-', '[]'],
     ],
   );
   assert.deepEqual(await dataOf(other.owner), otherBefore);
