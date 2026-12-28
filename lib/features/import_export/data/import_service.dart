@@ -315,19 +315,6 @@ class DeckImportService {
     return (cards: cards, skipped: skipped);
   }
 
-  /// The text of an import file.
-  ///
-  /// Throws [ImportException] if [bytes] aren't UTF-8.
-  static String decodeFile(List<int> bytes) {
-    try {
-      return utf8.decode(bytes);
-    } on FormatException {
-      throw const ImportException(
-        "the file isn't UTF-8 text. Save it as UTF-8 and try again",
-      );
-    }
-  }
-
   /// Excel's "CSV UTF-8" starts the file with one; it would hide the header.
   static const _byteOrderMark = '\uFEFF';
 

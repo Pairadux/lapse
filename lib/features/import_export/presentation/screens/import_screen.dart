@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +16,7 @@ import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/import_export/data/export_service.dart';
 import 'package:lapse/features/import_export/data/import_service_provider.dart';
+import 'package:lapse/features/import_export/data/user_files.dart';
 import 'package:lapse/features/import_export/domain/ai_import_prompt.dart';
 import 'package:lapse/core/utils/count_label.dart';
 
@@ -136,27 +135,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   Future<void> _chooseFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: _fileExtensions,
-    );
-    final picked = result?.files.single;
-    final path = picked?.path;
-    if (picked == null || path == null) return;
-    final String content;
+    final ({String name, String content})? file;
     try {
-      content = DeckImportService.decodeFile(await File(path).readAsBytes());
-    } on ImportException catch (e) {
-      if (mounted) AppSnackBar.show(context, "Can't read ${picked.name}: $e");
-      return;
-    } on FileSystemException catch (e) {
-      if (mounted) {
-        AppSnackBar.show(context, "Can't read ${picked.name}: ${e.message}");
-      }
+      file = await ref.read(userFilesProvider).open(types: _fileExtensions);
+    } on UserFileException catch (e) {
+      if (mounted) AppSnackBar.show(context, '$e');
       return;
     }
-    if (!mounted) return;
-    setState(() => _file = (name: picked.name, content: content));
+    if (file == null || !mounted) return;
+    setState(() => _file = file);
     await _updatePreview();
   }
 
@@ -407,19 +394,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
   }
 
-  /// Warns when the import adds more than an account can sync. It's still
-  /// allowed: the app works without an account, where there's no limit.
-  List<String> _limitWarnings(ImportPlan plan) {
-    String warning(String things, int after, int limit) =>
-        'This would make $after $things, but only $limit can sync. The rest '
-        'would stay on this device.';
-    return [
-      if (plan.newDeckPaths.isNotEmpty && plan.decksAfter > AccountLimits.decks)
-        warning('decks', plan.decksAfter, AccountLimits.decks),
-      if (plan.cards.isNotEmpty && plan.cardsAfter > AccountLimits.cards)
-        warning('cards', plan.cardsAfter, AccountLimits.cards),
-    ];
-  }
+  List<String> _limitWarnings(ImportPlan plan) => AccountLimits.warnings(
+    decks: plan.newDeckPaths.isEmpty ? null : plan.decksAfter,
+    cards: plan.cards.isEmpty ? null : plan.cardsAfter,
+  );
 
   Widget _buildImportButton() {
     final count = _plan?.cards.length ?? 0;

@@ -53,7 +53,7 @@ Future<bool> moveCards(
     ], targetId);
     sync.schedulePush();
     if (!context.mounted) return true;
-    _refreshCardScreens(ref);
+    refreshCardScreens(ref);
     AppSnackBar.show(context, 'Moved ${countLabel(moved, 'card')}');
     return true;
   } catch (e) {
@@ -86,7 +86,7 @@ Future<bool> deleteCards(
 
     await cardRepo.deleteAll([for (final card in cards) card.cardId]);
     sync.schedulePush();
-    if (context.mounted) _refreshCardScreens(ref);
+    if (context.mounted) refreshCardScreens(ref);
     return true;
   } catch (e) {
     if (context.mounted) AppSnackBar.show(context, 'Action failed: $e');
@@ -94,8 +94,8 @@ Future<bool> deleteCards(
   }
 }
 
-/// Reloads the lists and counts that moved or deleted cards show up in.
-void _refreshCardScreens(WidgetRef ref) {
+/// Reloads the lists and counts that show cards, after a change to several.
+void refreshCardScreens(WidgetRef ref) {
   ref.invalidate(deckListProvider);
   ref.invalidate(deckDetailProvider);
   ref.invalidate(filteredCardsProvider);

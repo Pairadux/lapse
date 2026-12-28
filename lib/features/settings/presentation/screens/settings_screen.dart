@@ -17,6 +17,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/progress_dialog.dart';
 import '../../../auth/application/auth_service.dart';
 import '../../../cards/domain/furigana.dart';
 import '../../../cards/domain/furigana_brackets.dart';
@@ -1450,52 +1451,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    final navigator = Navigator.of(context, rootNavigator: true);
-    _showDeletingDialog();
-    Object? error;
     try {
-      await sync.withoutSync(
-        signedIn ? eraser.eraseAccountAndDevice : eraser.eraseDevice,
+      await runWithProgress(
+        context,
+        'Deleting…',
+        () => sync.withoutSync(
+          signedIn ? eraser.eraseAccountAndDevice : eraser.eraseDevice,
+        ),
       );
     } catch (e) {
-      error = e;
-    }
-    navigator.pop();
-    if (!mounted) return;
-    if (error != null) {
-      _showError("Couldn't delete the study data: $error");
+      if (mounted) _showError("Couldn't delete the study data: $e");
       return;
     }
+    if (!mounted) return;
     ref.invalidate(deckListProvider);
     ref.invalidate(syncRejectionsProvider);
     unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
     AppSnackBar.show(context, 'All study data deleted');
     context.go(Routes.home);
-  }
-
-  /// Blocks the app until the delete ends, so it can't be started twice or
-  /// left halfway.
-  void _showDeletingDialog() {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const PopScope(
-        canPop: false,
-        child: AlertDialog(
-          content: Row(
-            children: [
-              SizedBox(
-                width: Spacing.xl,
-                height: Spacing.xl,
-                child: CircularProgressIndicator(strokeWidth: 3),
-              ),
-              SizedBox(width: Spacing.lg),
-              Text('Deleting…'),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildDataSection() {

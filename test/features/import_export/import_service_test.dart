@@ -680,23 +680,4 @@ void main() {
       expect(await cardRepo.getAllCards(), isEmpty);
     });
   });
-
-  group('decodeFile', () {
-    test('reads UTF-8', () {
-      expect(DeckImportService.decodeFile(utf8.encode('Español')), 'Español');
-    });
-
-    test('rejects text that is not UTF-8', () {
-      expect(
-        () => DeckImportService.decodeFile(latin1.encode('Español,uno,one')),
-        throwsA(
-          isA<ImportException>().having(
-            (e) => e.toString(),
-            'message',
-            "the file isn't UTF-8 text. Save it as UTF-8 and try again",
-          ),
-        ),
-      );
-    });
-  });
 }
