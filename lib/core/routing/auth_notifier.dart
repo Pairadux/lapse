@@ -15,9 +15,11 @@ class AuthNotifier extends ChangeNotifier {
 
   AuthNotifier({AuthService? authService})
     : _authService = authService ?? AuthService() {
-    _subscription = _authService.onAuthStateChange.listen((_) {
-      notifyListeners();
-    });
+    _subscription = _authService.onAuthStateChange.listen(
+      (_) => notifyListeners(),
+      // A failed token refresh, for example. SyncServiceNotifier logs it.
+      onError: (_) {},
+    );
   }
 
   bool get isSignedIn => _authService.currentSession != null;

@@ -124,6 +124,10 @@ class SyncServiceNotifier extends Notifier<SyncState> {
 
       _authSub = SupabaseConfig.client.auth.onAuthStateChange.listen(
         _onAuthChange,
+        // A failed token refresh, for example. The SDK tries again, and if the
+        // session is gone it reports a sign-out.
+        onError: (Object error) =>
+            debugPrint('[SyncService] Auth error: $error'),
       );
 
       // If there's already a persisted session, subscribe immediately.
