@@ -25,7 +25,7 @@ class Flashcard extends Equatable {
   final int elapsedDays; // Days since last review
   final int scheduledDays; // Interval from last review
   final int reps; // Total review count
-  final int lapses; // Times forgotten (rated "Again")
+  final int lapses; // Times forgotten: rated "Again" while in review
   final DateTime? lastReview;
   final CardState cardState;
   final int?

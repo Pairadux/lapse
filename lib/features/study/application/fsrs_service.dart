@@ -45,6 +45,10 @@ class FsrsService {
 
       final newState = _fromFsrsState(updatedFsrsCard.state);
 
+      // Only forgetting a learned card counts, not Again on a learning step.
+      final isLapse =
+          rating == Rating.again && card.cardState == CardState.review;
+
       final updatedCard = card.copyWith(
         dueDate: updatedFsrsCard.due,
         stability: safeDouble(updatedFsrsCard.stability),
@@ -54,7 +58,7 @@ class FsrsService {
         cardState: newState,
         step: updatedFsrsCard.step,
         reps: card.reps + 1,
-        lapses: (rating == Rating.again) ? card.lapses + 1 : card.lapses,
+        lapses: isLapse ? card.lapses + 1 : card.lapses,
         lastReview: now,
       );
 

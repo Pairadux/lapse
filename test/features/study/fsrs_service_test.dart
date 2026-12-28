@@ -96,7 +96,7 @@ void main() {
 
       expect(result.updatedCard.cardState, CardState.learning);
       expect(result.updatedCard.reps, 1);
-      expect(result.updatedCard.lapses, 1);
+      expect(result.updatedCard.lapses, 0);
     });
   });
 
@@ -284,7 +284,7 @@ void main() {
       expect(card.lapses, 1); // No increment on Good
     });
 
-    test('lapses accumulate with multiple Again ratings', () {
+    test('forgetting a card counts once, until it is back in review', () {
       var card = makeTestCard(
         lapses: 0,
         state: CardState.review,
@@ -296,7 +296,23 @@ void main() {
       expect(card.lapses, 1);
 
       card = fsrsService.processReview(card, Rating.again).updatedCard;
+      expect(card.cardState, CardState.relearning);
+      expect(card.lapses, 1);
+
+      card = fsrsService.processReview(card, Rating.good).updatedCard;
+      expect(card.cardState, CardState.review);
+      card = fsrsService.processReview(card, Rating.again).updatedCard;
       expect(card.lapses, 2);
+    });
+
+    test('Again on a card still being learned is not a lapse', () {
+      var card = makeTestCard();
+
+      card = fsrsService.processReview(card, Rating.again).updatedCard;
+      card = fsrsService.processReview(card, Rating.again).updatedCard;
+
+      expect(card.cardState, CardState.learning);
+      expect(card.lapses, 0);
     });
   });
 
