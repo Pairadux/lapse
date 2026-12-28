@@ -102,6 +102,8 @@ At the end of every work unit — and before a session ends or context runs low:
 - Move or delete cards from a screen, one or many, with `moveCards` / `deleteCards` (`features/cards/presentation/card_actions.dart`): they ask first, write, sync, and refresh every list that shows cards.
 - Make a screen's own provider `autoDispose`, and invalidate it when a route pushed on top returns (`await context.push(...)`), so lists never show old data. If the data changes with time alone, as due counts do, also call `refreshOnResume(ref)` in its `build` (`core/utils/refresh_on_resume.dart`). After an `await` in such a provider, check `ref.mounted` before using `ref` or `state`.
 - Surface errors with snackbars/toasts (`AppSnackBar`) — never fail silently.
+- Open and save the user's files through `userFilesProvider` (`UserFiles`), and run something that must not be interrupted behind `runWithProgress` (`core/widgets/progress_dialog.dart`).
+- A new column on decks, cards or reviews also belongs in the backup file: add it to `Backup` (`features/import_export/domain/backup.dart`), and make reading it optional so older files still load.
 - Store timestamps as UTC ISO-8601 (`toUtc().toIso8601String()`).
 - Never use `ref` inside `dispose()` (Riverpod 3 throws). Capture what you need in `initState`.
 

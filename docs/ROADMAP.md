@@ -86,7 +86,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 | P2-15 | **Study everything due** from the home screen, across all decks. | The home screen has the deck page's row of counts with a Study button. A session mixes all decks by due date, new cards last | done (#243) |
 | P2-16 | **Fix a card while studying it.** | A pencil on the study screen opens the card editor. Ratings, and undoing one, save only the schedule, as edits save only the text (P2-01) | done (#244) |
 | P2-17 | **Work with many cards,** two parts: **(a)** search inside a deck, and keep the deck header in view while scrolling (#113); **(b)** select several cards to move or delete (#162). | (a) finds cards in the deck and its sub-decks, by the same matching as All cards (`CardSearch`). (b) starts from Select in a card's menu, on the deck page and in All cards | done (#245, #246) |
-| P2-18 | **Full backup and restore,** including schedules and review history. | CSV export has front and back only. Give the file a version number, and keep text apart from schedules so it survives the Note/Card split | todo |
+| P2-18 | **Full backup and restore,** including schedules and review history. | In Settings → Data. A versioned JSON file (`Backup`) that keeps text apart from schedules, so it survives the Note/Card split. Restoring adds what's missing, keeps the newer version of the rest, and deletes nothing. Decisions in DECISIONS (2026-12-28) | done (#247) — still to check: the share sheet and file picker on a phone, and a restore while signed in reaching the account |
 | P2-19 | **Study screen polish:** flip a card back, or rate from either side (#128); a progress bar that shows seen and finished cards (#167). | | todo |
 | P2-20 | **Basic stats,** optional: reviews done today and a streak. | Can come from the review history; doesn't need session summaries | todo |
 
@@ -99,7 +99,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 - Importing Anki decks (`.apkg`): not a priority (owner, 2026-12-21)
 - Desired-retention setting (fixed at 90%, FSRS's default)
 - Light theme (the app is dark-only) · reduced motion (#168)
-- Fuller stats: record session summaries (the table, repository and sync exist, but nothing writes to it); a stats screen with a real home (#152)
+- Fuller stats: record session summaries (the table, repository and sync exist, but nothing writes to it), and add them to backups; a stats screen with a real home (#152)
 - Due reminders: include overdue backlog; reschedule after sync and edits (#175); reminders 1 day / 1 week before cards are due (`NotificationSettings` still stores unused `remindDueToday` / `remindOneDayBefore` / `remindOneWeekBefore` flags — the scheduler never read them)
 - Full keyboard navigation (#52)
 
