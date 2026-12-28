@@ -12,11 +12,14 @@ import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
+import 'package:lapse/features/cards/domain/card_search.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
+import 'package:lapse/features/decks/presentation/providers/deck_cards_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
@@ -50,6 +53,8 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     with RouteAware {
   final ScrollController _breadcrumbScrollController = ScrollController();
   final ScrollController _cardsScrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -71,6 +76,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     routeObserver.unsubscribe(this);
     _breadcrumbScrollController.dispose();
     _cardsScrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -120,6 +126,11 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   }
 
   // ── Actions ─────────────────────────────────────────────────────
+
+  void _toggleSearch() => setState(() {
+    _isSearching = !_isSearching;
+    _searchController.clear();
+  });
 
   Future<void> _study(DeckDetailState detail) => startStudy(
     context,
@@ -230,10 +241,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     try {
       switch (action) {
         case ContextMenuAction.edit:
-          context.push(
-            Routes.cardPath(widget.deckId, card.cardId),
-            extra: card,
-          );
+          context.push(Routes.cardPath(card.deckId, card.cardId), extra: card);
           break;
         case ContextMenuAction.delete:
           final confirmed = await ConfirmDialog.show(
@@ -330,6 +338,11 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
         title: Text(deckName),
         actions: [
           IconButton(
+            icon: Icon(_isSearching ? Icons.search_off : Icons.search),
+            tooltip: _isSearching ? 'Close search' : 'Search cards',
+            onPressed: detail == null ? null : _toggleSearch,
+          ),
+          IconButton(
             icon: const Icon(Icons.edit_outlined),
             onPressed: deck == null
                 ? null
@@ -381,45 +394,75 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   }
 
   Widget _buildBody(DeckDetailState detail) {
+    // Loaded as soon as the search opens, to be there for the first letter.
+    final searchable = _isSearching
+        ? ref.watch(deckCardsProvider(widget.deckId))
+        : null;
+    return Column(
+      children: [
+        _buildHeader(
+          ancestors: detail.ancestors,
+          deckName: detail.deck.deckName,
+          totalCardCount: detail.totalCardCount,
+          totalDueCount: detail.totalDueCount,
+          totalNewCount: detail.totalNewCount,
+          onStudy: () => _study(detail),
+        ),
+        if (_isSearching)
+          CardSearchField(
+            controller: _searchController,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+          ),
+        Expanded(
+          child: searchable == null || _searchController.text.isEmpty
+              ? _buildContents(detail)
+              : _buildSearchResults(searchable),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSearchResults(AsyncValue<List<Flashcard>> searchable) {
+    return searchable.when(
+      // Keep showing the results while they reload after a change.
+      skipLoadingOnReload: true,
+      loading: () => const AppLoadingIndicator(),
+      error: (e, _) => Center(child: Text('Failed to search: $e')),
+      data: (cards) {
+        final search = CardSearch(_searchController.text);
+        final found = cards.where(search.matches).toList();
+        if (found.isEmpty) {
+          return const EmptyStateWidget(
+            icon: Icons.search_off,
+            title: 'No matching cards',
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.only(bottom: 80),
+          itemCount: found.length,
+          itemBuilder: (context, index) => _buildCardItem(found[index]),
+        );
+      },
+    );
+  }
+
+  /// The deck's sub-decks, then its own cards.
+  Widget _buildContents(DeckDetailState detail) {
     final hasChildren = detail.children.isNotEmpty;
     final hasCards = detail.cards.isNotEmpty;
-    final isEmpty = !hasChildren && !hasCards;
 
-    if (isEmpty) {
-      return Column(
-        children: [
-          _buildHeader(
-            ancestors: detail.ancestors,
-            deckName: detail.deck.deckName,
-            totalCardCount: detail.totalCardCount,
-            totalDueCount: detail.totalDueCount,
-            totalNewCount: detail.totalNewCount,
-            onStudy: () => _study(detail),
-          ),
-          const Expanded(
-            child: EmptyStateWidget(
-              icon: Icons.style_outlined,
-              title: 'No cards yet',
-              subtitle: 'Tap + to add your first card',
-            ),
-          ),
-        ],
+    if (!hasChildren && !hasCards) {
+      return const EmptyStateWidget(
+        icon: Icons.style_outlined,
+        title: 'No cards yet',
+        subtitle: 'Tap + to add your first card',
       );
     }
 
     return CustomScrollView(
       controller: _cardsScrollController,
       slivers: [
-        SliverToBoxAdapter(
-          child: _buildHeader(
-            ancestors: detail.ancestors,
-            deckName: detail.deck.deckName,
-            totalCardCount: detail.totalCardCount,
-            totalDueCount: detail.totalDueCount,
-            totalNewCount: detail.totalNewCount,
-            onStudy: () => _study(detail),
-          ),
-        ),
         if (hasChildren) ...[
           SliverPadding(
             padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
@@ -579,7 +622,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       onAction: (action) => _handleCardContextAction(card, action),
       child: InkWell(
         onTap: () => context.push(
-          Routes.cardPath(widget.deckId, card.cardId),
+          Routes.cardPath(card.deckId, card.cardId),
           extra: card,
         ),
         child: Padding(
