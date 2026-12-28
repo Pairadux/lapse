@@ -7,6 +7,7 @@ import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/study/domain/due_forecast.dart';
 import 'package:lapse/core/utils/count_label.dart';
 
 class ReviewStatsScreen extends ConsumerStatefulWidget {
@@ -19,9 +20,8 @@ class ReviewStatsScreen extends ConsumerStatefulWidget {
 class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
   CardRepository get _cardRepo => ref.read(cardRepositoryProvider);
 
-  Map<int, int> _dueCounts = {}; // dayOffset → count
+  DueForecast _forecast = DueForecast(const {}, today: DateTime.now());
   bool _isLoading = true;
-  int _maxDay = 7;
 
   @override
   void initState() {
@@ -31,26 +31,10 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
 
   Future<void> _loadData() async {
     try {
-      final raw = await _cardRepo.getDueDateCounts();
-      final today = DateUtils.dateOnly(DateTime.now());
-
-      // Convert calendar dates to day offsets from today.
-      // Overdue cards (negative offset) bucket into day 0.
-      final byOffset = <int, int>{};
-      for (final entry in raw.entries) {
-        final offset = DateUtils.dateOnly(entry.key).difference(today).inDays;
-        final bucket = offset < 0 ? 0 : offset;
-        byOffset[bucket] = (byOffset[bucket] ?? 0) + entry.value;
-      }
-
-      // Scale: minimum 7 days, otherwise ~20% past the farthest value
-      final farthest = byOffset.keys.fold(0, max);
-      final maxDay = max(7, (farthest * 1.2).ceil());
-
+      final counts = await _cardRepo.getDueDateCounts();
       if (mounted) {
         setState(() {
-          _dueCounts = byOffset;
-          _maxDay = maxDay;
+          _forecast = DueForecast(counts, today: DateTime.now());
           _isLoading = false;
         });
       }
@@ -75,7 +59,7 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
   }
 
   Widget _buildBody() {
-    if (_dueCounts.isEmpty) {
+    if (_forecast.isEmpty) {
       return const Center(
         child: Text(
           'No cards yet — study some cards first.',
@@ -102,13 +86,24 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
           ),
           const SizedBox(height: Spacing.lg),
           Expanded(child: _buildChart()),
+          if (_forecast.laterCount > 0) ...[
+            const SizedBox(height: Spacing.sm),
+            Text(
+              '${countLabel(_forecast.laterCount, 'card')} '
+              'due after day ${_forecast.lastDay}',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+            ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildChart() {
-    final maxY = _dueCounts.values.fold(0, max).toDouble();
+    final days = [for (var day = 0; day <= _forecast.lastDay; day++) day];
+    final maxY = days.map(_forecast.countOn).reduce(max).toDouble();
 
     return BarChart(
       BarChartData(
@@ -146,7 +141,7 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
               getTitlesWidget: (value, meta) {
                 final day = value.toInt();
                 // Show label for day 0, then every few days to avoid crowding
-                final interval = (_maxDay / 7).ceil().clamp(1, 999);
+                final interval = (_forecast.lastDay / 7).ceil();
                 if (day != 0 && day % interval != 0) {
                   return const SizedBox.shrink();
                 }
@@ -189,27 +184,22 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
               FlLine(color: AppColors.outlineVariant, strokeWidth: 0.5),
         ),
         borderData: FlBorderData(show: false),
-        barGroups: _buildBarGroups(),
+        barGroups: days.map(_buildBar).toList(),
       ),
     );
   }
 
-  List<BarChartGroupData> _buildBarGroups() {
-    return List.generate(_maxDay + 1, (day) {
-      final count = _dueCounts[day] ?? 0;
-      final isOverdue = day == 0 && _dueCounts.containsKey(0);
-
-      return BarChartGroupData(
-        x: day,
-        barRods: [
-          BarChartRodData(
-            toY: count.toDouble(),
-            color: isOverdue ? AppColors.ratingAgain : AppColors.primary,
-            width: _maxDay > 30 ? 4 : 8,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
-          ),
-        ],
-      );
-    });
+  BarChartGroupData _buildBar(int day) {
+    return BarChartGroupData(
+      x: day,
+      barRods: [
+        BarChartRodData(
+          toY: _forecast.countOn(day).toDouble(),
+          color: day == 0 ? AppColors.ratingAgain : AppColors.primary,
+          width: 8,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+        ),
+      ],
+    );
   }
 }
