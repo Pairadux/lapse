@@ -48,6 +48,8 @@ The app works fully without network. Sync is optional and an account is never re
 
 **Study session isolation:** `SyncService.pause()` / `resume()`. While studying, sync requests wait, Realtime ones included; ending the session runs one. When the app goes to the background, and when the last card is rated, `pushNow()` uploads without pulling, so the open session's cards can't change under it. It leaves out the review that can still be undone, because devices that already pulled a review never hear that it was deleted; that review goes with the next sync (P2-03).
 
+**Tags** (P2-21) are a JSON list stored as text in `cards.tags`, the same on both sides, so the adapter leaves them alone. The server only checks that it's a list and at most 2,000 characters.
+
 ## Soft-delete purge
 
 - **Server:** decks and cards are never hard-deleted. Tombstones (`is_deleted = true`) are kept forever so any device, however long offline, eventually pulls the deletion.

@@ -6,10 +6,10 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text) is done (#237); P2-21 (tags) is next.
-- **Checks on `main`:** analyzer clean, 460 app tests (462 with the quote fix), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Features for 1.0:** P2-12 (Japanese text) is done (#237); P2-21 (tags) is built.
+- **Checks on `main`:** analyzer clean, 460 app tests (481 with the quote fix and tags), 20 server-rule tests (`just test-db`), and `just smoke` all pass.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
-- **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
+- **Server:** every migration on `main` is applied, the latest being `delete_all_study_data` (2026-12-27). `add_card_tags` (P2-21) isn't yet. It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
@@ -19,9 +19,10 @@
 
 ## Active work
 - **Quote contrast** (the owner asked for it, 2026-12-27): branch `fix/quote-contrast`. Quotes on cards were grey on light blue; now they have a dark box.
+- **P2-21 (tags):** branch `feat/card-tags`, built and tested, stacked on the quote fix. **Apply its server migration before merging** (`just db-push`, needs the owner's OK): an app that sends tags to a server without the column has every card refused. The owner hasn't confirmed the defaults (10 tags of 30 characters, all picked tags must match, hidden while studying).
 
 ## Next step
-1. **P2-21** (tags on cards): the owner said to continue with it after P2-12. Settle its design with them first; its server migration needs its own OK before it's applied.
+1. **Merge P2-21**, in this order: the owner's OK, the server migration, the merge. Then propose **P2-13** (day rollover), which needs its own OK.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
@@ -63,7 +64,7 @@
 - go_router's `context.pop()` is imperative and ignores `PopScope`; only system back (`maybePop`) is intercepted.
 - Widget tests run on a desktop host, so `isDesktop` is true: the study screen shows rating buttons and accepts Space / 1–4 keys rather than swipes. Pass `touchLayout: true` to `StudySessionScreen` for the phone's layout (`_openAnswerOnPhone` in its test). The test font is wide, so narrow rows (the 220-px Settings sidebar) can overflow in tests that pass in the app.
 - The pull tests' fake `gt()` compares timestamps as strings, so fake rows and cursors must use the same ISO format (the helpers use UTC `…Z`).
-- The v6 migration test builds its v5 database from the individual table DDL constants (not `createStatements`, which now includes v7 tables), and the v8 test builds its v7 database from `createStatements`. If the DDL ever changes, freeze a copy of the old one in each test.
+- The migration tests build databases of older versions from `DatabaseConstants`, except the cards table, which has a frozen copy from before tags (`_cardsTableV8`). If another table's DDL changes, freeze a copy of the old one the same way.
 - Push tests must inject `SyncRejectionStore(dbHelper: helper)`. The default store uses `DatabaseHelper.instance`, which needs a Flutter engine.
 - Sync tests print stack traces on purpose (failure-path tests); "All tests passed!" is the signal.
 - GitHub's macOS arm64 runners are short on capacity; iOS compile checks may queue for a long time or be cancelled without running. PRs touching `ios/` or `pubspec.*` trigger one. PRs touching `android/` or `pubspec.*` also run the Android compile check (~8 min, ubuntu).
