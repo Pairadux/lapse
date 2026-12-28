@@ -14,10 +14,18 @@ abstract class Routes {
   static const cardBrowser = '/cards';
   static const importCards = '/import';
 
+  /// The query parameter behind [cardPath]'s `studying`.
+  static const studyingParam = 'studying';
+
   static String deckPath(String deckId) => '/deck/$deckId';
   static String deckEditPath(String deckId) => '/deck/$deckId/edit';
   static String cardNewPath(String deckId) => '/deck/$deckId/card/new';
-  static String cardPath(String deckId, String cardId) =>
-      '/deck/$deckId/card/$cardId';
+
+  /// The card editor. While [studying], it doesn't confirm a save.
+  static String cardPath(
+    String deckId,
+    String cardId, {
+    bool studying = false,
+  }) => '/deck/$deckId/card/$cardId${studying ? '?$studyingParam=true' : ''}';
   static String studyPath(String deckId) => '/deck/$deckId/study';
 }

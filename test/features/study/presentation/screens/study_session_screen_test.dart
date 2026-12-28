@@ -171,6 +171,9 @@ Future<_Harness> _openStudy(
         builder: (context, state) => CardFormScreen(
           deckId: state.pathParameters['deckId']!,
           card: state.extra! as Flashcard,
+          confirmSave: !state.uri.queryParameters.containsKey(
+            Routes.studyingParam,
+          ),
         ),
       ),
     ],
@@ -589,19 +592,11 @@ void main() {
       expect(find.byType(CardFormScreen), findsOneWidget);
     }
 
-    /// Lets the "Card updated" toast close, or the next test's won't show.
-    Future<void> settleToasts(WidgetTester tester) async {
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 1));
-    }
-
     Future<void> editField(WidgetTester tester, int field, String text) async {
       await openEditor(tester);
       await tester.enterText(find.byType(TextFormField).at(field), text);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
       await tester.pumpAndSettle();
-      await settleToasts(tester);
     }
 
     Future<void> deleteCard(WidgetTester tester) async {
@@ -624,6 +619,8 @@ void main() {
 
       await editField(tester, 1, 'typo');
       expect(text('typo'), findsOneWidget);
+      // It would cover the rating buttons.
+      expect(find.text('Card updated'), findsNothing);
 
       // The rating keys work again without a click.
       await tester.sendKeyEvent(LogicalKeyboardKey.digit4);

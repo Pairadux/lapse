@@ -33,7 +33,17 @@ class CardFormScreen extends ConsumerStatefulWidget {
   final String deckId;
   final Flashcard? card;
 
-  const CardFormScreen({super.key, required this.deckId, this.card});
+  /// Whether a message says that the card was saved. Off while studying: the
+  /// card itself shows the change there, and the message would cover the
+  /// rating buttons.
+  final bool confirmSave;
+
+  const CardFormScreen({
+    super.key,
+    required this.deckId,
+    this.card,
+    this.confirmSave = true,
+  });
 
   bool get isEditing => card != null;
 
@@ -178,12 +188,18 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       ref.invalidate(allTagsProvider);
       ref.read(syncServiceProvider.notifier).schedulePush();
       if (mounted) {
-        final label = widget.isEditing
-            ? 'Card updated'
-            : _createdCount > 0
-            ? '${_createdCount + 1} cards created'
-            : 'Card created';
-        AppSnackBar.show(context, label, duration: const Duration(seconds: 2));
+        if (widget.confirmSave) {
+          final label = widget.isEditing
+              ? 'Card updated'
+              : _createdCount > 0
+              ? '${_createdCount + 1} cards created'
+              : 'Card created';
+          AppSnackBar.show(
+            context,
+            label,
+            duration: const Duration(seconds: 2),
+          );
+        }
         context.pop();
       }
     } finally {

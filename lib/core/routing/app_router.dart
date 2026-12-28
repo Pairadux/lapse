@@ -134,6 +134,9 @@ final appRouter = GoRouter(
               CardFormScreen(
                 deckId: state.pathParameters['deckId']!,
                 card: card,
+                confirmSave: !state.uri.queryParameters.containsKey(
+                  Routes.studyingParam,
+                ),
               ),
             );
           },

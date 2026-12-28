@@ -346,6 +346,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
     await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
     expect(find.text('Fixed front', findRichText: true), findsOneWidget);
+    expect(find.text('Card updated'), findsNothing);
     await shot(tester, '12_study_edited_card');
 
     // Look at the answer, turn the card back, and rate it from the question.
