@@ -16,7 +16,6 @@ import 'sync_adapter.dart';
 import '../../features/auth/application/auth_service.dart';
 import '../../features/cards/presentation/providers/all_tags_provider.dart';
 import '../../features/cards/presentation/providers/card_browser_provider.dart';
-import '../../features/cards/presentation/providers/card_list_provider.dart';
 import '../../features/decks/presentation/providers/deck_detail_provider.dart';
 import '../../features/decks/presentation/providers/deck_list_provider.dart';
 import '../../features/study/presentation/providers/review_stats_provider.dart';
@@ -373,7 +372,6 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       // explicit invalidation prevents regressions if that watcher is removed.
       ref.invalidate(deckListProvider);
       ref.invalidate(deckDetailProvider);
-      ref.invalidate(cardListProvider);
       ref.invalidate(filteredCardsProvider);
       ref.invalidate(allTagsProvider);
       ref.invalidate(reviewStatsProvider);

@@ -10,7 +10,6 @@ import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
-import 'package:lapse/features/cards/presentation/providers/card_list_provider.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/core/widgets/app_drawer.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
@@ -65,7 +64,6 @@ class DeckListScreen extends ConsumerWidget {
         onDataChanged: () {
           ref.invalidate(deckListProvider);
           ref.invalidate(deckDetailProvider);
-          ref.invalidate(cardListProvider);
         },
       ),
       body: asyncDecks.when(

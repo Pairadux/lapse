@@ -79,7 +79,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - **Layout:** feature-first. `lib/features/<feature>/{data,domain,application,presentation}` for `auth`, `cards`, `decks`, `import_export`, `notifications`, `settings`, `study`. Shared code in `lib/core/`: `database`, `routing`, `supabase`, `sync`, `theme`, `utils`, `widgets`.
 - **Storage:** SQLite via `sqflite` (FFI on desktop) through the `DatabaseHelper` singleton. Schema in `DatabaseConstants`; schema version and migrations in `DatabaseHelper._onUpgrade`. Soft deletes (`is_deleted`) everywhere except reviews.
 - **Data access:** one repository per table (`DeckRepository`, `CardRepository`, `ReviewRepository`, `ReviewSessionSummaryRepository`), exposed through Riverpod providers in `*_repository_provider.dart`.
-- **State:** Riverpod 3. Deck list/detail, card list/browser, sync, and notifications use providers. `StudySessionScreen` and `SettingsScreen` still keep their own widget state; `studySessionProvider` exists but is unused.
+- **State:** Riverpod 3. Deck list/detail, card list/browser, sync, and notifications use providers. `StudySessionScreen` and `SettingsScreen` still keep their own widget state.
 - **Routing:** GoRouter, flat routes in `lib/core/routing/`. Deck routes pass data through `extra` maps. Page transitions: 150ms crossfade on desktop, Cupertino on iOS, Zoom on Android.
 - **Scheduling:** the `fsrs` package behind `FsrsService`; `StudySessionService` builds the session queue.
 - **Sync:** `lib/core/sync/` — see [`docs/design/sync-and-auth.md`](docs/design/sync-and-auth.md).
