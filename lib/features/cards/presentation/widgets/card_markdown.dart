@@ -1,0 +1,78 @@
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:lapse/features/cards/domain/japanese_markdown.dart';
+import 'package:lapse/features/cards/presentation/widgets/furigana_text.dart';
+import 'package:markdown/markdown.dart' as md;
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// A card's text as it's meant to be read: Markdown, with furigana above its
+/// kanji. Every place that shows formatted card text uses this.
+class CardMarkdown extends StatelessWidget {
+  final String text;
+  final MarkdownStyleSheet styleSheet;
+
+  const CardMarkdown({super.key, required this.text, required this.styleSheet});
+
+  @override
+  Widget build(BuildContext context) {
+    final furigana = _FuriganaBuilder(quoteStyle: styleSheet.blockquote);
+    return MarkdownBody(
+      data: text,
+      // Show Enter as a new line, as the editor's text field does.
+      softLineBreak: true,
+      onTapLink: (text, href, title) {
+        if (href != null) launchUrl(Uri.parse(href));
+      },
+      inlineSyntaxes: [FuriganaSyntax(), JapaneseEmphasisSyntax()],
+      builders: {FuriganaSyntax.tag: furigana, _quoteTag: furigana},
+      styleSheet: styleSheet,
+    );
+  }
+}
+
+const _quoteTag = 'blockquote';
+
+/// Draws furigana in the style of the text around it.
+///
+/// `flutter_markdown_plus` gives all text in a quote [quoteStyle], but passes
+/// builders the style from outside it, so this also listens for quotes.
+class _FuriganaBuilder extends MarkdownElementBuilder {
+  final TextStyle? quoteStyle;
+  bool _inQuote = false;
+
+  _FuriganaBuilder({required this.quoteStyle});
+
+  @override
+  void visitElementBefore(md.Element element) {
+    if (element.tag == _quoteTag) _inQuote = true;
+  }
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    if (element.tag == _quoteTag) {
+      _inQuote = false;
+      return null;
+    }
+    final style = DefaultTextStyle.of(
+      context,
+    ).style.merge(_inQuote ? quoteStyle : parentStyle);
+    // As text, so that it's joined to the text around it and wraps with it.
+    return Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        style: style,
+        child: FuriganaText(
+          word: element.textContent,
+          reading: element.attributes[FuriganaSyntax.readingAttribute]!,
+          style: style,
+        ),
+      ),
+    );
+  }
+}
