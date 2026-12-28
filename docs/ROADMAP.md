@@ -128,11 +128,16 @@ From the owner's answers on 2026-12-21, in suggested order.
 - Integration tests (`integration_test/`, `just smoke`): make the suite fast (the learning-step check waits a real minute; inject a clock or shorter steps), cover more flows (import/export, deck CRUD, sync with a test project), and decide whether CI runs them (Linux runner needs a virtual display)
 - `SyncServiceNotifier.resume()` throws `UnmountedRefException` if it runs after the provider is disposed (the study screen's post-frame `resume()` when the whole app tears down mid-session, seen in integration tests); guard with `ref.mounted`
 - **After Flutter 3.52 is stable** (the weekly `flutter-release-check` workflow fails to flag it): upgrade Flutter, replace `GradientBox` with `DecoratedBox`, delete `GradientBox` and the workflow, and drop its line from CLAUDE.md (P1-16)
+- `just bump` commits and pushes straight to `main`, past the PR rule; make it open a PR instead, and leave the tag for after the merge (P3-01)
 - Small refactors: cache descendant IDs (#61), drop `RouteAware` from `DeckDetailScreen` (#125), extensible `AppScaffold` (#170), remove `AuthNotifier` (it refreshes a router redirect that always returns null)
 
 ## Phase 3 — Release 1.0
 
-- Version `1.0.0` via `just bump`; tag push builds Linux/macOS/Windows releases and uploads iOS to TestFlight
+**Started 2026-12-28.** 1.0 waits for the phone checks (P1-12) and, last, Apple enrollment (P1-11).
+
+- **P3-01 — Interim release 0.7.0: done** (#251 to #254), published 2026-12-28 to GitHub, the AUR and Homebrew. An installed build for the owner's desktop and a few testers; also the first run of `release.yml` since April, which needed its images pinned. Sign-ups are off meanwhile. Includes three leftovers from Phase 2: code blocks wrap, no "Card updated" while studying, two unused providers removed
+- **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
+- Version `1.0.0`: bump it in a PR, then tag the merged commit; the tag builds Linux/macOS/Windows releases and uploads iOS to TestFlight
 - Smoke-test checklist on desktop and iPhone: create, study, sync, offline, backup/restore, and the same card studied offline on both devices (P2-02)
 - Daily-drive an installed release build on the desktop: the debug build from `just run` shares its data and account, and has Clear Database and Load Mock Data in the drawer
 

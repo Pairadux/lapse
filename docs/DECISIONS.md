@@ -2,6 +2,29 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — Sign-ups are off while friends test (P3-01)
+- **Decision** (owner, 2026-12-28): "Allow new users to sign up" is off in the Supabase dashboard, and the owner adds each tester under Authentication → Users → Create new user, with a password and auto-confirm. The releases stay public; the README says new accounts are turned off.
+- **Why:** the owner wants a handful of friends to test before deciding on a public launch. An account made in the dashboard is the same as one made in the app, so testers keep theirs if sign-ups open later.
+- **Not Send invitation:** the project's email links still point to localhost, and no custom SMTP server seems to be set, so Supabase emails only members of its team.
+- **Cost:** the owner knows each tester's password, and the app has no way to change it while signed in.
+- **Room on the free tier:** a heavy account (5,000 cards, 10,000 reviews) takes about 10 MB of the 500 MB, measured on the embedded Postgres. The database size runs out first, at 40 to 50 such accounts.
+
+## 2026-12-28 — The release builds on pinned images (P3-01)
+- **Decision:** `release.yml` builds Linux on `ubuntu-24.04` and Windows on `windows-2022`. PRs that touch the workflow run its three builds without publishing.
+- **Why:** the first `v0.7.0` run failed: `ubuntu-latest` had moved to an rpm whose build folders fastforge doesn't know, and `windows-latest` to Visual Studio 2026, which refuses a header flutter_local_notifications 19 uses. Nothing was published, so the tag was moved to the fixed commit instead of using up a version number.
+- **Later:** GitHub will retire these images. Newer ones need a fastforge that handles rpm 4.20 and flutter_local_notifications 23.
+
+## 2026-12-28 — 0.7.0 comes before 1.0 (P3-01)
+- **Decision** (owner, 2026-12-28): Phase 3 starts with an interim release, 0.7.0, for the owner's desktop. 1.0 follows once the phone checks and Apple enrollment are done.
+- **Why:** 1.0 waits on a phone, but the desktop doesn't. An installed 0.7.0 lets the owner daily-drive and sign in now, which most of the open sync checks need, and it tries out `release.yml`, which hadn't run since April and whose actions were upgraded since (P1-13).
+- **Decision:** the version bump is a PR like any other change, and the tag goes on the merged commit. `just bump` pushes its commit straight to `main`, so it's only useful for `--dry-run` until that's changed.
+
+## 2026-12-28 — Code blocks wrap, and an edit while studying isn't confirmed
+- **Decision** (owner, 2026-12-28): long lines in a code block wrap, everywhere card text is shown. Saving an edit made while studying shows no "Card updated"; errors still show.
+- **Why:** a code block that scrolls sideways takes the left and right swipes that rate a card on phones, and phones never get rating buttons. The edge rule for up and down swipes (P2-10) would have worked sideways too, but wrapping has no rule to learn. On desktop the message covered the Again button, and the card on screen already shows the change.
+- **Cost:** a wrapped line loses its column alignment.
+- **Import's duplicate check keeps minding case,** unlike the card editor's: an import skips the card, while the editor only asks.
+
 ## 2026-12-28 — How the streak is counted (P2-20)
 - **Decision:** the streak is the number of study days in a row with at least one review, counted from the review history each time Stats opens. Today counts once it has a review; until then the streak up to yesterday stands. When the streak reaches back to the start of a full history, it shows as "50+ days".
 - **Why:** counting from the history covers every device that syncs and stores nothing new. The history keeps only the newest 10,000 reviews, about 50 days at 200 a day, so without the "+" a long streak would silently stop growing.
