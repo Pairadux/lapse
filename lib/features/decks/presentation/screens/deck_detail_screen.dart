@@ -13,6 +13,7 @@ import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
@@ -656,7 +657,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: card.front,
+                        text: withoutFurigana(card.front),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       TextSpan(
@@ -666,7 +667,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                         ),
                       ),
                       TextSpan(
-                        text: card.back,
+                        text: withoutFurigana(card.back),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: AppColors.textSecondary,
                         ),

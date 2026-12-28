@@ -516,6 +516,28 @@ void main() {
       expect(plan.duplicateCount, 1);
     });
 
+    test('furigana alone does not make a card new', () async {
+      await importText('N5,食べる,to eat');
+
+      final plan = await importText(
+        'N5,食[た]べる,to eat\nN5,飲[の]む,to drink\nN5,飲む,to drink',
+        skipDuplicates: true,
+      );
+
+      expect(plan.cards.single.front, '飲[の]む');
+      expect(plan.duplicateCount, 2);
+    });
+
+    test('different readings make different cards', () async {
+      final plan = await importText(
+        'N4,辛[から]い,spicy\nN4,辛[つら]い,painful',
+        skipDuplicates: true,
+      );
+
+      expect(plan.cards, hasLength(2));
+      expect(plan.duplicateCount, 0);
+    });
+
     test('imports repeats when not skipping duplicates', () async {
       final plan = await importText('Spanish,uno,one\nSpanish,uno,one');
 

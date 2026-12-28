@@ -3,6 +3,7 @@ import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CardRepository {
@@ -178,8 +179,9 @@ class CardRepository {
     return rows.map((row) => DateTime.parse(row['day'] as String)).toList();
   }
 
-  /// Returns true if a non-deleted card with [front] text exists in [deckId].
-  /// Use [excludeCardId] to skip self when editing.
+  /// Returns true if [deckId] has a non-deleted card with the same [front],
+  /// ignoring case and compared as [isSameCardText] does. Use [excludeCardId]
+  /// to skip self when editing.
   Future<bool> frontExistsInDeck({
     required String front,
     required String deckId,
@@ -189,9 +191,8 @@ class CardRepository {
     final whereParts = <String>[
       '${DatabaseConstants.colIsDeleted} = 0',
       '${DatabaseConstants.colDeckId} = ?',
-      'LOWER(${DatabaseConstants.colFront}) = LOWER(?)',
     ];
-    final whereArgs = <Object>[deckId, front.trim()];
+    final whereArgs = <Object>[deckId];
 
     if (excludeCardId != null) {
       whereParts.add('${DatabaseConstants.colCardId} != ?');
@@ -200,11 +201,17 @@ class CardRepository {
 
     final rows = await db.query(
       DatabaseConstants.tableCards,
+      columns: [DatabaseConstants.colFront],
       where: whereParts.join(' AND '),
       whereArgs: whereArgs,
-      limit: 1,
     );
-    return rows.isNotEmpty;
+    final target = front.trim().toLowerCase();
+    return rows.any(
+      (row) => isSameCardText(
+        (row[DatabaseConstants.colFront] as String).toLowerCase(),
+        target,
+      ),
+    );
   }
 
   /// Writes every column of [card], so it must hold the stored row's current

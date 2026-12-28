@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 
@@ -26,12 +27,13 @@ final filteredCardsProvider = FutureProvider.autoDispose
       // Apply text filter (front/back search)
       var filtered = allCards;
       if (filters.searchQuery.isNotEmpty) {
-        final query = filters.searchQuery.toLowerCase();
+        String searchable(String text) => withoutFurigana(text).toLowerCase();
+        final query = searchable(filters.searchQuery);
         filtered = filtered
             .where(
               (card) =>
-                  card.front.toLowerCase().contains(query) ||
-                  card.back.toLowerCase().contains(query),
+                  searchable(card.front).contains(query) ||
+                  searchable(card.back).contains(query),
             )
             .toList();
       }
