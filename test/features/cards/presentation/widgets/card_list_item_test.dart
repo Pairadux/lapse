@@ -4,6 +4,26 @@ import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('shows the tags of a card that has some', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: CardListItem(
+            card: Flashcard.newCard(
+              deckId: 'd1',
+              front: 'front',
+              back: 'back',
+              tags: ['verb', 'n5'],
+            ),
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('verb, n5'), findsOneWidget);
+  });
+
   testWidgets('shows a card without its furigana', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

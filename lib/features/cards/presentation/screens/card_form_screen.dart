@@ -10,10 +10,13 @@ import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana_brackets.dart';
+import 'package:lapse/features/cards/presentation/providers/all_tags_provider.dart';
 import 'package:lapse/features/cards/presentation/providers/furigana_brackets_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_markdown.dart';
+import 'package:lapse/features/cards/presentation/widgets/tags_field.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/core/utils/count_label.dart';
@@ -42,6 +45,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _frontController;
   late final TextEditingController _backController;
+  final _tagController = TextEditingController();
+  late List<String> _tags = widget.card?.tags ?? const [];
   final _frontFocus = FocusNode();
   CardRepository get _repo => ref.read(cardRepositoryProvider);
   bool _saving = false;
@@ -59,6 +64,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   void dispose() {
     _frontController.dispose();
     _backController.dispose();
+    _tagController.dispose();
     _frontFocus.dispose();
     super.dispose();
   }
@@ -70,6 +76,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   /// A field's text as it's stored: trimmed, with typed readings in `[ ]`.
   String _textToSave(TextEditingController controller) =>
       _brackets.toStored(controller.text.trim());
+
+  List<String> get _tagsToSave => TagsField.allOf(_tags, _tagController);
 
   /// Returns true if the user confirms saving despite a duplicate, or if
   /// no duplicate exists.
@@ -121,7 +129,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   bool _validateFields() {
     if (_showPreview) {
       if (_textError(_frontController.text, 'Front') != null ||
-          _textError(_backController.text, 'Back') != null) {
+          _textError(_backController.text, 'Back') != null ||
+          CardTags.problemWith(_tagsToSave) != null) {
         setState(() => _showPreview = false);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _formKey.currentState?.validate();
@@ -144,7 +153,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           widget.card!.cardId,
           front: _textToSave(_frontController),
           back: _textToSave(_backController),
-          tags: widget.card!.tags,
+          tags: _tagsToSave,
         );
         if (!saved) {
           if (mounted) {
@@ -160,11 +169,13 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           deckId: widget.deckId,
           front: _textToSave(_frontController),
           back: _textToSave(_backController),
+          tags: _tagsToSave,
         );
         await _repo.create(card);
       }
       ref.invalidate(deckDetailProvider(widget.deckId));
       ref.invalidate(deckListProvider);
+      ref.invalidate(allTagsProvider);
       ref.read(syncServiceProvider.notifier).schedulePush();
       if (mounted) {
         final label = widget.isEditing
@@ -190,10 +201,12 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
         deckId: widget.deckId,
         front: _textToSave(_frontController),
         back: _textToSave(_backController),
+        tags: _tagsToSave,
       );
       await _repo.create(card);
       ref.invalidate(deckDetailProvider(widget.deckId));
       ref.invalidate(deckListProvider);
+      ref.invalidate(allTagsProvider);
       ref.read(syncServiceProvider.notifier).schedulePush();
 
       if (mounted) {
@@ -202,6 +215,9 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           _showPreview = false;
           _frontController.clear();
           _backController.clear();
+          // Cards added in a row usually share their tags.
+          _tags = card.tags;
+          _tagController.clear();
         });
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _frontFocus.requestFocus();
@@ -399,6 +415,12 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: Spacing.lg),
+        TagsField(
+          tags: _tags,
+          controller: _tagController,
+          onChanged: (tags) => setState(() => _tags = tags),
         ),
       ],
     );

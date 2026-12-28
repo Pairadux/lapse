@@ -19,6 +19,10 @@ abstract final class CardTags {
   /// The tags in [text], as typed or exported: `verb, n5`.
   static List<String> split(String text) => tidy(text.split(_separator));
 
+  /// Whether [text] ends in a comma, which completes the tag before it.
+  static bool endsTag(String text) =>
+      text.isNotEmpty && _separator.hasMatch(text[text.length - 1]);
+
   /// [tags] as one line of text, for [split] to read back.
   static String join(List<String> tags) => tags.join(', ');
 

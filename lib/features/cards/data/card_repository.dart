@@ -180,6 +180,22 @@ class CardRepository {
     return rows.map((row) => DateTime.parse(row['day'] as String)).toList();
   }
 
+  /// Every tag on a non-deleted card, in alphabetical order.
+  Future<List<String>> getAllTags() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DatabaseConstants.tableCards,
+      distinct: true,
+      columns: [DatabaseConstants.colTags],
+      where:
+          "${DatabaseConstants.colIsDeleted} = 0 AND ${DatabaseConstants.colTags} != '[]'",
+    );
+    return CardTags.tidy([
+      for (final row in rows)
+        ...CardTags.decode(row[DatabaseConstants.colTags] as String),
+    ])..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
   /// Returns true if [deckId] has a non-deleted card with the same [front],
   /// ignoring case and compared as [isSameCardText] does. Use [excludeCardId]
   /// to skip self when editing.

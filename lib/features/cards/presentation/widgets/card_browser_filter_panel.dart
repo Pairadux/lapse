@@ -2,9 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
+import 'package:lapse/features/cards/presentation/providers/all_tags_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 
 class CardBrowserFilterPanel extends ConsumerWidget {
+  /// About three rows; more tags than that scroll.
+  static const _maxTagsHeight = 152.0;
+
   final CardBrowserFilters filters;
   final ValueChanged<CardBrowserFilters> onFiltersChanged;
 
@@ -18,6 +22,7 @@ class CardBrowserFilterPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isMobile = MediaQuery.of(context).size.width < 600;
     final decksAsync = ref.watch(deckListProvider);
+    final tags = ref.watch(allTagsProvider).value ?? const <String>[];
 
     return Container(
       width: double.infinity,
@@ -156,6 +161,38 @@ class CardBrowserFilterPanel extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: Spacing.md),
+
+            // Tag filter, once any card has tags
+            if (tags.isNotEmpty) ...[
+              Text('Tags:', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Spacing.sm),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: _maxTagsHeight),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: Spacing.sm,
+                    runSpacing: Spacing.xs,
+                    children: [
+                      for (final tag in tags)
+                        FilterChip(
+                          label: Text(tag),
+                          selected: filters.tags.contains(tag),
+                          onSelected: (selected) => onFiltersChanged(
+                            filters.copyWith(
+                              tags: [
+                                for (final other in filters.tags)
+                                  if (other != tag) other,
+                                if (selected) tag,
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Spacing.md),
+            ],
 
             // Sort order buttons
             Text('Order:', style: Theme.of(context).textTheme.bodySmall),

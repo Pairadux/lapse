@@ -6,6 +6,7 @@ import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
+import 'package:lapse/features/cards/presentation/providers/all_tags_provider.dart';
 import 'package:lapse/features/cards/presentation/providers/card_browser_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_browser_filter_panel.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
@@ -190,7 +191,9 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                           Routes.cardPath(card.deckId, card.cardId),
                           extra: card,
                         );
-                        if (mounted) ref.invalidate(filteredCardsProvider);
+                        if (!mounted) return;
+                        ref.invalidate(filteredCardsProvider);
+                        ref.invalidate(allTagsProvider);
                       },
                     );
                   },
@@ -213,6 +216,9 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
     if (_filters.cardState != CardStateFilter.all) {
       return 'No cards in this state';
     }
+    if (_filters.tags.isNotEmpty) {
+      return 'No card has all of these tags';
+    }
     return 'Create your first deck to get started';
   }
 
@@ -232,6 +238,8 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
     if (_filters.cardState != CardStateFilter.all) {
       parts.add(_filters.cardState.label);
     }
+
+    parts.addAll(_filters.tags);
 
     if (_filters.sortBy != CardSortBy.dueDate) {
       parts.add(_filters.sortAscending ? 'ascending' : 'descending');
