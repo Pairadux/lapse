@@ -36,13 +36,19 @@ FIELDS
 - "front" and "back" are always strings in double quotes, even for numbers ("42", not 42), and are never empty.
 
 LENGTH
-- Each front and each back is at most 300 characters, counting Markdown symbols. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
+- Each front and each back is at most 300 characters, counting Markdown symbols and furigana. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
 
 TEXT AND FORMATTING
 - Escape text as JSON requires: \" for a double quote, \\ for a backslash, \n for a line break.
 - Cards display Markdown. \n starts a new line and \n\n a new paragraph. In a list, put each "- " item on its own line.
 - Use only **bold**, *italics*, `inline code`, lists, > quotes, links, and code blocks fenced with ```.
 - Don't use LaTeX or $...$ math (write x^2 or x²), HTML, images, tables, or headings.
+
+JAPANESE
+- Write furigana as kana in square brackets straight after the kanji it reads: 食[た]べる, 勉強[べんきょう]する, 1人[ひとり]. Lapse shows it above the kanji.
+- Bracket only the kanji, never the kana around it: お父[とう]さん, not お父さん[おとうさん].
+- If more kanji come right before the word, put a space between them: 毎日 日本語[にほんご]. Lapse hides that space.
+- Leave the furigana out where it would give the answer away, such as a front that asks how a word is read.
 
 GOOD CARDS
 - One fact or idea per card: the front asks or cues, the back answers briefly.
@@ -54,7 +60,7 @@ GOOD CARDS
 
 - **Decks:** each path is created under the destination deck you pick. A deck that already exists there (same name, same parent) is reused.
 - **Trimming:** spaces around deck names and around each side are removed, as the editors remove them. `Spanish :: Verbs` is the same deck as `Spanish::Verbs`.
-- **Duplicates:** with *Skip duplicate cards* on, a card is skipped if its front already exists in its deck or appears earlier in the file. Fronts are compared exactly, so `Hablar` and `hablar` differ.
+- **Duplicates:** with *Skip duplicate cards* on, a card is skipped if its front already exists in its deck or appears earlier in the file. Fronts are compared exactly, so `Hablar` and `hablar` differ. Furigana that only one of two fronts has is ignored, so `食[た]べる` is a duplicate of `食べる`; with different readings, as in `辛[から]い` and `辛[つら]い`, both are kept.
 - **Skipped and listed:** a deck or card with a missing or unknown field, a front, back or deck that isn't a quoted string, an empty side, a side over 300 characters, an empty deck name or one over 50 characters, or a deck with no cards.
 - **Whole import fails, with a message:** the file isn't UTF-8; the JSON isn't valid (the message gives the line and column); there's no `"decks"` list at the top; or the top level has another field. Nothing is saved, and the same goes for a failure while saving.
 - Lapse treats the file as JSON when it starts with `{`, or with `[` followed by `{`. Anything else is read as CSV.
@@ -69,8 +75,16 @@ Lapse exports CSV and imports it back. For AI output, JSON is safer: a quoting m
 - A row with more columns than the header names (or three, without a header) is skipped, since that usually means a field needed quotes. Extra columns that the header names are ignored.
 - Skipped rows are numbered as a spreadsheet shows them, from 1.
 
+## Furigana
+
+- `食[た]べる` shows た above 食. This is how Anki writes it, and how Lapse stores and exports it.
+- The brackets must hold only hiragana or katakana, and come straight after kanji or digits. Anything else in brackets is shown as written.
+- The reading goes above all the kanji and digits before it. Where that's too many, a space marks where the word starts, as in `毎日 日本語[にほんご]`; the space isn't shown.
+- Lists, search and duplicate checks skip the readings.
+- The card editor also takes readings in `（ ）` or `「 」`, whichever Settings → Cards says, and saves them in `[ ]`. Import doesn't: it reads only `[ ]`, so that it never changes text.
+
 ## Markdown on cards
 
-Cards render GitHub-flavoured Markdown (`flutter_markdown_plus`), except that a single line break shows as a new line, as it does in the card editor; a blank line starts a new paragraph. Links open in the browser. LaTeX isn't supported. Tables, headings and images do render but haven't been checked on the study card, so the prompt leaves them out.
+Cards render GitHub-flavoured Markdown (`flutter_markdown_plus`), except that a single line break shows as a new line, as it does in the card editor; a blank line starts a new paragraph, and bold and italics work next to Japanese text, where standard Markdown often shows the asterisks. Links open in the browser. LaTeX isn't supported. Tables, headings and images do render but haven't been checked on the study card, so the prompt leaves them out.
 
 *For maintainers:* the app copies the same prompt (`aiImportPrompt` in `lib/features/import_export/domain/ai_import_prompt.dart`), and a test fails if the two differ: change both together. Its limits come from `Flashcard.maxTextLength` and `Deck.maxNameLength`, and its fields from `DeckImportService.parseJson`.
