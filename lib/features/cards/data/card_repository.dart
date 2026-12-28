@@ -307,19 +307,53 @@ class CardRepository {
     return changed > 0;
   }
 
-  Future<void> delete(String cardId) async {
+  /// Moves cards to [deckId], leaving their text and schedule as stored.
+  /// Returns how many moved: deleted cards, and those already in that deck,
+  /// aren't touched.
+  Future<int> moveAll(Iterable<String> cardIds, String deckId) => _changeAll(
+    cardIds,
+    {DatabaseConstants.colDeckId: deckId},
+    where: '${DatabaseConstants.colDeckId} != ?',
+    whereArgs: [deckId],
+  );
+
+  Future<void> delete(String cardId) => deleteAll([cardId]);
+
+  Future<void> deleteAll(Iterable<String> cardIds) =>
+      _changeAll(cardIds, {DatabaseConstants.colIsDeleted: 1});
+
+  /// Writes [values] to those of the cards that aren't deleted and match
+  /// [where], in one transaction, and marks them to sync. Returns how many
+  /// changed.
+  Future<int> _changeAll(
+    Iterable<String> cardIds,
+    Map<String, Object?> values, {
+    String? where,
+    List<Object?> whereArgs = const [],
+  }) async {
     final db = await _dbHelper.database;
-    final now = DateTime.now().toUtc().toIso8601String();
-    await db.update(
-      DatabaseConstants.tableCards,
-      {
-        DatabaseConstants.colIsDeleted: 1,
-        DatabaseConstants.colUpdatedAt: now,
-        DatabaseConstants.colSyncStatus: SyncStatus.pending.name,
-      },
-      where: '${DatabaseConstants.colCardId} = ?',
-      whereArgs: [cardId],
-    );
+    final row = {
+      ...values,
+      DatabaseConstants.colUpdatedAt: DateTime.now().toUtc().toIso8601String(),
+      DatabaseConstants.colSyncStatus: SyncStatus.pending.name,
+    };
+    // One statement per card: a list of ids could pass SQLite's limit on
+    // variables, which is 999 on older Android versions.
+    final batch = db.batch();
+    for (final cardId in cardIds) {
+      batch.update(
+        DatabaseConstants.tableCards,
+        row,
+        where: [
+          '${DatabaseConstants.colCardId} = ?',
+          '${DatabaseConstants.colIsDeleted} = 0',
+          ?where,
+        ].join(' AND '),
+        whereArgs: [cardId, ...whereArgs],
+      );
+    }
+    final changed = await batch.commit();
+    return changed.cast<int>().fold<int>(0, (sum, count) => sum + count);
   }
 
   /// Returns all cards with pending sync status.

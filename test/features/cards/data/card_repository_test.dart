@@ -253,6 +253,97 @@ void main() {
     expect(fetched, isNull);
   });
 
+  group('changing several cards', () {
+    /// A studied card that is in sync, last changed long ago.
+    Future<Flashcard> insertSynced(
+      String id, {
+      String deckId = 'deck-1',
+    }) async {
+      final card = makeCard(
+        id: id,
+        deckId: deckId,
+        createdAt: DateTime.utc(2026),
+      ).copyWith(stability: 12.5, reps: 4, tags: ['verb']);
+      await cardRepo.create(card);
+      final stored = (await cardRepo.getById(id))!;
+      await cardRepo.markSynced({
+        id: stored.updatedAt.toUtc().toIso8601String(),
+      });
+      return (await cardRepo.getById(id))!;
+    }
+
+    setUp(() async {
+      await insertParentDeck();
+      await insertParentDeck(id: 'deck-2');
+    });
+
+    test('moveAll writes only the deck, and marks the cards to sync', () async {
+      final before = await insertSynced('a');
+      await insertSynced('b');
+      final other = await insertSynced('c');
+      expect(before.syncStatus, SyncStatus.synced);
+
+      expect(await cardRepo.moveAll(['a', 'b'], 'deck-2'), 2);
+
+      final after = (await cardRepo.getById('a'))!;
+      expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
+      expect(
+        after,
+        before.copyWith(
+          deckId: 'deck-2',
+          syncStatus: SyncStatus.pending,
+          updatedAt: after.updatedAt,
+        ),
+      );
+      expect((await cardRepo.getById('b'))!.deckId, 'deck-2');
+      expect(await cardRepo.getById('c'), other);
+    });
+
+    test('moveAll skips deleted cards and those already there', () async {
+      final there = await insertSynced('there', deckId: 'deck-2');
+      await insertSynced('deleted');
+      await cardRepo.delete('deleted');
+      await insertSynced('here');
+
+      expect(await cardRepo.moveAll(['there', 'deleted', 'here'], 'deck-2'), 1);
+
+      expect(await cardRepo.getById('there'), there);
+      expect(await cardRepo.getById('deleted'), isNull);
+      final unsynced = await cardRepo.getUnsynced();
+      expect(
+        {for (final card in unsynced) card.cardId: card.deckId},
+        {'deleted': 'deck-1', 'here': 'deck-2'},
+      );
+    });
+
+    test('deleteAll deletes just those cards and marks them to sync', () async {
+      await insertSynced('a');
+      await insertSynced('b');
+      final kept = await insertSynced('c');
+
+      await cardRepo.deleteAll(['a', 'b']);
+
+      expect(await cardRepo.getByDeckId('deck-1'), [kept]);
+      final unsynced = await cardRepo.getUnsynced();
+      expect(unsynced.map((card) => card.cardId), ['a', 'b']);
+      expect(unsynced.every((card) => card.isDeleted), isTrue);
+    });
+
+    test('takes more cards than SQLite takes variables', () async {
+      final ids = [for (var i = 0; i < 1200; i++) 'card-$i'];
+      final db = await helper.database;
+      await db.transaction((txn) async {
+        for (final id in ids) {
+          await cardRepo.create(makeCard(id: id), txn: txn);
+        }
+      });
+
+      expect(await cardRepo.moveAll(ids, 'deck-2'), 1200);
+      await cardRepo.deleteAll(ids);
+      expect(await cardRepo.countAll(), 0);
+    });
+  });
+
   test('getById with unknown ID returns null', () async {
     final fetched = await cardRepo.getById('nonexistent');
     expect(fetched, isNull);
