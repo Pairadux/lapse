@@ -15,6 +15,8 @@ import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
+import 'package:lapse/features/study/application/new_card_allowance.dart';
+import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 import 'package:lapse/features/study/application/study_session_service.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
@@ -91,6 +93,10 @@ class StudySessionScreen extends ConsumerStatefulWidget {
   final String deckName;
   final List<String> deckIds;
 
+  /// How many new cards to study after the due ones. Defaults to what's left
+  /// of today's limit.
+  final int? newCards;
+
   /// Whether cards are rated by swiping, as on phones, instead of with buttons
   /// and keys. Defaults to what the platform uses.
   final bool? touchLayout;
@@ -99,6 +105,7 @@ class StudySessionScreen extends ConsumerStatefulWidget {
     super.key,
     required this.deckName,
     required this.deckIds,
+    this.newCards,
     this.touchLayout,
   });
 
@@ -111,6 +118,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   // Captured in initState: `ref` is unusable in dispose().
   late final CardRepository _cardRepo;
   late final ReviewRepository _reviewRepo;
+  late final NewCardAllowance _newCardAllowance;
   final _studySessionService = StudySessionService();
   late StudySession _session;
   late final SyncServiceNotifier _syncNotifier;
@@ -167,6 +175,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     _syncNotifier = ref.read(syncServiceProvider.notifier);
     _cardRepo = ref.read(cardRepositoryProvider);
     _reviewRepo = ref.read(reviewRepositoryProvider);
+    _newCardAllowance = ref.read(newCardAllowanceProvider);
     _lifecycleListener = AppLifecycleListener(onHide: _uploadRatings);
     _focusNode = FocusNode();
     _dismissController =
@@ -210,15 +219,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   Future<void> _loadCards() async {
     try {
-      // Perf: Parallelize card loading
-      // Create a list of Futures instead of awaiting in a for loop
-      final futures = widget.deckIds.map((id) => _cardRepo.getDueCards(id));
-
-      // Waits on complete result
-      final results = await Future.wait(futures);
-
-      //Flattens List<List<Flashcard>> into List<Flashcard>
-      final allCards = results.expand((cards) => cards).toList();
+      final newCards = widget.newCards ?? await _newCardAllowance.leftToday();
+      final allCards = await _cardRepo.getDueCards(
+        widget.deckIds,
+        newCards: newCards,
+      );
 
       if (mounted) {
         setState(() {

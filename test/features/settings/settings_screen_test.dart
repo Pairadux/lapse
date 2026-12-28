@@ -15,6 +15,7 @@ import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart'
 import 'package:lapse/features/notifications/application/due_reminder_scheduler.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/settings/presentation/screens/settings_screen.dart';
+import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,12 +35,18 @@ class _FakeDeckRepository extends DeckRepository {
       deck: Deck.create(deckName: 'Spanish'),
       cardCount: 1,
       dueCount: 0,
+      newCount: 0,
     ),
   ];
 
   @override
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async =>
       decks;
+}
+
+class _FakeReviewRepository extends ReviewRepository {
+  @override
+  Future<int> countNewCardsStarted({required DateTime since}) async => 0;
 }
 
 class _FakeEraser implements StudyDataEraser {
@@ -115,7 +122,6 @@ void main() {
       expect(find.text(section), findsWidgets, reason: section);
     }
     for (final removed in [
-      'New cards per day',
       'FSRS parameters',
       'Theme',
       'Tooltips',
@@ -168,6 +174,31 @@ void main() {
     expect(find.text('Type 食「た」べる to show た above 食'), findsOneWidget);
   });
 
+  testWidgets('remembers how many new cards to start per day', (tester) async {
+    await pumpSettings(tester);
+    expect(find.text('20'), findsOneWidget);
+
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('50').last);
+    await tester.pumpAndSettle();
+    expect(find.text('50'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpSettings(tester);
+    expect(find.text('50'), findsOneWidget);
+  });
+
+  testWidgets('shows a daily limit that is not one of the choices', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'study.new_cards_per_day': 12});
+
+    await pumpSettings(tester);
+
+    expect(find.text('12'), findsOneWidget);
+  });
+
   group('delete all study data', () {
     late _FakeEraser eraser;
     late _FakeReminderScheduler reminders;
@@ -200,6 +231,9 @@ void main() {
             ),
             syncRejectionsProvider.overrideWith((ref) async => []),
             deckRepositoryProvider.overrideWithValue(decks),
+            reviewRepositoryProvider.overrideWith(
+              (ref) => _FakeReviewRepository(),
+            ),
             studyDataEraserProvider.overrideWithValue(eraser),
             dueReminderSchedulerProvider.overrideWithValue(reminders),
           ],

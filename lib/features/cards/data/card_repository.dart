@@ -77,18 +77,39 @@ class CardRepository {
     return rows.map(Flashcard.fromMap).toList();
   }
 
-  /// Returns non-deleted cards that are due at [asOf] (defaults to now),
-  /// ordered by due date. Uses the `idx_cards_deck_due` composite index.
-  Future<List<Flashcard>> getDueCards(String deckId, {DateTime? asOf}) async {
+  /// Returns the cards to study at [asOf] (defaults to now) in the given
+  /// [deckIds]: the due ones in order of due date, then up to [newCards] that
+  /// were never studied, oldest first.
+  Future<List<Flashcard>> getDueCards(
+    List<String> deckIds, {
+    required int newCards,
+    DateTime? asOf,
+  }) async {
     final db = await _dbHelper.database;
-    final rows = await db.query(
+    final placeholders = List.filled(deckIds.length, '?').join(', ');
+    final inDecks =
+        '${DatabaseConstants.colDeckId} IN ($placeholders) '
+        'AND ${DatabaseConstants.colIsDeleted} = 0';
+    final due = await db.query(
       DatabaseConstants.tableCards,
       where:
-          '${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0 AND ${DueRule.sql()}',
-      whereArgs: [deckId, ...DueRule(asOf ?? DateTime.now()).sqlArgs],
+          '$inDecks AND ${DatabaseConstants.colCardState} != ? '
+          'AND ${DueRule.sql()}',
+      whereArgs: [
+        ...deckIds,
+        CardState.newCard.index,
+        ...DueRule(asOf ?? DateTime.now()).sqlArgs,
+      ],
       orderBy: DatabaseConstants.colDueDate,
     );
-    return rows.map(Flashcard.fromMap).toList();
+    final unstarted = await db.query(
+      DatabaseConstants.tableCards,
+      where: '$inDecks AND ${DatabaseConstants.colCardState} = ?',
+      whereArgs: [...deckIds, CardState.newCard.index],
+      orderBy: DatabaseConstants.colDueDate,
+      limit: newCards,
+    );
+    return [...due, ...unstarted].map(Flashcard.fromMap).toList();
   }
 
   /// Returns the number of non-deleted cards in all decks.

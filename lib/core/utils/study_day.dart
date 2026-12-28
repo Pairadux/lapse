@@ -16,6 +16,12 @@ abstract final class StudyDay {
     );
   }
 
+  /// When the study day that [time] falls in started.
+  static DateTime startOf(DateTime time) {
+    final day = of(time);
+    return DateTime(day.year, day.month, day.day, rolloverHour);
+  }
+
   /// When the study day that [time] falls in ends and the next one starts.
   static DateTime endOf(DateTime time) {
     final day = of(time);

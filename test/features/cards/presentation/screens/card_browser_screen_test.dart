@@ -1,3 +1,4 @@
+import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/study/application/fsrs_service.dart';
 import 'package:lapse/features/study/domain/rating.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Keeps cards in memory with the real repository's write rules.
 class _FakeCardRepository extends CardRepository {
@@ -63,6 +65,11 @@ class _FakeDeckRepository extends DeckRepository {
       [];
 }
 
+class _FakeReviewRepository extends ReviewRepository {
+  @override
+  Future<int> countNewCardsStarted({required DateTime since}) async => 0;
+}
+
 class _FakeSyncServiceNotifier extends SyncServiceNotifier {
   @override
   SyncState build() => const SyncState();
@@ -76,6 +83,7 @@ void main() {
   late GoRouter router;
 
   Future<void> pumpApp(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
     repo = _FakeCardRepository();
     router = GoRouter(
       routes: [
@@ -101,6 +109,9 @@ void main() {
         overrides: [
           cardRepositoryProvider.overrideWith((ref) => repo),
           deckRepositoryProvider.overrideWith((ref) => _FakeDeckRepository()),
+          reviewRepositoryProvider.overrideWith(
+            (ref) => _FakeReviewRepository(),
+          ),
           syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
         ],
         child: MaterialApp.router(routerConfig: router),

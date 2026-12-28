@@ -15,16 +15,21 @@ import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
+import 'package:lapse/features/study/data/review_repository_provider.dart';
+import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 final _deck = Deck.create(deckName: 'Spanish');
 final _child = Deck.create(deckName: 'Verbs', parentId: _deck.deckId);
 
-/// One deck with a sub-deck. Its [due] count changes as time passes.
+/// One deck with a sub-deck. Its [due] count changes as time passes, and
+/// [unstarted] cards were never studied.
 class _FakeDeckRepository extends DeckRepository {
   int due = 0;
   int cards = 3;
+  int unstarted = 0;
 
   /// When set, counting waits for it.
   Completer<void>? holdCounts;
@@ -46,17 +51,22 @@ class _FakeDeckRepository extends DeckRepository {
   @override
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async => [
     if (parentId == null && !deleted.contains(_deck.deckId))
-      DeckWithCounts(deck: _deck, cardCount: cards, dueCount: due),
+      DeckWithCounts(
+        deck: _deck,
+        cardCount: cards,
+        dueCount: due,
+        newCount: unstarted,
+      ),
     if (parentId == _deck.deckId && !deleted.contains(_child.deckId))
-      DeckWithCounts(deck: _child, cardCount: 0, dueCount: 0),
+      DeckWithCounts(deck: _child, cardCount: 0, dueCount: 0, newCount: 0),
   ];
 
   @override
-  Future<({int cardCount, int dueCount})> getAggregatedCounts(
+  Future<({int cardCount, int dueCount, int newCount})> getAggregatedCounts(
     String deckId,
   ) async {
     await holdCounts?.future;
-    return (cardCount: cards, dueCount: due);
+    return (cardCount: cards, dueCount: due, newCount: unstarted);
   }
 }
 
@@ -88,6 +98,14 @@ class _FakeCardRepository extends CardRepository {
   }
 }
 
+class _FakeReviewRepository extends ReviewRepository {
+  int startedToday = 0;
+
+  @override
+  Future<int> countNewCardsStarted({required DateTime since}) async =>
+      startedToday;
+}
+
 class _FakeSyncServiceNotifier extends SyncServiceNotifier {
   int pushes = 0;
 
@@ -101,10 +119,11 @@ class _FakeSyncServiceNotifier extends SyncServiceNotifier {
 }
 
 class _Harness {
-  _Harness(this.decks, this.cards, this.container);
+  _Harness(this.decks, this.cards, this.reviews, this.container);
 
   final _FakeDeckRepository decks;
   final _FakeCardRepository cards;
+  final _FakeReviewRepository reviews;
   final ProviderContainer container;
 
   int get loadedCards => container
@@ -122,14 +141,20 @@ class _Harness {
 Future<_Harness> _pumpDeckList(
   WidgetTester tester, {
   int cards = 3,
+  int unstarted = 0,
   String? syncProblem,
 }) async {
-  final deckRepo = _FakeDeckRepository()..cards = cards;
+  SharedPreferences.setMockInitialValues({});
+  final deckRepo = _FakeDeckRepository()
+    ..cards = cards
+    ..unstarted = unstarted;
+  final reviewRepo = _FakeReviewRepository();
   final cardRepo = _FakeCardRepository(cards);
   final container = ProviderContainer(
     overrides: [
       deckRepositoryProvider.overrideWithValue(deckRepo),
       cardRepositoryProvider.overrideWithValue(cardRepo),
+      reviewRepositoryProvider.overrideWithValue(reviewRepo),
       syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
       syncAttentionProvider.overrideWithValue(syncProblem),
     ],
@@ -146,7 +171,10 @@ Future<_Harness> _pumpDeckList(
       ),
       GoRoute(
         path: Routes.study,
-        builder: (_, _) => const Scaffold(body: Text('Studying')),
+        builder: (_, state) {
+          final newCards = (state.extra! as Map)['newCards'];
+          return Scaffold(body: Text('Studying, new cards: $newCards'));
+        },
       ),
       GoRoute(
         path: Routes.settings,
@@ -161,7 +189,7 @@ Future<_Harness> _pumpDeckList(
     ),
   );
   await tester.pumpAndSettle();
-  return _Harness(deckRepo, cardRepo, container);
+  return _Harness(deckRepo, cardRepo, reviewRepo, container);
 }
 
 Future<void> _openDeck(WidgetTester tester) async {
@@ -251,7 +279,75 @@ void main() {
     h.decks.due = 1;
     await tester.tap(find.text('Study'));
     await tester.pumpAndSettle();
-    expect(find.text('Studying'), findsOneWidget);
+    expect(find.textContaining('Studying'), findsOneWidget);
+  });
+
+  group('new cards', () {
+    testWidgets('show up to the daily limit, minus those started today', (
+      tester,
+    ) async {
+      final h = await _pumpDeckList(tester, unstarted: 300);
+      expect(find.text('20 new'), findsOneWidget);
+
+      h.decks.due = 5;
+      h.reviews.startedToday = 12;
+      await _leaveAndReturn(tester);
+      expect(find.text('5 due · 8 new'), findsOneWidget);
+
+      await _openDeck(tester);
+      expect(find.textContaining('5 due  ·  8 new'), findsOneWidget);
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+      expect(find.text('Studying, new cards: null'), findsOneWidget);
+    });
+
+    testWidgets('follow a changed limit at once', (tester) async {
+      final h = await _pumpDeckList(tester, unstarted: 300);
+
+      await h.container.read(newCardLimitProvider.notifier).choose(50);
+      await tester.pumpAndSettle();
+
+      expect(find.text('50 new'), findsOneWidget);
+    });
+
+    testWidgets('past the limit are offered once caught up', (tester) async {
+      final h = await _pumpDeckList(tester, unstarted: 300);
+      h.reviews.startedToday = 20;
+      await _openDeck(tester);
+      expect(find.textContaining('new'), findsNothing);
+
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('300 new cards left'), findsOneWidget);
+      await tester.tap(find.text('Study 20 more'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Studying, new cards: 20'), findsOneWidget);
+    });
+
+    testWidgets('are not offered when there are none', (tester) async {
+      await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('All caught up!'), findsOneWidget);
+      expect(find.textContaining('more'), findsNothing);
+    });
+
+    testWidgets('can be offered with a limit of none', (tester) async {
+      final h = await _pumpDeckList(tester, unstarted: 7);
+      await h.container.read(newCardLimitProvider.notifier).choose(0);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('new'), findsNothing);
+
+      await _openDeck(tester);
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Study 7 more'), findsOneWidget);
+    });
   });
 
   testWidgets('a reload keeps a long list and its place', (tester) async {
@@ -338,8 +434,15 @@ void main() {
       final h = await _pumpDeckList(tester);
       await _openDeck(tester);
 
+      h.decks
+        ..cards = 2
+        ..unstarted = 2;
       await deleteFromMenu(tester, find.textContaining('card 0'));
 
+      expect(
+        find.textContaining('2 cards  ·  0 due  ·  2 new'),
+        findsOneWidget,
+      );
       expect(h.cards.deleted, hasLength(1));
       expect(h.pushes, 1);
       expect(find.textContaining('card 0'), findsNothing);

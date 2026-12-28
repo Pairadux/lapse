@@ -14,16 +14,24 @@ import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/domain/review.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeCardRepository extends CardRepository {
   _FakeCardRepository(this._dueCards);
 
   final List<Flashcard> _dueCards;
   final List<Flashcard> updated = [];
+  int? newCardsAsked;
 
   @override
-  Future<List<Flashcard>> getDueCards(String deckId, {DateTime? asOf}) async =>
-      _dueCards;
+  Future<List<Flashcard>> getDueCards(
+    List<String> deckIds, {
+    required int newCards,
+    DateTime? asOf,
+  }) async {
+    newCardsAsked = newCards;
+    return _dueCards;
+  }
 
   @override
   Future<Flashcard> update(Flashcard card) async {
@@ -34,6 +42,9 @@ class _FakeCardRepository extends CardRepository {
 
 class _FakeReviewRepository extends ReviewRepository {
   final List<Review> added = [];
+
+  @override
+  Future<int> countNewCardsStarted({required DateTime since}) async => 5;
 
   @override
   Future<void> addReview(Review review) async => added.add(review);
@@ -95,7 +106,9 @@ Future<_Harness> _openStudy(
   WidgetTester tester,
   List<Flashcard> cards, {
   bool touchLayout = false,
+  int? newCards,
 }) async {
+  SharedPreferences.setMockInitialValues({});
   final cardRepo = _FakeCardRepository(cards);
   final reviewRepo = _FakeReviewRepository();
   final router = GoRouter(
@@ -109,6 +122,7 @@ Future<_Harness> _openStudy(
         builder: (context, state) => StudySessionScreen(
           deckName: 'Deck',
           deckIds: const ['d1'],
+          newCards: newCards,
           touchLayout: touchLayout,
         ),
       ),
@@ -290,6 +304,18 @@ void main() {
     expect(h.cardRepo.updated, hasLength(1));
     expect(h.reviewRepo.added, hasLength(1));
     expect(h.syncPaused, isFalse);
+  });
+
+  testWidgets('studies what is left of the daily new cards', (tester) async {
+    final h = await _openStudy(tester, [_newCard('one')]);
+
+    expect(h.cardRepo.newCardsAsked, 15, reason: '20 a day, 5 started');
+  });
+
+  testWidgets('studies as many new cards as it is told to', (tester) async {
+    final h = await _openStudy(tester, [_newCard('one')], newCards: 40);
+
+    expect(h.cardRepo.newCardsAsked, 40);
   });
 
   testWidgets('a rating is saved as soon as it is given', (tester) async {

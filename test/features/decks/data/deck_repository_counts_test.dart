@@ -45,7 +45,7 @@ void main() {
     required String id,
     required String deckId,
     DateTime? dueDate,
-    CardState state = CardState.newCard,
+    CardState state = CardState.review,
   }) {
     final now = DateTime.now();
     return Flashcard(
@@ -135,6 +135,24 @@ void main() {
       final results = await deckRepo.getDecksWithCounts();
       expect(results.first.cardCount, 3);
       expect(results.first.dueCount, 2);
+    });
+
+    test('counts new cards apart from due ones', () async {
+      await deckRepo.create(makeDeck(id: 'root'));
+      await deckRepo.create(makeDeck(id: 'child', parentId: 'root'));
+      await cardRepo.create(makeCard(id: 'due', deckId: 'root'));
+      for (final (id, deckId) in [('new-1', 'root'), ('new-2', 'child')]) {
+        await cardRepo.create(
+          makeCard(id: id, deckId: deckId, state: CardState.newCard),
+        );
+      }
+
+      final listed = (await deckRepo.getDecksWithCounts()).single;
+      final deck = await deckRepo.getAggregatedCounts('root');
+      expect((listed.cardCount, listed.dueCount, listed.newCount), (3, 1, 2));
+      expect((deck.cardCount, deck.dueCount, deck.newCount), (3, 1, 2));
+      expect(listed.limitNew(1).newCount, 1);
+      expect(listed.limitNew(20).newCount, 2);
     });
 
     test('counts reviews due later today, but not learning cards', () async {

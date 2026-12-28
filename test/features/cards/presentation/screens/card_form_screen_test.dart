@@ -72,7 +72,11 @@ class _FakeCardRepository extends CardRepository {
   }
 
   @override
-  Future<List<Flashcard>> getDueCards(String deckId, {DateTime? asOf}) {
+  Future<List<Flashcard>> getDueCards(
+    List<String> deckIds, {
+    required int newCards,
+    DateTime? asOf,
+  }) {
     throw UnimplementedError(
       'Unexpected getDueCards call in CardFormScreen tests',
     );

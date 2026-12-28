@@ -110,6 +110,7 @@ class _DeckList extends ConsumerWidget {
             deck: item.deck,
             cardCount: item.cardCount,
             dueCount: item.dueCount,
+            newCount: item.newCount,
             onTap: () async {
               await context.push(
                 Routes.deckPath(item.deck.deckId),
@@ -117,6 +118,7 @@ class _DeckList extends ConsumerWidget {
                   'deck': item.deck,
                   'cardCount': item.cardCount,
                   'dueCount': item.dueCount,
+                  'newCount': item.newCount,
                 },
               );
               ref.invalidate(deckListProvider);

@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/core/utils/refresh_on_resume.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
-import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 
 const int _cardPageSize = 50;
 
@@ -34,13 +34,15 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
 
     final deckRepo = ref.watch(deckRepositoryProvider);
     final cardRepo = ref.watch(cardRepositoryProvider);
+    final allowance = ref.watch(newCardAllowanceProvider);
 
-    final (deck, ancestors, children, cards, counts) = await (
+    final (deck, ancestors, children, cards, counts, newLeft) = await (
       deckRepo.getById(deckId),
       deckRepo.getAncestors(deckId),
       deckRepo.getDecksWithCounts(parentId: deckId),
       cardRepo.getByDeckId(deckId, limit: cardLimit, offset: 0),
       deckRepo.getAggregatedCounts(deckId),
+      allowance.leftToday(),
     ).wait;
 
     if (deck == null) throw DeckNotFoundException(deckId);
@@ -48,12 +50,13 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
     return DeckDetailState(
       deck: deck,
       ancestors: ancestors,
-      children: children,
+      children: [for (final child in children) child.limitNew(newLeft)],
       cards: cards,
       hasMoreCards: cards.length == cardLimit,
       isLoadingMoreCards: false,
       totalCardCount: counts.cardCount,
       totalDueCount: counts.dueCount,
+      totalNewCount: min(counts.newCount, newLeft),
     );
   }
 
@@ -142,30 +145,30 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
 
   Future<void> deleteCard(String cardId) async {
     final sync = ref.read(syncServiceProvider.notifier);
+    final deckRepo = ref.read(deckRepositoryProvider);
+    final allowance = ref.read(newCardAllowanceProvider);
     await ref.read(cardRepositoryProvider).delete(cardId);
     sync.schedulePush();
     if (!ref.mounted) return;
     ref.invalidate(deckListProvider);
 
+    final (counts, newLeft) = await (
+      deckRepo.getAggregatedCounts(deckId),
+      allowance.leftToday(),
+    ).wait;
+    if (!ref.mounted) return;
     final current = state.asData?.value;
     if (current == null) return;
 
-    final cardIndex = current.cards.indexWhere((c) => c.cardId == cardId);
-    if (cardIndex == -1) return;
-
-    final deletedCard = current.cards[cardIndex];
-    final updatedCards = [...current.cards]..removeAt(cardIndex);
-    final wasDue = DueRule(DateTime.now()).isDue(deletedCard);
-
     state = AsyncData(
       current.copyWith(
-        cards: updatedCards,
-        totalCardCount: current.totalCardCount > 0
-            ? current.totalCardCount - 1
-            : 0,
-        totalDueCount: wasDue && current.totalDueCount > 0
-            ? current.totalDueCount - 1
-            : current.totalDueCount,
+        cards: [
+          for (final card in current.cards)
+            if (card.cardId != cardId) card,
+        ],
+        totalCardCount: counts.cardCount,
+        totalDueCount: counts.dueCount,
+        totalNewCount: min(counts.newCount, newLeft),
       ),
     );
   }
