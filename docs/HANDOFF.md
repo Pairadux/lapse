@@ -5,9 +5,10 @@
 **Last updated:** 2026-12-27 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-10 are done (#222 to #227, #229, #230, #232, #234, #235). P2-11, the last one, is in review. After it come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 369 app tests (393 with P2-11), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
+- **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
+- **Features for 1.0:** P2-12 (Japanese text) is in review; P2-21 (tags) is next.
+- **Checks on `main`:** analyzer clean, 393 app tests (460 with P2-12), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
@@ -17,10 +18,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-11:** branch `fix/small-fixes`, PR open, built and tested. The merge needs the owner's OK.
+- **P2-12:** branch `feat/japanese-text`, PR open, built and tested. The merge needs the owner's OK.
 
 ## Next step
-1. **Merge P2-11** once the owner says so, then propose **P2-12** (Japanese text on cards), the first of the 1.0 features. It needs its own OK, and its ROADMAP entry lists what's already decided and checked.
+1. **Merge P2-12** once the owner says so, then propose **P2-21** (tags on cards). It needs its own OK, and a server migration, which needs one too.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
@@ -28,6 +29,7 @@
 
 ## Open questions for the owner
 - On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
+- Quotes (`> text`) are drawn as grey text on a light-blue box, the Markdown package's default for light themes, and hard to read on the dark card. It was like this before P2-12. Fix it with a dark box?
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
@@ -41,7 +43,8 @@
 - **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). If it fails with "The log reader stopped unexpectedly", the shell probably has no `WAYLAND_DISPLAY`: set it to the socket in `$XDG_RUNTIME_DIR` (`wayland-1` on 2026-12-22). Integration tests also run with the monitors off and the screen locked (checked with a short probe). Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
 - The AI prompt exists twice on purpose: `aiImportPrompt` (app) and the ````text block in `docs/import-format.md`. `ai_import_prompt_test.dart` fails if they differ, so edit both.
 - Integration tests don't register a test text input (`IntegrationTestWidgetsFlutterBinding.registerTestTextInput` is false). To type, wrap `tester.enterText` in `tester.testTextInput.register()` / `unregister()`, as the smoke test's import step does. Don't use the clipboard there: on Linux it's the owner's real clipboard.
-- Card text renders as Markdown with `softLineBreak: true` (study card, editor preview), so a single `\n` is a new line, unlike standard Markdown. A new place that renders card text should do the same.
+- Card text renders through `CardMarkdown` (study card, editor preview), where a single `\n` is a new line, unlike standard Markdown.
+- A widget inside a line of text (`WidgetSpan`) is scaled by Flutter, going by the font size in the span's own `style`. Text in it must use `TextScaler.noScaling`, or it's scaled twice (`FuriganaText`).
 - Import writes happen inside one `db.transaction`. Inside it, every repository call must get the `txn` (`CardRepository.create` / `getByDeckId`, `DeckRepository.create` / `getOrCreateByPath` accept one); a call that uses the plain database waits for the transaction forever. `DeckImportService` takes the same optional `DatabaseHelper` as the repositories: in tests, pass the test helper to all three.
 - In integration tests, wait with `pumpUntil` (it settles 0.5 s after a match): taps during a page transition or while the drawer closes are ignored, and a run without `SHOT_DIR` has no screenshot pauses to hide that.
 - In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.
@@ -55,7 +58,7 @@
 - `material_ui` is a separate, faster-moving copy of Material: upgrading it can change visual defaults (1.12 lightened Material 3 barriers, which `AppTheme` pins back to 54%). Read its CHANGELOG and compare `just smoke` screenshots before and after. Take both sets in the same session: the window size follows the Hyprland layout and changes between runs. PIL's `getbbox()` on RGBA images checks only alpha; convert to RGB before diffing.
 - Never read or commit `env.json` (Supabase secrets); its shape is in `env.example.json`. Likewise never read `~/.local/share/co.lapseapp.lapse/shared_preferences.json` — it holds the Supabase session.
 - `AppLoadingIndicator` centers itself, so in a dialog it stretches to the full window height. Use a sized `CircularProgressIndicator` there.
-- Settings sections are indexed by hand (`_sections[n]`, `_navItems`): Account 0, Sync 1, Notifications 2, Data 3, About 4. Keep them in step when adding or removing a section.
+- Settings sections are indexed by hand (`_sections[n]`, `_navItems`): Account 0, Sync 1, Cards 2, Notifications 3, Data 4, About 5. Keep them in step when adding or removing a section.
 - `StudySessionScreen` mirrors the session in its own `_cards` / `_currentIndex`; they must stay in step with `_session` (rating and undo both set `_cards` from a session).
 - Riverpod 3 throws if `ref` is used in `dispose()`. Capture what you need in `initState`.
 - go_router's `context.pop()` is imperative and ignores `PopScope`; only system back (`maybePop`) is intercepted.

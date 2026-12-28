@@ -2,6 +2,18 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — Kanji always use Japanese shapes (P2-12)
+- **Decision:** the whole app asks for Japanese character shapes, by locale and, for Apple devices, by naming Hiragino Sans. There's no setting.
+- **Why:** Chinese and Japanese share character codes, so a device picks the shapes by its own language, and a card with only kanji gives no hint which it is. The owner studies Japanese. The cost: a Chinese deck would be drawn in Japanese shapes too; add a per-deck language if someone needs it.
+
+## 2026-12-27 — How furigana is read, typed and compared (P2-12)
+- **Decision:** a reading is kana in `[ ]` straight after kanji or digits, and covers all of those before it. As in Anki, a space marks where the word starts and is hidden, but only after Japanese text. The editor also takes `（ ）` (the default) or `「 」`, chosen per device in Settings → Cards, and saves `[ ]`. Import reads only `[ ]`. Two fronts are the same if they match without furigana, unless both have readings and those differ.
+- **Why:** taking only kana after kanji keeps links and ordinary brackets working, and makes the space unnecessary in most sentences, where Anki always needs it. Digits count because 1人[ひとり] is read as one word. `「 」` isn't the default, since it's also how speech is quoted right after a name. Import never changes text. The roadmap said duplicate checks ignore readings, but then importing 辛[から]い and 辛[つら]い would drop one of them.
+
+## 2026-12-27 — `markdown` is a direct dependency (P2-12)
+- **Decision:** `markdown` moves from an indirect to a direct dependency, at the version already installed. Card text is drawn by one widget, `CardMarkdown`, which adds furigana and a bold/italic rule that works next to Japanese.
+- **Why:** `flutter_markdown_plus` takes custom syntaxes but doesn't export the classes to write them. Inserting invisible characters to make standard bold work would have put them in stored text or needed a second parser.
+
 ## 2026-12-27 — Apple enrollment comes last (P1-11)
 - **Decision:** the owner enrolls in the Apple Developer Program only once the app is as finished as it can be without it. Phase 2 goes on meanwhile, and checks that need an iPhone are collected in HANDOFF.
 - **Why:** the owner calls it a decent commitment to make, and nothing left in Phase 2 needs it except checks on an iPhone.
