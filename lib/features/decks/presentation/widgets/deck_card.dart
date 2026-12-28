@@ -11,6 +11,7 @@ class DeckCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final int cardCount;
   final int dueCount;
+  final int newCount;
 
   const DeckCard({
     super.key,
@@ -20,6 +21,7 @@ class DeckCard extends StatelessWidget {
     this.onLongPress,
     this.cardCount = 0,
     this.dueCount = 0,
+    this.newCount = 0,
   });
 
   int get _cardCount => cardCount;
@@ -43,7 +45,7 @@ class DeckCard extends StatelessWidget {
               _buildIcon(),
               const SizedBox(width: Spacing.lg),
               Expanded(child: _buildContent(context)),
-              if (_dueCount > 0) _buildDueBadge(context),
+              if (_dueCount > 0 || newCount > 0) _buildDueBadge(context),
               const SizedBox(width: Spacing.sm),
               const Icon(Icons.chevron_right, color: AppColors.textTertiary),
             ],
@@ -101,7 +103,10 @@ class DeckCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
       ),
       child: Text(
-        '$_dueCount due',
+        [
+          if (_dueCount > 0) '$_dueCount due',
+          if (newCount > 0) '$newCount new',
+        ].join(' · '),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: AppColors.primary,
           fontWeight: FontWeight.w600,

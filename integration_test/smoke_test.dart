@@ -145,7 +145,6 @@ void main() {
       expect(find.text(section), findsWidgets, reason: section);
     }
     for (final removed in [
-      'New cards per day',
       'FSRS parameters',
       'Tooltips',
       'Reduced motion',

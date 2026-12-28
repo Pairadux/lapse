@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/domain/sync_status.dart';
+import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/study/domain/review.dart';
 
 class ReviewRepository {
@@ -53,6 +54,21 @@ class ReviewRepository {
       orderBy: '${DatabaseConstants.colReviewedAt} DESC',
     );
     return maps.map(Review.fromMap).toList();
+  }
+
+  /// How many cards had their first review at or after [since], on any device
+  /// whose reviews have reached this one.
+  Future<int> countNewCardsStarted({required DateTime since}) async {
+    final db = await _dbHelper.database;
+    // Two devices that were both offline can each have started the same card.
+    final rows = await db.rawQuery(
+      'SELECT COUNT(DISTINCT ${DatabaseConstants.colCardId}) AS c '
+      'FROM ${DatabaseConstants.tableReviews} '
+      'WHERE ${DatabaseConstants.colReviewedAt} >= ? '
+      'AND ${DatabaseConstants.colState} = ?',
+      [since.toUtc().toIso8601String(), CardState.newCard.index],
+    );
+    return rows.first['c'] as int;
   }
 
   /// Returns all reviews with pending sync status.

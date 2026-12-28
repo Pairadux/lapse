@@ -17,6 +17,14 @@ void main() {
     expect(StudyDay.of(time.toUtc()), StudyDay.of(time));
   });
 
+  test('starts at the last 4am', () {
+    final start = DateTime(2026, 6, 15, 4);
+
+    expect(StudyDay.startOf(start), start);
+    expect(StudyDay.startOf(DateTime(2026, 6, 15, 20)), start);
+    expect(StudyDay.startOf(DateTime(2026, 6, 16, 1)), start);
+  });
+
   test('ends at the next 4am', () {
     final end = DateTime(2026, 6, 16, 4);
 

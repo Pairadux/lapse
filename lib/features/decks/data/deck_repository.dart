@@ -3,11 +3,21 @@ import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
 import 'package:lapse/features/cards/domain/due_rule.dart';
+import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DeckRepository {
+  /// Totals over cards joined as `c`. [_sumDue] takes [DueRule.sqlArgs].
+  static final _sumDue =
+      'SUM(CASE WHEN c.${DatabaseConstants.colCardState} '
+      '!= ${CardState.newCard.index} AND ${DueRule.sql('c')} '
+      'THEN 1 ELSE 0 END)';
+  static final _sumNew =
+      'SUM(CASE WHEN c.${DatabaseConstants.colCardState} '
+      '= ${CardState.newCard.index} THEN 1 ELSE 0 END)';
+
   final DatabaseHelper _dbHelper;
   final AuthService _authService;
 
@@ -183,7 +193,7 @@ class DeckRepository {
     return rows.isNotEmpty;
   }
 
-  /// Returns decks at the given tree level with aggregated card/due counts
+  /// Returns decks at the given tree level with aggregated card counts
   /// across all descendants in a single recursive query.
   /// Pass [parentId] = null for root decks, or a deck ID for its children.
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async {
@@ -215,7 +225,8 @@ class DeckRepository {
       SELECT
         d.*,
         COALESCE(agg.card_count, 0) AS card_count,
-        COALESCE(agg.due_count, 0) AS due_count
+        COALESCE(agg.due_count, 0) AS due_count,
+        COALESCE(agg.new_count, 0) AS new_count
       FROM anchor_decks a
       INNER JOIN ${DatabaseConstants.tableDecks} d
         ON d.${DatabaseConstants.colDeckId} = a.${DatabaseConstants.colDeckId}
@@ -223,7 +234,8 @@ class DeckRepository {
         SELECT
           dt.anchor_id,
           COUNT(c.${DatabaseConstants.colCardId}) AS card_count,
-          SUM(CASE WHEN ${DueRule.sql('c')} THEN 1 ELSE 0 END) AS due_count
+          $_sumDue AS due_count,
+          $_sumNew AS new_count
         FROM descendants dt
         LEFT JOIN ${DatabaseConstants.tableCards} c
           ON c.${DatabaseConstants.colDeckId} = dt.${DatabaseConstants.colDeckId}
@@ -239,14 +251,15 @@ class DeckRepository {
             deck: Deck.fromMap(row),
             cardCount: row['card_count'] as int,
             dueCount: row['due_count'] as int,
+            newCount: row['new_count'] as int,
           ),
         )
         .toList();
   }
 
-  /// Returns (cardCount, dueCount) for a deck and all its descendants
-  /// in a single recursive query.
-  Future<({int cardCount, int dueCount})> getAggregatedCounts(
+  /// Returns a deck's card counts, all its descendants included, in a single
+  /// recursive query. Cards that were never studied count as new, not as due.
+  Future<({int cardCount, int dueCount, int newCount})> getAggregatedCounts(
     String deckId,
   ) async {
     final db = await _dbHelper.database;
@@ -267,7 +280,8 @@ class DeckRepository {
       )
       SELECT
         COUNT(c.${DatabaseConstants.colCardId}) AS card_count,
-        COALESCE(SUM(CASE WHEN ${DueRule.sql('c')} THEN 1 ELSE 0 END), 0) AS due_count
+        COALESCE($_sumDue, 0) AS due_count,
+        COALESCE($_sumNew, 0) AS new_count
       FROM descendants dt
       LEFT JOIN ${DatabaseConstants.tableCards} c
         ON c.${DatabaseConstants.colDeckId} = dt.${DatabaseConstants.colDeckId}
@@ -280,6 +294,7 @@ class DeckRepository {
     return (
       cardCount: row['card_count'] as int,
       dueCount: row['due_count'] as int,
+      newCount: row['new_count'] as int,
     );
   }
 

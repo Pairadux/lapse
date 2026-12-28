@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +24,7 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_state.da
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 
 class DeckDetailScreen extends ConsumerStatefulWidget {
   final String deckId;
@@ -29,6 +32,7 @@ class DeckDetailScreen extends ConsumerStatefulWidget {
   final List<Deck>? initialAncestors;
   final int? initialCardCount;
   final int? initialDueCount;
+  final int? initialNewCount;
 
   const DeckDetailScreen({
     super.key,
@@ -37,6 +41,7 @@ class DeckDetailScreen extends ConsumerStatefulWidget {
     this.initialAncestors,
     this.initialCardCount,
     this.initialDueCount,
+    this.initialNewCount,
   });
 
   @override
@@ -122,37 +127,71 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     // Cards come due while the page is open, so count again instead of going
     // by the number on it.
     final deckRepo = ref.read(deckRepositoryProvider);
-    final counts = await deckRepo.getAggregatedCounts(widget.deckId);
+    final (counts, newLeft) = await (
+      deckRepo.getAggregatedCounts(widget.deckId),
+      ref.read(newCardAllowanceProvider).leftToday(),
+    ).wait;
     if (!mounted) return;
-    if (counts.dueCount == 0) {
-      final empty = counts.cardCount == 0;
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(empty ? 'No cards yet' : 'All caught up!'),
-          content: Text(
-            empty
-                ? 'Add some cards before studying.'
-                : 'No cards are due right now.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
+
+    // Null studies what's left of today's limit.
+    int? newCards;
+    if (counts.dueCount == 0 && min(counts.newCount, newLeft) == 0) {
+      newCards = await _offerMoreNewCards(
+        cardCount: counts.cardCount,
+        waiting: counts.newCount,
       );
-      return;
+      if (newCards == null) return;
     }
 
     final allIds = await deckRepo.getDescendantIds(widget.deckId);
     if (mounted) {
       context.push(
         Routes.studyPath(widget.deckId),
-        extra: {'name': detail.deck.deckName, 'deckIds': allIds},
+        extra: {
+          'name': detail.deck.deckName,
+          'deckIds': allIds,
+          'newCards': newCards,
+        },
       );
     }
+  }
+
+  /// Says there's nothing left to study today and, if new cards are [waiting],
+  /// offers another day's worth. Returns how many to study, or null for none.
+  Future<int?> _offerMoreNewCards({
+    required int cardCount,
+    required int waiting,
+  }) async {
+    final perDay = await ref.read(newCardLimitProvider.future);
+    if (!mounted) return null;
+    final more = min(
+      waiting,
+      perDay > 0 ? perDay : NewCardLimitNotifier.defaultLimit,
+    );
+    return showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(cardCount == 0 ? 'No cards yet' : 'All caught up!'),
+        content: Text(switch ((cardCount, waiting)) {
+          (0, _) => 'Add some cards before studying.',
+          (_, 0) => 'No cards are due right now.',
+          _ =>
+            "No cards are due, and you've reached today's limit for new "
+                'cards. ${countLabel(waiting, 'new card')} left in this deck.',
+        }),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+          if (waiting > 0)
+            TextButton(
+              onPressed: () => Navigator.pop(context, more),
+              child: Text('Study $more more'),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _deleteDeck(DeckDetailState detail) async {
@@ -400,6 +439,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
           deckName: widget.deck?.deckName ?? '',
           totalCardCount: widget.initialCardCount ?? 0,
           totalDueCount: widget.initialDueCount ?? 0,
+          totalNewCount: widget.initialNewCount ?? 0,
           onStudy: null,
         ),
       ],
@@ -419,6 +459,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
             deckName: detail.deck.deckName,
             totalCardCount: detail.totalCardCount,
             totalDueCount: detail.totalDueCount,
+            totalNewCount: detail.totalNewCount,
             onStudy: () => _study(detail),
           ),
           const Expanded(
@@ -441,6 +482,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
             deckName: detail.deck.deckName,
             totalCardCount: detail.totalCardCount,
             totalDueCount: detail.totalDueCount,
+            totalNewCount: detail.totalNewCount,
             onStudy: () => _study(detail),
           ),
         ),
@@ -457,6 +499,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                     deck: child.deck,
                     cardCount: child.cardCount,
                     dueCount: child.dueCount,
+                    newCount: child.newCount,
                     onTap: () {
                       context.push(
                         Routes.deckPath(child.deck.deckId),
@@ -465,6 +508,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                           'ancestors': [...detail.ancestors, detail.deck],
                           'cardCount': child.cardCount,
                           'dueCount': child.dueCount,
+                          'newCount': child.newCount,
                         },
                       );
                     },
@@ -524,6 +568,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     required String deckName,
     required int totalCardCount,
     required int totalDueCount,
+    required int totalNewCount,
     required VoidCallback? onStudy,
   }) {
     return Column(
@@ -532,6 +577,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
         _buildStatsRow(
           totalCardCount: totalCardCount,
           totalDueCount: totalDueCount,
+          totalNewCount: totalNewCount,
           onStudy: onStudy,
         ),
       ],
@@ -589,6 +635,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   Widget _buildStatsRow({
     required int totalCardCount,
     required int totalDueCount,
+    required int totalNewCount,
     required VoidCallback? onStudy,
   }) {
     return Padding(
@@ -598,27 +645,33 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       ),
       child: Row(
         children: [
-          Text(
-            countLabel(totalCardCount, 'card'),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-            child: Text(
-              '·',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.textTertiary),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: countLabel(totalCardCount, 'card'),
+                children: [
+                  for (final count in [
+                    '$totalDueCount due',
+                    if (totalNewCount > 0) '$totalNewCount new',
+                  ]) ...[
+                    const TextSpan(
+                      text: '  ·  ',
+                      style: TextStyle(color: AppColors.textTertiary),
+                    ),
+                    TextSpan(
+                      text: count,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
-          Text(
-            '$totalDueCount due',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const Spacer(),
+          const SizedBox(width: Spacing.sm),
           FilledButton.tonalIcon(
             onPressed: onStudy,
             icon: const Icon(Icons.play_arrow, size: 18),

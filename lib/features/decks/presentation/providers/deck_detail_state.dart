@@ -15,6 +15,7 @@ class DeckDetailState extends Equatable {
   final bool isLoadingMoreCards;
   final int totalCardCount;
   final int totalDueCount;
+  final int totalNewCount; // Left of today's limit
 
   const DeckDetailState({
     required this.deck,
@@ -25,6 +26,7 @@ class DeckDetailState extends Equatable {
     required this.isLoadingMoreCards,
     required this.totalCardCount,
     required this.totalDueCount,
+    required this.totalNewCount,
   });
 
   DeckDetailState copyWith({
@@ -36,6 +38,7 @@ class DeckDetailState extends Equatable {
     bool? isLoadingMoreCards,
     int? totalCardCount,
     int? totalDueCount,
+    int? totalNewCount,
   }) {
     return DeckDetailState(
       deck: deck ?? this.deck,
@@ -46,6 +49,7 @@ class DeckDetailState extends Equatable {
       isLoadingMoreCards: isLoadingMoreCards ?? this.isLoadingMoreCards,
       totalCardCount: totalCardCount ?? this.totalCardCount,
       totalDueCount: totalDueCount ?? this.totalDueCount,
+      totalNewCount: totalNewCount ?? this.totalNewCount,
     );
   }
 
@@ -59,6 +63,7 @@ class DeckDetailState extends Equatable {
     isLoadingMoreCards,
     totalCardCount,
     totalDueCount,
+    totalNewCount,
   ];
 }
 

@@ -21,6 +21,7 @@ import '../../../auth/application/auth_service.dart';
 import '../../../cards/domain/furigana.dart';
 import '../../../cards/domain/furigana_brackets.dart';
 import '../../../cards/presentation/providers/furigana_brackets_provider.dart';
+import '../../../study/presentation/providers/new_card_limit_provider.dart';
 import '../../../decks/presentation/providers/deck_list_provider.dart';
 import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
@@ -71,6 +72,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   static const _sidebarWidth = 220.0;
   static const _contentMaxWidth = 640.0;
   static const _wideBreakpoint = 720.0;
+  static const _newCardLimits = [0, 5, 10, 15, 20, 30, 50, 100];
 
   final _scrollController = ScrollController();
   final _authService = AuthService();
@@ -1233,10 +1235,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final brackets =
         ref.watch(furiganaBracketsProvider).value ??
         FuriganaBracketsNotifier.defaultBrackets;
+    final newPerDay =
+        ref.watch(newCardLimitProvider).value ??
+        NewCardLimitNotifier.defaultLimit;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionHeader('Cards', _sections[2].key),
+        _SettingsTile(
+          leading: const Icon(
+            Icons.fiber_new_outlined,
+            color: AppColors.textSecondary,
+          ),
+          title: 'New cards per day',
+          subtitle: 'Across all decks, after the cards that are due',
+          trailing: DropdownButton<int>(
+            value: newPerDay,
+            underline: const SizedBox.shrink(),
+            items: [
+              // The current value may not be one of the choices, if another
+              // version of the app set it.
+              for (final option in {
+                ..._newCardLimits,
+                newPerDay,
+              }.toList()..sort())
+                DropdownMenuItem(value: option, child: Text('$option')),
+            ],
+            onChanged: (choice) {
+              if (choice == null) return;
+              ref.read(newCardLimitProvider.notifier).choose(choice);
+            },
+          ),
+        ),
         _SettingsTile(
           leading: const Icon(
             Icons.translate_outlined,

@@ -88,6 +88,9 @@ final appRouter = GoRouter(
         final dueCount = extra is Map<String, dynamic>
             ? extra['dueCount'] as int?
             : null;
+        final newCount = extra is Map<String, dynamic>
+            ? extra['newCount'] as int?
+            : null;
         return buildPage(
           state,
           DeckDetailScreen(
@@ -96,6 +99,7 @@ final appRouter = GoRouter(
             initialAncestors: ancestors,
             initialCardCount: cardCount,
             initialDueCount: dueCount,
+            initialNewCount: newCount,
           ),
         );
       },
@@ -138,7 +142,11 @@ final appRouter = GoRouter(
             final deckIds = extra?['deckIds'] as List<String>? ?? [deckId];
             return buildPage(
               state,
-              StudySessionScreen(deckName: deckName, deckIds: deckIds),
+              StudySessionScreen(
+                deckName: deckName,
+                deckIds: deckIds,
+                newCards: extra?['newCards'] as int?,
+              ),
             );
           },
         ),

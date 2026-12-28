@@ -50,7 +50,7 @@ void main() {
     DateTime? dueDate,
     DateTime? createdAt,
     DateTime? updatedAt,
-    CardState state = CardState.newCard,
+    CardState state = CardState.review,
   }) {
     final now = DateTime.now();
     final created = createdAt ?? now;
@@ -74,7 +74,11 @@ void main() {
 
   test('create + getById round-trip', () async {
     await insertParentDeck();
-    final card = makeCard(front: 'Hello', back: 'World');
+    final card = makeCard(
+      front: 'Hello',
+      back: 'World',
+      state: CardState.newCard,
+    );
     await cardRepo.create(card);
 
     final fetched = await cardRepo.getById('card-1');
@@ -106,7 +110,7 @@ void main() {
     await cardRepo.create(makeCard(id: 'past', dueDate: pastDue));
     await cardRepo.create(makeCard(id: 'future', dueDate: futureDue));
 
-    final due = await cardRepo.getDueCards('deck-1', asOf: now);
+    final due = await cardRepo.getDueCards(['deck-1'], newCards: 0, asOf: now);
     expect(due, hasLength(1));
     expect(due.first.cardId, 'past');
   });
@@ -489,7 +493,7 @@ void main() {
 
       await cardRepo.create(makeCard(id: 'c1', dueDate: future));
 
-      final due = await cardRepo.getDueCards('deck-1');
+      final due = await cardRepo.getDueCards(['deck-1'], newCards: 0);
       expect(due, isEmpty);
     });
 
@@ -501,7 +505,7 @@ void main() {
       await cardRepo.create(makeCard(id: 'c2', dueDate: now));
       await cardRepo.delete('c1');
 
-      final due = await cardRepo.getDueCards('deck-1');
+      final due = await cardRepo.getDueCards(['deck-1'], newCards: 0);
       expect(due, hasLength(1));
       expect(due.first.cardId, 'c2');
     });
@@ -527,11 +531,19 @@ void main() {
       );
 
       // Query as of now - should get both past cards
-      final all = await cardRepo.getDueCards('deck-1', asOf: now);
+      final all = await cardRepo.getDueCards(
+        ['deck-1'],
+        newCards: 0,
+        asOf: now,
+      );
       expect(all, hasLength(2));
 
       // Query as of recent time - should only get the very past card
-      final filtered = await cardRepo.getDueCards('deck-1', asOf: recent);
+      final filtered = await cardRepo.getDueCards(
+        ['deck-1'],
+        newCards: 0,
+        asOf: recent,
+      );
       expect(filtered, hasLength(1));
       expect(filtered.first.cardId, 'c-very-past');
     });
@@ -540,7 +552,11 @@ void main() {
       await insertParentDeck();
       final now = DateTime(2026, 6, 15, 8);
       final cards = [
-        for (final state in CardState.values)
+        for (final state in [
+          CardState.review,
+          CardState.learning,
+          CardState.relearning,
+        ])
           for (final (i, dueDate) in [
             DateTime(2026, 6, 14, 20),
             now,
@@ -554,12 +570,46 @@ void main() {
         await cardRepo.create(card);
       }
 
-      final due = await cardRepo.getDueCards('deck-1', asOf: now);
+      final due = await cardRepo.getDueCards(
+        ['deck-1'],
+        newCards: 0,
+        asOf: now,
+      );
 
       expect(due.map((c) => c.cardId).toSet(), {
         for (final card in cards.where(DueRule(now).isDue)) card.cardId,
       });
-      expect(due, hasLength(4 + 4 + 2 + 2));
+      expect(due, hasLength(4 + 2 + 2));
+    });
+
+    test('due cards of every deck come before new ones', () async {
+      await insertParentDeck();
+      await insertParentDeck(id: 'deck-2');
+      final now = DateTime(2026, 6, 15, 8);
+      for (final (id, deckId, state, dueDate) in [
+        ('new-2', 'deck-1', CardState.newCard, DateTime(2026, 6, 2)),
+        ('due-2', 'deck-1', CardState.review, DateTime(2026, 6, 14)),
+        ('new-1', 'deck-2', CardState.newCard, DateTime(2026, 6, 1)),
+        ('new-3', 'deck-2', CardState.newCard, DateTime(2026, 6, 3)),
+        ('due-1', 'deck-2', CardState.review, DateTime(2026, 6, 13)),
+      ]) {
+        await cardRepo.create(
+          makeCard(id: id, deckId: deckId, state: state, dueDate: dueDate),
+        );
+      }
+
+      Future<List<String>> ids(int newCards) async => [
+        for (final card in await cardRepo.getDueCards(
+          ['deck-1', 'deck-2'],
+          newCards: newCards,
+          asOf: now,
+        ))
+          card.cardId,
+      ];
+
+      expect(await ids(2), ['due-1', 'due-2', 'new-1', 'new-2']);
+      expect(await ids(0), ['due-1', 'due-2']);
+      expect(await ids(50), ['due-1', 'due-2', 'new-1', 'new-2', 'new-3']);
     });
 
     test('returns results ordered by due date', () async {
@@ -576,7 +626,7 @@ void main() {
         makeCard(id: 'c3', dueDate: now.subtract(const Duration(hours: 2))),
       );
 
-      final due = await cardRepo.getDueCards('deck-1');
+      final due = await cardRepo.getDueCards(['deck-1'], newCards: 0);
       expect(due.map((c) => c.cardId).toList(), ['c1', 'c3', 'c2']);
     });
   });

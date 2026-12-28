@@ -25,7 +25,10 @@ class StudySessionNotifier extends AsyncNotifier<StudySession?> {
     return null;
   }
 
-  Future<void> startSession(List<String> deckIds) async {
+  Future<void> startSession(
+    List<String> deckIds, {
+    required int newCards,
+  }) async {
     if (deckIds.isEmpty) {
       state = const AsyncData(null);
       return;
@@ -33,13 +36,9 @@ class StudySessionNotifier extends AsyncNotifier<StudySession?> {
 
     state = const AsyncLoading<StudySession?>();
     state = await AsyncValue.guard<StudySession?>(() async {
-      final allCards = <Flashcard>[];
-      for (final deckId in deckIds) {
-        final cards = await ref
-            .read(cardRepositoryProvider)
-            .getDueCards(deckId);
-        allCards.addAll(cards);
-      }
+      final allCards = await ref
+          .read(cardRepositoryProvider)
+          .getDueCards(deckIds, newCards: newCards);
 
       final sessionDeckId = deckIds.length == 1
           ? deckIds.first
