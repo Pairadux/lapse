@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:fsrs/fsrs.dart' as fsrs;
+import 'package:lapse/core/utils/study_day.dart';
 import '../domain/rating.dart';
 import '../domain/review.dart';
 import '../../cards/domain/flashcard.dart';
@@ -13,14 +16,18 @@ class FsrsResult {
 
 class FsrsService {
   final fsrs.Scheduler _scheduler = fsrs.Scheduler();
+  final DateTime Function() _now;
+
+  FsrsService({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
   /// Process a review and return updated card state
   FsrsResult processReview(Flashcard card, Rating rating) {
     try {
-      final fsrsCard = _toFsrsCard(card);
       // One clock reading for everything: with a second, slightly later one,
       // the interval below comes out just short and loses a day.
-      final now = DateTime.now();
+      final now = _now();
+      final elapsedDays = _studyDaysSince(card.lastReview, now);
+      final fsrsCard = _toFsrsCard(card, now, elapsedDays);
       final result = _scheduler.reviewCard(
         fsrsCard,
         _toFsrsRating(rating),
@@ -32,10 +39,6 @@ class FsrsService {
         if (value == null || value.isNaN || value.isInfinite) return 0.0;
         return value;
       }
-
-      final elapsedDays = card.lastReview != null
-          ? now.difference(card.lastReview!).inDays
-          : 0;
 
       // Cap at ~100 years — FSRS can produce extreme due dates for easy ratings on new cards
       final scheduledDays = updatedFsrsCard.due
@@ -78,9 +81,21 @@ class FsrsService {
     }
   }
 
+  /// Study days from [lastReview] to [now]. Never negative, even if another
+  /// device with a fast clock did the last review.
+  static int _studyDaysSince(DateTime? lastReview, DateTime now) =>
+      lastReview == null
+      ? 0
+      : max(0, StudyDay.daysBetween(StudyDay.of(lastReview), StudyDay.of(now)));
+
   /// Convert Flashcard to fsrs Card, passing state and step for non-new cards
   /// so FSRS knows where the card is in the learning sequence.
-  fsrs.Card _toFsrsCard(Flashcard card) {
+  ///
+  /// The package counts the days since the last review in blocks of 24 hours,
+  /// so a card seen yesterday evening and again this morning would count as
+  /// reviewed twice on one day, and get too short an interval. It's given the
+  /// last review as a whole number of [elapsedDays] before [now] instead.
+  fsrs.Card _toFsrsCard(Flashcard card, DateTime now, int elapsedDays) {
     final cardId = int.tryParse(card.cardId) ?? card.cardId.hashCode;
 
     if (card.cardState == CardState.newCard) {
@@ -94,7 +109,9 @@ class FsrsService {
       step: card.step,
       stability: card.stability,
       difficulty: card.difficulty,
-      lastReview: card.lastReview,
+      lastReview: card.lastReview == null
+          ? null
+          : now.toUtc().subtract(Duration(days: elapsedDays)),
     );
   }
 
