@@ -65,6 +65,7 @@ class FsrsService {
         elapsedDays: elapsedDays,
         scheduledDays: scheduledDays,
         state: card.cardState,
+        userId: card.userId,
       );
 
       return FsrsResult(updatedCard: updatedCard, review: review);
