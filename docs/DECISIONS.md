@@ -2,6 +2,14 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — Apple enrollment comes last (P1-11)
+- **Decision:** the owner enrolls in the Apple Developer Program only once the app is as finished as it can be without it. Phase 2 goes on meanwhile, and checks that need an iPhone are collected in HANDOFF.
+- **Why:** the owner calls it a decent commitment to make, and nothing left in Phase 2 needs it except checks on an iPhone.
+
+## 2026-12-27 — How the small fixes behave (P2-11)
+- **Decision:** in All cards, picking a sort field starts in its most useful order: due dates soonest first, everything else newest or highest first. The stats forecast shows at most 30 days and says how many cards are due later. The deck editor refuses names that contain `::` or end with `:`. A pull drops columns the local table doesn't have. Lapse counts already stored stay as they are.
+- **Why:** the starting order is what each field showed before; only its label was wrong. Intervals grow to years, and near days are what a forecast is for. `A:` with a sub-deck `B` exports as `A:::B`, which reads back as `A` and `:B`. Asking the local table for its columns can't go out of date, unlike a list in code. Nothing uses the lapse count yet.
+
 ## 2026-12-27 — Shrinking caps the text size instead of scaling everything (P2-10)
 - **Decision:** a long card lowers the largest text size it allows, one pixel at a time from 24 to 15, instead of scaling all its text by one factor. The size is found while the card is laid out, by a small widget of our own (`ShrinkTextToFit`).
 - **Why:** code is normally about 12 px, so one factor would take it to about 7 px. A cap leaves small text alone. `FittedBox` can't wrap lines again at the new size, and correcting the size after a frame would flicker.

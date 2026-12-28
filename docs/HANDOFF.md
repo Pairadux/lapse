@@ -5,9 +5,9 @@
 **Last updated:** 2026-12-27 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-09 are done (#222 to #227, #229, #230, #232, #234). P2-10 is in review. Left after it: P2-11. After those come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 354 app tests (369 with P2-10), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
+- **Fixes from the 2026-12-21 review:** P2-01 to P2-10 are done (#222 to #227, #229, #230, #232, #234, #235). P2-11, the last one, is in review. After it come the 1.0 features, P2-12 on.
+- **Checks on `main`:** analyzer clean, 369 app tests (393 with P2-11), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
@@ -17,14 +17,13 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-10:** branch `fix/rate-long-cards`, PR open, built and tested. The merge needs the owner's OK.
+- **P2-11:** branch `fix/small-fixes`, PR open, built and tested. The merge needs the owner's OK.
 
 ## Next step
-1. **Merge P2-10** once the owner says so, then propose **P2-11** (small fixes). It needs its own OK before work starts.
+1. **Merge P2-11** once the owner says so, then propose **P2-12** (Japanese text on cards), the first of the 1.0 features. It needs its own OK, and its ROADMAP entry lists what's already decided and checked.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
-   - P1-11: Apple Developer enrollment, then `docs/setup/testflight.md`.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
