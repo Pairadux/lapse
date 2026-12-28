@@ -304,4 +304,56 @@ void main() {
 
     expect(find.text('line one\nline two', findRichText: true), findsOneWidget);
   });
+
+  group('at the length limit', () {
+    final almostFull = 'あ' * (Flashcard.maxTextLength - 1);
+    final converting = TextEditingValue(
+      text: '$almostFullにほん',
+      selection: TextSelection.collapsed(offset: almostFull.length + 3),
+      composing: TextRange(
+        start: almostFull.length,
+        end: almostFull.length + 3,
+      ),
+    );
+
+    testWidgets(
+      'a word being converted is cut off only once it is confirmed',
+      (tester) async {
+        await _pumpCardForm(tester, deckId: 'd1', repo: _FakeCardRepository());
+        await tester.showKeyboard(_frontFieldFinder());
+
+        tester.testTextInput.updateEditingValue(converting);
+        await tester.pump();
+        expect(_fieldText(tester, _frontFieldFinder()), '$almostFullにほん');
+
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: '$almostFull日本',
+            selection: TextSelection.collapsed(offset: almostFull.length + 2),
+          ),
+        );
+        await tester.pump();
+        expect(_fieldText(tester, _frontFieldFinder()), '$almostFull日');
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.linux,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('text over it is not saved', (tester) async {
+      final repo = _FakeCardRepository();
+      await _pumpCardForm(tester, deckId: 'd1', repo: repo);
+      await tester.enterText(_backFieldFinder(), 'back');
+      await tester.showKeyboard(_frontFieldFinder());
+      tester.testTextInput.updateEditingValue(converting);
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
+      await tester.pump();
+
+      expect(find.text('Front is over 300 characters'), findsOneWidget);
+      expect(repo.countInDeck('d1'), 0);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
 }
