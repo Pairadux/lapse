@@ -325,5 +325,19 @@ void main() {
 
       expect(service.removeCard(left, 'b').isComplete, isTrue);
     });
+
+    test('a card that comes back is not unseen again', () {
+      var session = service.startSession('deck-1', [
+        for (final id in ['a', 'b', 'c']) card(id),
+      ]);
+      expect(session.unseen, 3);
+
+      session = service
+          .rateCard(session, session.currentCard!, Rating.again)
+          .session;
+      expect(session.cards, hasLength(4));
+      expect(session.unseen, 2);
+      expect(service.removeCard(session, 'b').unseen, 1);
+    });
   });
 }

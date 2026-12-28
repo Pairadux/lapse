@@ -17,6 +17,15 @@ class StudySession extends Equatable {
   Flashcard? get currentCard => isComplete ? null : cards[currentIndex];
   int get remaining => cards.length - currentIndex;
 
+  /// How many of the cards still to come haven't been rated in this session.
+  int get unseen {
+    final rated = {for (final review in completedReviews) review.cardId};
+    return cards
+        .skip(currentIndex)
+        .where((card) => !rated.contains(card.cardId))
+        .length;
+  }
+
   const StudySession({
     required this.deckId,
     required this.cards,

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
@@ -16,6 +17,7 @@ import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/domain/review.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
+import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeCardRepository extends CardRepository {
@@ -24,6 +26,7 @@ class _FakeCardRepository extends CardRepository {
   final List<Flashcard> _dueCards;
   final List<Flashcard> updated = [];
   int? newCardsAsked;
+  bool failsToLoad = false;
 
   @override
   Future<List<Flashcard>> getDueCards(
@@ -32,6 +35,7 @@ class _FakeCardRepository extends CardRepository {
     DateTime? asOf,
   }) async {
     newCardsAsked = newCards;
+    if (failsToLoad) throw StateError('disk error');
     return _dueCards;
   }
 
@@ -142,9 +146,10 @@ Future<_Harness> _openStudy(
   List<Flashcard> cards, {
   bool touchLayout = false,
   int? newCards,
+  bool failsToLoad = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  final cardRepo = _FakeCardRepository(cards);
+  final cardRepo = _FakeCardRepository(cards)..failsToLoad = failsToLoad;
   final reviewRepo = _FakeReviewRepository();
   final router = GoRouter(
     routes: [
@@ -409,6 +414,172 @@ void main() {
 
     await _leaveAndReturn(tester);
     expect(h.uploads.last, isNull, reason: 'nothing is left to hold back');
+  });
+
+  group('turning a card back', () {
+    Finder text(String text) => find.text(text, findRichText: true);
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Space and taps show either side', (tester) async {
+      await _openStudy(tester, [_newCard('one')]);
+
+      await press(tester, LogicalKeyboardKey.space);
+      expect(text('answer'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(text('one'), findsOneWidget);
+      expect(text('answer'), findsNothing);
+
+      await tester.tap(find.byType(CardSide));
+      await tester.pumpAndSettle();
+      expect(text('answer'), findsOneWidget);
+      await tester.tap(find.byType(CardSide));
+      await tester.pumpAndSettle();
+      expect(text('one'), findsOneWidget);
+    });
+
+    testWidgets('keys and buttons rate from the question', (tester) async {
+      final h = await _openStudy(tester, [
+        for (final front in ['one', 'two', 'three']) _newCard(front),
+      ]);
+      await press(tester, LogicalKeyboardKey.space);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(text('one'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.digit4);
+      expect(h.reviewRepo.added, hasLength(1));
+
+      await press(tester, LogicalKeyboardKey.space);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(text('two'), findsOneWidget);
+      await tester.tap(find.text('Easy'));
+      await tester.pumpAndSettle();
+      expect(h.reviewRepo.added, hasLength(2));
+    });
+
+    testWidgets('the next card needs a look at its own answer', (tester) async {
+      final h = await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+      await press(tester, LogicalKeyboardKey.digit4);
+      expect(h.reviewRepo.added, isEmpty);
+
+      await press(tester, LogicalKeyboardKey.space);
+      await press(tester, LogicalKeyboardKey.space);
+      await press(tester, LogicalKeyboardKey.digit4);
+      expect(text('two'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.digit4);
+      await tester.tap(find.text('Easy'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(h.reviewRepo.added, hasLength(1));
+
+      // So does one that comes back.
+      await tester.tap(find.byIcon(Icons.undo));
+      await tester.pumpAndSettle();
+      expect(text('one'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.digit4);
+      expect(h.reviewRepo.added, isEmpty);
+    });
+
+    testWidgets('a rated card does not turn on its way out', (tester) async {
+      await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+      await press(tester, LogicalKeyboardKey.space);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(text('one'), findsNothing);
+      expect(text('answer'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(text('two'), findsOneWidget);
+    });
+
+    testWidgets('on a phone, taps turn it and swipes rate it', (tester) async {
+      final h = await _openAnswerOnPhone(tester, 'answer');
+      await tester.tap(text('answer'));
+      await tester.pumpAndSettle();
+      expect(text('one'), findsOneWidget);
+
+      await _swipe(tester, _swipes[Rating.hard]!);
+      expect(h.reviewRepo.added.single.rating, Rating.hard);
+      expect(text('two'), findsOneWidget);
+
+      await _swipe(tester, _swipes[Rating.good]!);
+      expect(h.reviewRepo.added, hasLength(1), reason: 'not turned over yet');
+    });
+  });
+
+  group('the progress bar', () {
+    (int seen, int finished, int total) progress(WidgetTester tester) {
+      final bar = tester.widget<SessionProgressBar>(
+        find.byType(SessionProgressBar),
+      );
+      return (bar.seen, bar.finished, bar.total);
+    }
+
+    testWidgets('counts a card as seen once, and finished later', (
+      tester,
+    ) async {
+      await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+      expect(progress(tester), (0, 0, 2));
+
+      await _flipAndRate(tester, LogicalKeyboardKey.digit1);
+      expect(progress(tester), (1, 0, 2));
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+      expect(progress(tester), (2, 1, 2));
+
+      // The first card is back, before its step has passed.
+      await _flipAndRate(tester, LogicalKeyboardKey.digit1);
+      expect(progress(tester), (2, 1, 2));
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+      expect(progress(tester), (2, 2, 2));
+    });
+
+    testWidgets('goes back with an undo', (tester) async {
+      await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+      expect(progress(tester), (1, 1, 2));
+
+      await tester.tap(find.byIcon(Icons.undo));
+      await tester.pumpAndSettle();
+
+      expect(progress(tester), (0, 0, 2));
+    });
+
+    testWidgets('draws the finished part over the seen one', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 200,
+              child: SessionProgressBar(total: 4, seen: 3, finished: 1),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        [
+          for (final bar in find.byType(GradientBox).evaluate())
+            bar.size!.width,
+        ],
+        [150, 50],
+      );
+    });
+  });
+
+  testWidgets('says so when the cards fail to load', (tester) async {
+    await _openStudy(tester, [_newCard('one')], failsToLoad: true);
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Failed to load cards'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   group('editing the card being studied', () {
