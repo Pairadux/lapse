@@ -84,7 +84,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - **Scheduling:** the `fsrs` package behind `FsrsService`; `StudySessionService` builds the session queue.
 - **Sync:** `lib/core/sync/` — see [`docs/design/sync-and-auth.md`](docs/design/sync-and-auth.md).
 - **Navigation drawer:** `AppDrawer` (All cards, Stats, Import, Export, Settings), on screens with a menu button only — currently the deck list.
-- **Debug-only:** `DevToolsSection` (bottom of the drawer), gated by `kDebugMode`. It holds the only links to `/debug` and `/dev/*`, but those routes themselves aren't gated yet (P2-11).
+- **Debug-only:** `DevToolsSection` (bottom of the drawer), gated by `kDebugMode`. It holds the only links to `/debug` and `/dev/*`, which exist in debug builds only.
 - **Commands:** `just run` (with `env.json` dart defines), `just test`, `just analyze`, `just format`, `just db-push`, `just test-db` (server rules on an embedded Postgres), `just bump`, `just smoke` (drives the real app via `integration_test/` against a throwaway data folder; see `justfile`).
 
 ## Code style

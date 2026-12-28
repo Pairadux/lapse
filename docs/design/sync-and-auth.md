@@ -31,8 +31,7 @@ The app works fully without network. Sync is optional and an account is never re
 
 **Conflict resolution:** the newest edit wins, by `updated_at`: the time of the edit on the device that made it. The pull compares it for rows with pending changes, and the server's `keep_newest_edit` trigger skips an update older than its own row (P2-02). A skipped push still reports success, and the pull that follows brings the newer row. The server holds times in the future to its own clock.
 
-**Known gaps** (2026-12-21 review; details and status in ROADMAP):
-- P2-11 — pulled rows are inserted with every column the server sends, so a new server column breaks pulls on older builds. Until that's fixed, raise `min_app_version` in the same migration that adds a column (as P1-02 and P1-03 did together).
+**New server columns:** a pull leaves out columns this build's tables don't have, so adding one on the server doesn't break older builds (P2-11). A device that pulled rows before it knew the column has no values for it, so the local migration that adds the column must also call `SyncPullService.resetLastPullTimestamp()` or otherwise pull everything again.
 
 **Triggers:**
 - Debounced push+pull ~3s after a local write (`schedulePush()`).
@@ -65,7 +64,7 @@ Reviews are append-only and the highest-volume table (~100K/year for heavy users
 
 ## Sign-out and account switching
 
-- On sign-out, the `user_id` stays in SharedPreferences; new decks and cards are still stamped with it (reviews aren't stamped at all until the next sign-in, P2-11), and sync resumes on signing back in to the same account.
+- On sign-out, the `user_id` stays in SharedPreferences; new decks and cards are still stamped with it, reviews take their card's, and sync resumes on signing back in to the same account.
 - Signing in to a *different* account should prompt to keep or remove the other account's local data **(not implemented)**.
 - Desktop session expiry: sync pauses; the token refreshes on the next interaction.
 
