@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +10,10 @@ import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/notifications/application/due_reminder_scheduler.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
+import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/domain/review.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
+import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 
 class _FakeCardRepository extends CardRepository {
   _FakeCardRepository(this._dueCards);
@@ -86,7 +89,13 @@ class _Harness {
 }
 
 /// Pumps a home screen, then pushes the study screen with [cards] due.
-Future<_Harness> _openStudy(WidgetTester tester, List<Flashcard> cards) async {
+///
+/// The test host is a desktop platform, so [touchLayout] asks for the phone's.
+Future<_Harness> _openStudy(
+  WidgetTester tester,
+  List<Flashcard> cards, {
+  bool touchLayout = false,
+}) async {
   final cardRepo = _FakeCardRepository(cards);
   final reviewRepo = _FakeReviewRepository();
   final router = GoRouter(
@@ -97,8 +106,11 @@ Future<_Harness> _openStudy(WidgetTester tester, List<Flashcard> cards) async {
       ),
       GoRoute(
         path: '/study',
-        builder: (context, state) =>
-            const StudySessionScreen(deckName: 'Deck', deckIds: ['d1']),
+        builder: (context, state) => StudySessionScreen(
+          deckName: 'Deck',
+          deckIds: const ['d1'],
+          touchLayout: touchLayout,
+        ),
       ),
     ],
   );
@@ -147,8 +159,77 @@ Future<void> _leaveAndReturn(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Flashcard _newCard(String front) =>
-    Flashcard.newCard(deckId: 'd1', front: front, back: 'answer');
+Flashcard _newCard(String front, {String back = 'answer'}) =>
+    Flashcard.newCard(deckId: 'd1', front: front, back: back);
+
+const _portrait = Size(390, 844);
+const _landscape = Size(844, 390);
+
+/// Opens the study screen as on a phone of [size], with a card whose answer is
+/// [back] flipped over, and one more card behind it.
+Future<_Harness> _openAnswerOnPhone(
+  WidgetTester tester,
+  String back, {
+  Size size = _portrait,
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final h = await _openStudy(tester, [
+    _newCard('one', back: back),
+    _newCard('two'),
+  ], touchLayout: true);
+  await tester.tap(find.text('one', findRichText: true));
+  await tester.pumpAndSettle();
+  return h;
+}
+
+/// The scroll position of the card side on screen.
+ScrollPosition _cardScroll(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(
+        of: find.byType(CardSide),
+        matching: find.byType(Scrollable),
+      ),
+    )
+    .position;
+
+/// The size the card's text is drawn at.
+double _textSize(WidgetTester tester, String text) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(
+      of: find.byType(CardSide),
+      matching: find.text(text, findRichText: true),
+    ),
+  );
+  // Markdown puts the style on a span inside the paragraph's own.
+  late double fontSize;
+  paragraph.text.visitChildren((span) {
+    fontSize = span.style?.fontSize ?? fontSize;
+    return true;
+  });
+  return paragraph.textScaler.scale(fontSize);
+}
+
+Future<void> _swipe(WidgetTester tester, Offset offset) async {
+  await tester.timedDrag(
+    find.byType(CardSide),
+    offset,
+    const Duration(milliseconds: 300),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Too tall for a phone held sideways, even at the smallest text size.
+final _longList = List.generate(30, (i) => '- item $i').join('\n');
+
+const _swipes = {
+  Rating.again: Offset(0, 250),
+  Rating.hard: Offset(-250, 0),
+  Rating.good: Offset(250, 0),
+  Rating.easy: Offset(0, -250),
+};
 
 void main() {
   testWidgets('system back asks to end the session while cards remain', (
@@ -273,5 +354,87 @@ void main() {
     await _flipAndRate(tester, LogicalKeyboardKey.digit4);
 
     expect(find.text('You reviewed 1 card'), findsOneWidget);
+  });
+
+  group('on a phone', () {
+    // As long as a side can be. The test font is wider than a real one.
+    final longText = List.filled(60, 'word').join(' ');
+
+    testWidgets('a short card keeps the normal text size', (tester) async {
+      await _openAnswerOnPhone(tester, 'answer');
+
+      expect(_textSize(tester, 'answer'), 24);
+    });
+
+    testWidgets('a long card shrinks until it fits', (tester) async {
+      await _openAnswerOnPhone(tester, longText);
+
+      expect(_textSize(tester, longText), inInclusiveRange(15, 23));
+      expect(_cardScroll(tester).maxScrollExtent, 0);
+    });
+
+    testWidgets('a shrunk card grows back when there is room', (tester) async {
+      final text = List.generate(10, (i) => 'line $i').join('\n');
+      await _openAnswerOnPhone(tester, text, size: _landscape);
+      expect(_textSize(tester, text), lessThan(24));
+
+      tester.view.physicalSize = _portrait;
+      await tester.pumpAndSettle();
+
+      expect(_textSize(tester, text), 24);
+    });
+
+    testWidgets("the phone's text size setting still applies", (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _openAnswerOnPhone(tester, 'answer');
+
+      expect(_textSize(tester, 'answer'), 36);
+    });
+
+    testWidgets('text already under the limit is not made smaller', (
+      tester,
+    ) async {
+      await _openAnswerOnPhone(
+        tester,
+        '`code`\n\n$_longList',
+        size: _landscape,
+      );
+
+      expect(_textSize(tester, 'item 0'), 15);
+      expect(_textSize(tester, 'code'), closeTo(14 * 0.85, 0.01));
+    });
+
+    for (final MapEntry(key: rating, value: offset) in _swipes.entries) {
+      testWidgets('a long card can be rated ${rating.name}', (tester) async {
+        final h = await _openAnswerOnPhone(tester, longText);
+
+        await _swipe(tester, offset);
+
+        expect(h.reviewRepo.added.single.rating, rating);
+      });
+    }
+
+    testWidgets('a card that still scrolls has no buttons and rates sideways', (
+      tester,
+    ) async {
+      final h = await _openAnswerOnPhone(tester, _longList, size: _landscape);
+      expect(_textSize(tester, 'item 0'), 15);
+      expect(_cardScroll(tester).maxScrollExtent, greaterThan(0));
+      expect(find.text('Again'), findsNothing);
+
+      await _swipe(tester, const Offset(300, 0));
+
+      expect(h.reviewRepo.added.single.rating, Rating.good);
+    });
+  });
+
+  testWidgets('a long card on desktop keeps its text size and scrolls', (
+    tester,
+  ) async {
+    await _openStudy(tester, [_newCard(_longList)]);
+
+    expect(_textSize(tester, 'item 0'), 24);
+    expect(_cardScroll(tester).maxScrollExtent, greaterThan(0));
   });
 }
