@@ -1,3 +1,4 @@
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 
@@ -16,8 +17,8 @@ OUTPUT
     {
       "deck": "Spanish::Verbs",
       "cards": [
-        { "front": "hablar", "back": "to speak" },
-        { "front": "comer", "back": "to eat" }
+        { "front": "hablar", "back": "to speak", "tags": ["regular", "-ar"] },
+        { "front": "comer", "back": "to eat", "tags": ["regular", "-er"] }
       ]
     }
   ]
@@ -26,9 +27,14 @@ OUTPUT
 - If the cards don't fit in one reply, end the block after a complete deck with valid, closed JSON, and say so. I'll ask for the rest in a new block. Lapse can't read JSON that is cut off.
 
 FIELDS
-- Use only these fields: "decks" at the top, "deck" and "cards" on each deck, "front" and "back" on each card. Lapse skips any deck or card with another field, so no "hint", "notes", "tags", "id" or "type".
+- Use only these fields: "decks" at the top, "deck" and "cards" on each deck, "front" and "back" on each card, and "tags" on a card if it has any. Lapse skips any deck or card with another field, so no "hint", "notes", "id" or "type".
 - "deck" is the deck's path: deck names separated by "::" for sub-decks, e.g. "Spanish::Verbs::Irregular". Each name is 1 to ${Deck.maxNameLength} characters. Lapse creates these decks under the deck I import into, so don't add an extra top-level deck unless I ask. Put all the cards for one deck in one entry.
 - "front" and "back" are always strings in double quotes, even for numbers ("42", not 42), and are never empty.
+
+TAGS
+- "tags" is a list of short labels for finding cards across decks: part of speech, level, topic. Don't repeat the deck's name, and leave "tags" out if nothing fits.
+- Reuse the same few tags, spelled the same way, in lowercase.
+- A card has at most ${CardTags.maxCount} tags of at most ${CardTags.maxLength} characters each, without commas.
 
 LENGTH
 - Each front and each back is at most ${Flashcard.maxTextLength} characters, counting Markdown symbols and furigana. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.

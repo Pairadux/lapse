@@ -21,8 +21,8 @@ OUTPUT
     {
       "deck": "Spanish::Verbs",
       "cards": [
-        { "front": "hablar", "back": "to speak" },
-        { "front": "comer", "back": "to eat" }
+        { "front": "hablar", "back": "to speak", "tags": ["regular", "-ar"] },
+        { "front": "comer", "back": "to eat", "tags": ["regular", "-er"] }
       ]
     }
   ]
@@ -31,9 +31,14 @@ OUTPUT
 - If the cards don't fit in one reply, end the block after a complete deck with valid, closed JSON, and say so. I'll ask for the rest in a new block. Lapse can't read JSON that is cut off.
 
 FIELDS
-- Use only these fields: "decks" at the top, "deck" and "cards" on each deck, "front" and "back" on each card. Lapse skips any deck or card with another field, so no "hint", "notes", "tags", "id" or "type".
+- Use only these fields: "decks" at the top, "deck" and "cards" on each deck, "front" and "back" on each card, and "tags" on a card if it has any. Lapse skips any deck or card with another field, so no "hint", "notes", "id" or "type".
 - "deck" is the deck's path: deck names separated by "::" for sub-decks, e.g. "Spanish::Verbs::Irregular". Each name is 1 to 50 characters. Lapse creates these decks under the deck I import into, so don't add an extra top-level deck unless I ask. Put all the cards for one deck in one entry.
 - "front" and "back" are always strings in double quotes, even for numbers ("42", not 42), and are never empty.
+
+TAGS
+- "tags" is a list of short labels for finding cards across decks: part of speech, level, topic. Don't repeat the deck's name, and leave "tags" out if nothing fits.
+- Reuse the same few tags, spelled the same way, in lowercase.
+- A card has at most 10 tags of at most 30 characters each, without commas.
 
 LENGTH
 - Each front and each back is at most 300 characters, counting Markdown symbols and furigana. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
@@ -61,7 +66,8 @@ GOOD CARDS
 - **Decks:** each path is created under the destination deck you pick. A deck that already exists there (same name, same parent) is reused.
 - **Trimming:** spaces around deck names and around each side are removed, as the editors remove them. `Spanish :: Verbs` is the same deck as `Spanish::Verbs`.
 - **Duplicates:** with *Skip duplicate cards* on, a card is skipped if its front already exists in its deck or appears earlier in the file. Fronts are compared exactly, so `Hablar` and `hablar` differ. Furigana that only one of two fronts has is ignored, so `食[た]べる` is a duplicate of `食べる`; with different readings, as in `辛[から]い` and `辛[つら]い`, both are kept.
-- **Skipped and listed:** a deck or card with a missing or unknown field, a front, back or deck that isn't a quoted string, an empty side, a side over 300 characters, an empty deck name or one over 50 characters, or a deck with no cards.
+- **Tags:** extra spaces and repeats are dropped, and `Verb` and `verb` count as the same tag. A card skipped as a duplicate doesn't pass its tags on to the card that's already there.
+- **Skipped and listed:** a deck or card with a missing or unknown field, a front, back or deck that isn't a quoted string, an empty side, a side over 300 characters, an empty deck name or one over 50 characters, a deck with no cards, or tags that aren't a list of quoted texts, are too many or too long, or contain a comma.
 - **Whole import fails, with a message:** the file isn't UTF-8; the JSON isn't valid (the message gives the line and column); there's no `"decks"` list at the top; or the top level has another field. Nothing is saved, and the same goes for a failure while saving.
 - Lapse treats the file as JSON when it starts with `{`, or with `[` followed by `{`. Anything else is read as CSV.
 
@@ -69,7 +75,8 @@ GOOD CARDS
 
 Lapse exports CSV and imports it back. For AI output, JSON is safer: a quoting mistake in CSV can shift text between columns.
 
-- Three columns, `deck,front,back`, with `deck` a path as above. A header row is optional, and is recognised only if it reads `deck,front,back` (any letter case).
+- Three columns, `deck,front,back`, with `deck` a path as above. A header row is optional, and is recognised only if it starts with `deck,front,back` (any letter case).
+- A fourth column, `tags`, holds a card's tags separated by commas, in double quotes if there's more than one: `"verb, n5"`. It needs the header `deck,front,back,tags`, which is what Lapse exports.
 - Columns are separated by commas, semicolons or tabs: whichever comes first in the file, outside quotes.
 - Put a field in double quotes if it contains the separator, a double quote, or a line break, and double any quotes inside it: `"He said ""hola"", then left"`.
 - A row with more columns than the header names (or three, without a header) is skipped, since that usually means a field needed quotes. Extra columns that the header names are ignored.

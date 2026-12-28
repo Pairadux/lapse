@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:csv/csv.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
@@ -119,7 +120,12 @@ class DeckImportService {
               txn: txn,
             )).deckId;
         await _cardRepository.create(
-          Flashcard.newCard(deckId: deckId, front: card.front, back: card.back),
+          Flashcard.newCard(
+            deckId: deckId,
+            front: card.front,
+            back: card.back,
+            tags: card.tags,
+          ),
           txn: txn,
         );
       }
@@ -187,7 +193,11 @@ class DeckImportService {
       for (var c = 0; c < deckCards.length; c++) {
         final cardLocation = '$deckLocation, card ${c + 1}';
         final card = deckCards[c];
-        final cardProblem = _objectProblem(card, const ['front', 'back']);
+        final cardProblem = _objectProblem(
+          card,
+          const ['front', 'back'],
+          optional: const ['tags'],
+        );
         if (cardProblem != null) {
           skipped.add(SkippedEntry(cardLocation, cardProblem));
           continue;
@@ -202,14 +212,22 @@ class DeckImportService {
           );
           continue;
         }
+        final tags = card['tags'] ?? const <String>[];
+        if (tags is! List || tags.any((tag) => tag is! String)) {
+          skipped.add(
+            SkippedEntry(cardLocation, '"tags" must be a list of quoted texts'),
+          );
+          continue;
+        }
         final data = CardData(
           path: path,
           front: front.trim(),
           back: back.trim(),
+          tags: CardTags.tidy(tags.cast<String>()),
         );
-        final sidesProblem = _sidesProblem(data);
-        if (sidesProblem != null) {
-          skipped.add(SkippedEntry(cardLocation, sidesProblem));
+        final contentProblem = _contentProblem(data);
+        if (contentProblem != null) {
+          skipped.add(SkippedEntry(cardLocation, contentProblem));
         } else {
           cards.add(data);
         }
@@ -218,7 +236,8 @@ class DeckImportService {
     return (cards: cards, skipped: skipped);
   }
 
-  /// Parses `deck path, front, back` rows.
+  /// Parses `deck path, front, back` rows, and the tags of each card if the
+  /// header names a `tags` column after those.
   ///
   /// Fields are separated by commas, semicolons, or tabs: whichever comes
   /// first outside quotes, since a deck path rarely contains one. The first
@@ -245,6 +264,9 @@ class DeckImportService {
         ? firstRow
         : null;
     final columns = headerRow == null ? 3 : rows[headerRow].length;
+    final tagsColumn = headerRow == null
+        ? -1
+        : rows[headerRow].indexWhere((name) => _isNamed(name, 'tags'), 3);
 
     final cards = <CardData>[];
     final skipped = <SkippedEntry>[];
@@ -279,6 +301,9 @@ class DeckImportService {
         path: _trimPath(row[0].toString()),
         front: row[1].toString().trim(),
         back: row[2].toString().trim(),
+        tags: tagsColumn != -1 && tagsColumn < row.length
+            ? CardTags.split(row[tagsColumn].toString())
+            : const [],
       );
       final problem = _problemWith(card);
       if (problem != null) {
@@ -327,12 +352,17 @@ class DeckImportService {
     return '$message at line $line, column $column';
   }
 
-  /// Why [value] isn't a JSON object with exactly [fields], or null if it is.
-  static String? _objectProblem(Object? value, List<String> fields) {
+  /// Why [value] isn't a JSON object with exactly [fields], apart from the
+  /// [optional] ones, or null if it is.
+  static String? _objectProblem(
+    Object? value,
+    List<String> fields, {
+    List<String> optional = const [],
+  }) {
     if (value is! Map<String, dynamic>) {
       return 'expected an object with "${fields[0]}" and "${fields[1]}"';
     }
-    final unknown = _unknownFieldsIn(value, fields);
+    final unknown = _unknownFieldsIn(value, [...fields, ...optional]);
     if (unknown != null) return unknown;
     for (final field in fields) {
       if (!value.containsKey(field)) return 'missing "$field"';
@@ -391,19 +421,20 @@ class DeckImportService {
   static bool _isHeader(List<dynamic> row) {
     if (row.length < _headerNames.length) return false;
     for (var i = 0; i < _headerNames.length; i++) {
-      if (row[i].toString().trim().toLowerCase() != _headerNames[i]) {
-        return false;
-      }
+      if (!_isNamed(row[i], _headerNames[i])) return false;
     }
     return true;
   }
+
+  static bool _isNamed(Object? field, String name) =>
+      field.toString().trim().toLowerCase() == name;
 
   /// Why [card], already trimmed, can't be imported, or null if it can.
   ///
   /// Lengths count UTF-16 code units, which is never less than what the card
   /// and deck editors count, so anything imported can also be edited.
   static String? _problemWith(CardData card) =>
-      _pathProblem(card.path) ?? _sidesProblem(card);
+      _pathProblem(card.path) ?? _contentProblem(card);
 
   static String? _pathProblem(String path) {
     if (path.isEmpty) return 'deck path is empty';
@@ -417,7 +448,7 @@ class DeckImportService {
     return null;
   }
 
-  static String? _sidesProblem(CardData card) {
+  static String? _contentProblem(CardData card) {
     if (card.front.isEmpty) return 'front is empty';
     if (card.back.isEmpty) return 'back is empty';
     if (card.front.length > Flashcard.maxTextLength) {
@@ -426,7 +457,7 @@ class DeckImportService {
     if (card.back.length > Flashcard.maxTextLength) {
       return 'back is longer than ${Flashcard.maxTextLength} characters';
     }
-    return null;
+    return CardTags.problemWith(card.tags);
   }
 }
 
@@ -453,7 +484,13 @@ class CardData {
   final String path;
   final String front;
   final String back;
-  CardData({required this.path, required this.front, required this.back});
+  final List<String> tags;
+  CardData({
+    required this.path,
+    required this.front,
+    required this.back,
+    this.tags = const [],
+  });
 }
 
 /// Something in an import file that was left out, and why.

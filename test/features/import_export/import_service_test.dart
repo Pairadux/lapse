@@ -9,6 +9,7 @@ import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/import_export/data/export_service.dart';
 import 'package:lapse/features/import_export/data/import_service.dart';
 
 /// Fails the [failOn]th card it creates, after creating the ones before it.
@@ -390,6 +391,90 @@ void main() {
         'Deck 1, card 5': 'back is empty',
         'Deck 1, card 6': 'front is longer than 300 characters',
       });
+    });
+  });
+
+  group('tags', () {
+    ParsedImport parseCard(Object? tags) => importer.parseJson(
+      jsonEncode({
+        'decks': [
+          {
+            'deck': 'A',
+            'cards': [
+              {'front': 'f', 'back': 'b', 'tags': tags},
+            ],
+          },
+        ],
+      }),
+    );
+
+    test('are read from JSON, tidied', () {
+      expect(parseCard([' verb', 'n5', 'Verb']).cards.single.tags, [
+        'verb',
+        'n5',
+      ]);
+      expect(parseCard(<String>[]).cards.single.tags, isEmpty);
+    });
+
+    test('that cannot be saved skip the card and say why', () {
+      String reasonFor(Object tags) {
+        final parsed = parseCard(tags);
+        expect(parsed.cards, isEmpty);
+        return parsed.skipped.single.reason;
+      }
+
+      expect(reasonFor('verb'), '"tags" must be a list of quoted texts');
+      expect(reasonFor([5]), '"tags" must be a list of quoted texts');
+      expect(reasonFor(['verb, n5']), 'tag "verb, n5" contains a comma');
+      expect(
+        reasonFor([for (var i = 0; i < 11; i++) '$i']),
+        'has more than 10 tags',
+      );
+      expect(reasonFor(['a' * 31]), contains('longer than 30 characters'));
+    });
+
+    test('are read from a CSV column the header names', () {
+      final parsed = importer.parseCsv(
+        'deck,front,back,Tags\nA,f1,b,"verb, n5"\nA,f2,b,\nA,f3,b',
+      );
+
+      expect(parsed.skipped, isEmpty);
+      expect(parsed.cards.map((c) => c.tags), [
+        ['verb', 'n5'],
+        <String>[],
+        <String>[],
+      ]);
+    });
+
+    test('a fourth CSV column without a header is still an error', () {
+      final parsed = importer.parseCsv('A,f,b,verb');
+
+      expect(parsed.cards, isEmpty);
+      expect(parsed.skipped, hasLength(1));
+    });
+
+    test('survive an export and an import', () async {
+      await importText(
+        'deck,front,back,tags\n'
+        'A,"食[た]べる, now","say ""eat""","verb, n5"\n'
+        'A,plain,b,',
+      );
+
+      final csv = await DeckExportService().exportDeckWithRepositories(
+        (await deckRepo.getAll()).single,
+        cardRepo,
+        deckRepo,
+      );
+      final copies = importer.parse(csv);
+
+      expect(copies.skipped, isEmpty);
+      final tagged = copies.cards.firstWhere((c) => c.front != 'plain');
+      expect(tagged.path, 'A');
+      expect(tagged.front, '食[た]べる, now');
+      expect(tagged.back, 'say "eat"');
+      expect(tagged.tags, ['verb', 'n5']);
+      final plain = copies.cards.firstWhere((c) => c.front == 'plain');
+      expect(plain.tags, isEmpty);
     });
   });
 
