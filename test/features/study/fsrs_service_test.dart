@@ -316,6 +316,41 @@ void main() {
     });
   });
 
+  group('FsrsService - Days between reviews', () {
+    // Last reviewed on Monday at 8pm, and due a day later.
+    Flashcard dailyCard() => makeTestCard(
+      state: CardState.review,
+      stability: 1.0,
+      difficulty: 5.0,
+      lastReview: DateTime(2026, 6, 15, 20),
+    );
+
+    FsrsResult rateAt(DateTime time) =>
+        FsrsService(clock: () => time).processReview(dailyCard(), Rating.good);
+
+    test('the time of day does not change what a review is worth', () {
+      final morning = rateAt(DateTime(2026, 6, 16, 8));
+      final evening = rateAt(DateTime(2026, 6, 16, 20));
+
+      expect(morning.updatedCard.stability, evening.updatedCard.stability);
+      expect(morning.review.elapsedDays, 1);
+      expect(evening.review.elapsedDays, 1);
+    });
+
+    test('a second review before 4am is still on the same day', () {
+      final result = rateAt(DateTime(2026, 6, 16, 3));
+
+      expect(result.review.elapsedDays, 0);
+    });
+
+    test('a last review in the future counts as today', () {
+      final result = rateAt(DateTime(2026, 6, 13, 12));
+
+      expect(result.review.elapsedDays, 0);
+      expect(result.updatedCard.stability, greaterThan(0));
+    });
+  });
+
   group('FsrsService - Edge Cases', () {
     test('first review on completely new card initializes FSRS state', () {
       final card = makeTestCard(
