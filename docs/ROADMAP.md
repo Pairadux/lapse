@@ -79,7 +79,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 
 | ID | Item | Notes | Status |
 |----|------|-------|--------|
-| P2-12 | **Japanese text on cards** (#188). Furigana above kanji; bold that works next to Japanese punctuation; Japanese character shapes on every device. | Stored as Anki writes it, `食[た]べる`, and typed in `（ ）`, `「 」` or `[ ]` (Settings → Cards). Lists, search and duplicate checks skip the readings; the AI prompt explains the format (`docs/import-format.md`). Decisions in DECISIONS (2026-12-27) | in-review — still to check on the iPhone: the character shapes, and typing with its Japanese keyboard. Known gap: in a link, a word with furigana can't be tapped |
+| P2-12 | **Japanese text on cards** (#188). Furigana above kanji; bold that works next to Japanese punctuation; Japanese character shapes on every device. | Stored as Anki writes it, `食[た]べる`, and typed in `（ ）`, `「 」` or `[ ]` (Settings → Cards). Lists, search and duplicate checks skip the readings; the AI prompt explains the format (`docs/import-format.md`). Decisions in DECISIONS (2026-12-27) | done (#237) — still to check on the iPhone: the character shapes, and typing with its Japanese keyboard. Known gap: in a link, a word with furigana can't be tapped |
 | P2-21 | **Tags** on cards (owner, 2026-12-21: most useful when an AI makes the cards). An optional `tags` list in the JSON import and the AI prompt, edit them on a card, filter All cards by them. | Early for the same reason as P2-12: every deck generated before this has none. Needs a new server column, which older builds ignore since P2-11; the local migration that adds it must pull everything again (`docs/design/sync-and-auth.md`). Tags move to notes in the Note/Card split. Studying by tag can come later | todo |
 | P2-13 | **Day rollover.** Everything due before the next rollover (e.g. 4am) counts as due today, not only what's due by this exact minute. | Shares its due-count logic with P2-07 | todo |
 | P2-14 | **Daily new-card limit**, separate from reviews (#169), with reviews first. A setting, 20 by default, with a way to study more new cards on a day you want to. | Today every new card is due the moment it's created, and the queue sorts by due date, so an import of 300 cards also goes ahead of reviews that come due after it. Needs P2-06: counting today's new cards relies on the recorded state. Settings are per device, so decide whether this one and the rollover hour sync | todo |
@@ -108,6 +108,7 @@ From the owner's answers on 2026-12-21, in suggested order.
   - **done** (#214, #215, #216) — CSV hardening and a one-transaction write; JSON import and the AI prompt (`docs/import-format.md`); the Import screen with paste and preview. Decisions in DECISIONS (2026-12-20). Still to check on the iPhone once TestFlight works (P1-11): the clipboard permission prompt, the file picker filter, and the paste box with the keyboard up.
 - A single line break in card text shows as a new line in study and the editor preview, not a space (#218)
 - Counts of one say "1 card", not "1 cards" (#219)
+- Quotes on cards are readable: a dark box instead of the Markdown package's light blue one
 
 ### Engineering
 
