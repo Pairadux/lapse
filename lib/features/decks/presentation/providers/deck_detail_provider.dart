@@ -129,47 +129,4 @@ class DeckDetailNotifier extends AsyncNotifier<DeckDetailState> {
     }
     ref.invalidate(deckListProvider);
   }
-
-  Future<void> moveCard(String cardId, String newDeckId) async {
-    final cardRepo = ref.read(cardRepositoryProvider);
-    final sync = ref.read(syncServiceProvider.notifier);
-    final card = await cardRepo.getById(cardId);
-    if (card == null) return;
-
-    await cardRepo.update(card.copyWith(deckId: newDeckId));
-    sync.schedulePush();
-    if (!ref.mounted) return;
-    ref.invalidateSelf();
-    ref.invalidate(deckListProvider);
-  }
-
-  Future<void> deleteCard(String cardId) async {
-    final sync = ref.read(syncServiceProvider.notifier);
-    final deckRepo = ref.read(deckRepositoryProvider);
-    final allowance = ref.read(newCardAllowanceProvider);
-    await ref.read(cardRepositoryProvider).delete(cardId);
-    sync.schedulePush();
-    if (!ref.mounted) return;
-    ref.invalidate(deckListProvider);
-
-    final (counts, newLeft) = await (
-      deckRepo.getAggregatedCounts(deckId),
-      allowance.leftToday(),
-    ).wait;
-    if (!ref.mounted) return;
-    final current = state.asData?.value;
-    if (current == null) return;
-
-    state = AsyncData(
-      current.copyWith(
-        cards: [
-          for (final card in current.cards)
-            if (card.cardId != cardId) card,
-        ],
-        totalCardCount: counts.cardCount,
-        totalDueCount: counts.dueCount,
-        totalNewCount: min(counts.newCount, newLeft),
-      ),
-    );
-  }
 }
