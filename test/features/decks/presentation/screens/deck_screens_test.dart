@@ -46,7 +46,9 @@ class _FakeDeckRepository extends DeckRepository {
   Future<List<Deck>> getAncestors(String deckId) async => [];
 
   @override
-  Future<List<String>> getDescendantIds(String deckId) async => [deckId];
+  Future<List<String>> getDescendantIds(String? deckId) async => [
+    if (deckId == null) ...[_deck.deckId, _child.deckId] else deckId,
+  ];
 
   @override
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async => [
@@ -63,7 +65,7 @@ class _FakeDeckRepository extends DeckRepository {
 
   @override
   Future<({int cardCount, int dueCount, int newCount})> getAggregatedCounts(
-    String deckId,
+    String? deckId,
   ) async {
     await holdCounts?.future;
     return (cardCount: cards, dueCount: due, newCount: unstarted);
@@ -177,6 +179,18 @@ Future<_Harness> _pumpDeckList(
         },
       ),
       GoRoute(
+        path: Routes.studyAll,
+        builder: (_, state) {
+          final extra = state.extra! as Map;
+          return Scaffold(
+            body: Text(
+              'Studying ${extra['name']}, ${(extra['deckIds'] as List).length} '
+              'decks, new cards: ${extra['newCards']}',
+            ),
+          );
+        },
+      ),
+      GoRoute(
         path: Routes.settings,
         builder: (_, _) => const Scaffold(body: Text('Settings')),
       ),
@@ -253,7 +267,8 @@ void main() {
     h.decks.due = 2;
     await _leaveAndReturn(tester);
 
-    expect(find.textContaining('2 due'), findsOneWidget);
+    expect(find.text('2 due'), findsOneWidget);
+    expect(find.text('3 cards  ·  2 due'), findsOneWidget);
   });
 
   testWidgets('coming back to the app refreshes the open deck', (tester) async {
@@ -280,6 +295,47 @@ void main() {
     await tester.tap(find.text('Study'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Studying'), findsOneWidget);
+  });
+
+  group('studying from the home screen', () {
+    testWidgets('covers every deck', (tester) async {
+      final h = await _pumpDeckList(tester);
+      expect(find.text('3 cards  ·  0 due'), findsOneWidget);
+      h.decks.due = 4;
+
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Studying All decks, 2 decks, new cards: null'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('offers more new cards once caught up', (tester) async {
+      final h = await _pumpDeckList(tester, unstarted: 300);
+      h.reviews.startedToday = 20;
+
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Study 20 more'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('new cards: 20'), findsOneWidget);
+    });
+
+    testWidgets('counts again on the way back', (tester) async {
+      final h = await _pumpDeckList(tester);
+      h.decks.due = 4;
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+
+      h.decks.due = 1;
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 cards  ·  1 due'), findsOneWidget);
+    });
   });
 
   group('new cards', () {

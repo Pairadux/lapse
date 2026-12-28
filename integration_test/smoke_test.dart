@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/main.dart' as app;
@@ -184,7 +185,7 @@ void main() {
     // Study: an Again card comes back once its one-minute step has passed,
     // ahead of cards that haven't been shown yet.
     await tester.tap(find.text('Spanish'));
-    await pumpUntil(tester, find.text('Study'));
+    await pumpUntil(tester, find.byType(DeckDetailScreen));
     await tester.tap(find.text('Study'));
     await pumpUntil(tester, find.text('Tap to reveal'));
     final first = visibleFront();
@@ -206,6 +207,20 @@ void main() {
     // the study screen still open. Its app bar also shows "Spanish", so wait
     // for the screen itself to go; one more frame then runs the sync resume
     // it schedules on dispose, while the app is still alive.
+    await tester.tap(find.byIcon(Icons.close));
+    await pumpUntil(tester, find.text('End'));
+    await tester.tap(find.text('End'));
+    await pumpUntil(tester, find.byType(StudySessionScreen), gone: true);
+    await tester.pump();
+
+    // Study everything from the home screen.
+    await tester.pageBack();
+    await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
+    await shot(tester, '10_home_after_study');
+    await tester.tap(find.text('Study'));
+    await pumpUntil(tester, find.text('Tap to reveal'));
+    expect(find.text('All decks'), findsOneWidget);
+    await shot(tester, '11_study_all_decks');
     await tester.tap(find.byIcon(Icons.close));
     await pumpUntil(tester, find.text('End'));
     await tester.tap(find.text('End'));

@@ -109,15 +109,16 @@ class DeckRepository {
     return changed > 0;
   }
 
-  /// Returns [deckId] plus all descendant deck IDs via a single recursive CTE.
-  Future<List<String>> getDescendantIds(String deckId) async {
+  /// Returns [deckId] plus all descendant deck IDs via a single recursive CTE,
+  /// or every deck's ID if it's null.
+  Future<List<String>> getDescendantIds(String? deckId) async {
     final db = await _dbHelper.database;
     final rows = await db.rawQuery(
       '''
       WITH RECURSIVE descendants(${DatabaseConstants.colDeckId}) AS (
         SELECT ${DatabaseConstants.colDeckId}
           FROM ${DatabaseConstants.tableDecks}
-         WHERE ${DatabaseConstants.colDeckId} = ?
+         WHERE ${_treeRoots(deckId)}
            AND ${DatabaseConstants.colIsDeleted} = 0
         UNION ALL
         SELECT d.${DatabaseConstants.colDeckId}
@@ -128,10 +129,16 @@ class DeckRepository {
       )
       SELECT ${DatabaseConstants.colDeckId} FROM descendants
     ''',
-      [deckId],
+      [?deckId],
     );
     return rows.map((r) => r[DatabaseConstants.colDeckId] as String).toList();
   }
+
+  /// Where a walk down the deck tree starts: at [deckId], taken as a query
+  /// argument, or at every top-level deck if it's null.
+  static String _treeRoots(String? deckId) => deckId != null
+      ? '${DatabaseConstants.colDeckId} = ?'
+      : '${DatabaseConstants.colParentId} IS NULL';
 
   /// Returns only root-level (no parent) decks, ordered by creation date.
   Future<List<Deck>> getRootDecks() async {
@@ -257,10 +264,11 @@ class DeckRepository {
         .toList();
   }
 
-  /// Returns a deck's card counts, all its descendants included, in a single
-  /// recursive query. Cards that were never studied count as new, not as due.
+  /// Returns the card counts of [deckId], all its descendants included, or of
+  /// every deck if it's null, in a single recursive query. Cards that were
+  /// never studied count as new, not as due.
   Future<({int cardCount, int dueCount, int newCount})> getAggregatedCounts(
-    String deckId,
+    String? deckId,
   ) async {
     final db = await _dbHelper.database;
     final dueArgs = DueRule(DateTime.now()).sqlArgs;
@@ -270,7 +278,7 @@ class DeckRepository {
       WITH RECURSIVE descendants(${DatabaseConstants.colDeckId}) AS (
         SELECT ${DatabaseConstants.colDeckId}
         FROM ${DatabaseConstants.tableDecks}
-        WHERE ${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0
+        WHERE ${_treeRoots(deckId)} AND ${DatabaseConstants.colIsDeleted} = 0
         UNION ALL
         SELECT d.${DatabaseConstants.colDeckId}
         FROM ${DatabaseConstants.tableDecks} d
@@ -287,7 +295,7 @@ class DeckRepository {
         ON c.${DatabaseConstants.colDeckId} = dt.${DatabaseConstants.colDeckId}
         AND c.${DatabaseConstants.colIsDeleted} = 0
     ''',
-      [deckId, ...dueArgs],
+      [?deckId, ...dueArgs],
     );
 
     final row = rows.first;

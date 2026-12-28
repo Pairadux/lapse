@@ -36,6 +36,11 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => buildPage(state, const DeckListScreen()),
     ),
     GoRoute(
+      path: Routes.studyAll,
+      pageBuilder: (context, state) =>
+          buildPage(state, _studyScreen(state, deckIds: const [])),
+    ),
+    GoRoute(
       path: Routes.stats,
       pageBuilder: (context, state) =>
           buildPage(state, const ReviewStatsScreen()),
@@ -137,20 +142,24 @@ final appRouter = GoRouter(
           path: 'study',
           pageBuilder: (context, state) {
             final deckId = state.pathParameters['deckId']!;
-            final extra = state.extra as Map<String, dynamic>?;
-            final deckName = extra?['name'] as String? ?? 'Study';
-            final deckIds = extra?['deckIds'] as List<String>? ?? [deckId];
-            return buildPage(
-              state,
-              StudySessionScreen(
-                deckName: deckName,
-                deckIds: deckIds,
-                newCards: extra?['newCards'] as int?,
-              ),
-            );
+            return buildPage(state, _studyScreen(state, deckIds: [deckId]));
           },
         ),
       ],
     ),
   ],
 );
+
+/// The study screen for what `startStudy` passes along, with [deckIds] as the
+/// fallback.
+StudySessionScreen _studyScreen(
+  GoRouterState state, {
+  required List<String> deckIds,
+}) {
+  final extra = state.extra as Map<String, dynamic>?;
+  return StudySessionScreen(
+    deckName: extra?['name'] as String? ?? 'Study',
+    deckIds: extra?['deckIds'] as List<String>? ?? deckIds,
+    newCards: extra?['newCards'] as int?,
+  );
+}

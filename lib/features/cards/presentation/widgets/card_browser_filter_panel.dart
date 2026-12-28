@@ -47,7 +47,7 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (_, _) => const Text('Error loading decks'),
-              data: (decks) {
+              data: (list) {
                 return DropdownButton<String?>(
                   value: filters.selectedDeckId,
                   isExpanded: true,
@@ -56,7 +56,7 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                       value: null,
                       child: Text('All Decks'),
                     ),
-                    ...decks.map(
+                    ...list.decks.map(
                       (deck) => DropdownMenuItem(
                         value: deck.deck.deckId,
                         child: Text(deck.deck.deckName),

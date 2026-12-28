@@ -357,6 +357,24 @@ void main() {
       expect(counts.dueCount, 1);
     });
 
+    test('counts every deck once when given none', () async {
+      await deckRepo.create(makeDeck(id: 'root-a'));
+      await deckRepo.create(makeDeck(id: 'child-a', parentId: 'root-a'));
+      await deckRepo.create(makeDeck(id: 'root-b'));
+      await deckRepo.create(makeDeck(id: 'deleted'));
+      for (final deckId in ['root-a', 'child-a', 'root-b', 'deleted']) {
+        await cardRepo.create(makeCard(id: 'in-$deckId', deckId: deckId));
+      }
+      await deckRepo.delete('deleted');
+
+      final counts = await deckRepo.getAggregatedCounts(null);
+      expect((counts.cardCount, counts.dueCount, counts.newCount), (3, 3, 0));
+      expect(
+        await deckRepo.getDescendantIds(null),
+        unorderedEquals(['root-a', 'child-a', 'root-b']),
+      );
+    });
+
     test('counts only subtree of specified deck, not siblings', () async {
       await deckRepo.create(makeDeck(id: 'root'));
       await deckRepo.create(makeDeck(id: 'sibling-a', parentId: 'root'));

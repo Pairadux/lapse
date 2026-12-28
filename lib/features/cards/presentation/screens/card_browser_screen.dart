@@ -92,7 +92,8 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                       final summary = decksAsync.when(
                         loading: () => _buildFilterSummary(null),
                         error: (_, _) => _buildFilterSummary(null),
-                        data: (decks) {
+                        data: (list) {
+                          final decks = list.decks;
                           String? deckName;
                           if (_filters.selectedDeckId != null) {
                             deckName = decks
