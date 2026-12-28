@@ -6,9 +6,9 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover, #241), P2-14 (daily new-card limit, #242), P2-15 (study everything due, #243) and P2-16 (fix a card while studying, #244) are done too. P2-17 (deck search and a fixed header, #245; selecting several cards, #246) too. **P2-18 (full backup and restore) is next,** then P2-19 and the optional P2-20.
-- **Checks on `main`:** analyzer clean, 555 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, and P2-14's shared count of new cards); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
+- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover, #241), P2-14 (daily new-card limit, #242), P2-15 (study everything due, #243) and P2-16 (fix a card while studying, #244) are done too. P2-17 (deck search and a fixed header, #245; selecting several cards, #246) and P2-18 (backup and restore, #247) too. **P2-19 (study screen polish) is next,** then the optional P2-20.
+- **Checks on `main`:** analyzer clean, 578 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
@@ -18,13 +18,12 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- `feat/select-cards` (P2-17b), PR #246: ready, waiting for the owner's OK to merge.
+- `feat/backup-restore` (P2-18), PR #247: ready, waiting for the owner's OK to merge.
 
 ## Next step
-1. **P2-18: full backup and restore,** including schedules and review history. Not OKed yet: post the overview and ask.
-   - **Settled already** (ROADMAP and DECISIONS, 2026-12-21): the file has a version number, and keeps a card's text apart from its schedule so it survives the Note/Card split. That split keeps every `card_id`, so the backup must too.
-   - **To settle with the owner first:** whether restoring replaces everything or merges into what's there, and what it does to the account when signed in.
-   - **Watch out:** the server keeps the newest edit by `updated_at` and prunes reviews past 10,000, so a restore that writes old times can lose to newer rows on the server.
+1. **P2-19: study screen polish.** Not OKed yet: post the overview and ask.
+   - **#128:** after the first flip, tapping turns the card back and forth, and it can be rated from either side: by swipe on a phone, with the keys or buttons on the desktop. Before the first flip nothing changes: a swipe does nothing.
+   - **#167:** behind the session's progress bar, a dim one that shows how many different cards were seen. The issue describes it in detail; an undo has to take a card back out.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
@@ -51,6 +50,7 @@
 - Card text renders through `CardMarkdown` (study card, editor preview), where a single `\n` is a new line, unlike standard Markdown.
 - A widget inside a line of text (`WidgetSpan`) is scaled by Flutter, going by the font size in the span's own `style`. Text in it must use `TextScaler.noScaling`, or it's scaled twice (`FuriganaText`).
 - Import writes happen inside one `db.transaction`. Inside it, every repository call must get the `txn` (`CardRepository.create` / `getByDeckId`, `DeckRepository.create` / `getOrCreateByPath` accept one); a call that uses the plain database waits for the transaction forever. `DeckImportService` takes the same optional `DatabaseHelper` as the repositories: in tests, pass the test helper to all three.
+- Integration tests can't use native file dialogs. Replace `FilePicker.platform` with a fake that answers with a path, as the smoke test's restore step does.
 - In integration tests, wait with `pumpUntil` (it settles 0.5 s after a match): taps during a page transition or while the drawer closes are ignored, and a run without `SHOT_DIR` has no screenshot pauses to hide that.
 - In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.
 - End a study session normally before an integration test finishes, and wait for `StudySessionScreen` itself to go (not for the deck name: the study app bar shows it too), then pump one more frame. Tearing the app down with the study screen open, or before its post-frame `SyncServiceNotifier.resume()` runs, throws (Phase 2 item to guard it).

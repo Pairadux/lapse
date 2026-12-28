@@ -2,6 +2,18 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — A restore adds what's missing and never deletes (P2-18)
+- **Decision** (owner, 2026-12-28): restoring brings back decks, cards and reviews that aren't on the device, deleted ones included. Of a deck or card that's still here, the version edited last stays. To go back to exactly the backup, use Delete all study data first, then restore.
+- **Decision:** when signed in, the app syncs before it works out what's missing, and restores nothing if that fails. What it restores syncs like any other edit.
+- **Decision:** something brought back gets the current time as its edit time if it was deleted here, or if the device has an account. Otherwise it keeps the backup's time.
+- **Why:** after deleting a deck by accident, rolling back every other card's schedule would do more harm than the accident. The server skips an edit older than its deleted copy (P2-02), so with its old time the deck would stay deleted. But on a new device that isn't signed in yet, the current time would make an old backup beat newer studying in the account. Syncing first is what tells "missing" from "not downloaded yet".
+- **Cost:** no restoring while signed in and offline. Restoring into a second account on the same server doesn't sync, because the ids belong to the first one.
+
+## 2026-12-28 — What a backup file holds (P2-18)
+- **Decision:** one JSON file with a format name and a version number, its own field names, and lists of decks, cards and reviews (`Backup`). A card's schedule is an object apart from its text, and every id is kept. Deleted things, account ids and device settings are left out. A file with anything wrong in it is refused as a whole.
+- **Why:** a copy of the SQLite file would be simpler to make, but it ties the backup to one schema, holds the account id, and can't be merged. Own field names let the database change without breaking old files. An import reports and skips bad entries because people and AIs write those files; only the app writes a backup, so an error means it's damaged.
+- **Later:** session summaries aren't in it, since nothing records them yet. Add them when something does.
+
 ## 2026-12-28 — How selecting several cards works (P2-17)
 - **Decision:** Select is in a card's menu, on the deck page and in All cards, which now has the same menu. Ticks go by card id and stay when the search or filters change, so cards can be collected from several searches; the bar shows how many there are in all, also those out of sight. "Select all" adds what the list stands for: a deck's own cards, loaded or not, but not its sub-decks' (they aren't in the list), or everything that matches the search or filters.
 - **Decision:** while selecting, sub-decks, the breadcrumb, Study and the + button are off, and back stops selecting instead of leaving. There's no undo after deleting, only the question before it, as with one card.
