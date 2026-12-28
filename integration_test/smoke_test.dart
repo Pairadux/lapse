@@ -25,6 +25,7 @@ import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dar
 import 'package:lapse/features/import_export/data/backup_service.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
+import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/main.dart' as app;
 
 const shotDir = String.fromEnvironment('SHOT_DIR');
@@ -230,6 +231,8 @@ void main() {
     await rate(tester, 'Good');
     await shot(tester, '09_study_again_card_back');
     expect(visibleFront(), first);
+    await rate(tester, 'Easy');
+    await shot(tester, '20_study_progress');
 
     // Leave the session normally, so teardown doesn't dispose the app with
     // the study screen still open. Its app bar also shows "Spanish", so wait
@@ -335,7 +338,17 @@ void main() {
     await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
     expect(find.text('Fixed front', findRichText: true), findsOneWidget);
     await shot(tester, '12_study_edited_card');
-    await rate(tester, 'Easy');
+
+    // Look at the answer, turn the card back, and rate it from the question.
+    await tester.tap(find.text('Tap to reveal'));
+    await settle(tester);
+    expect(find.text('Fixed front', findRichText: true), findsNothing);
+    await tester.tap(find.byType(CardSide));
+    await settle(tester);
+    expect(find.text('Fixed front', findRichText: true), findsOneWidget);
+    await shot(tester, '21_study_turned_back');
+    await tester.tap(find.text('Easy'));
+    await settle(tester, 30);
     expect(find.text('Fixed front', findRichText: true), findsNothing);
     await tester.tap(find.byIcon(Icons.close));
     await pumpUntil(tester, find.text('End'));
