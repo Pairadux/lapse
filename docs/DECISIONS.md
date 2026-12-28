@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-27 — How tags work (P2-21)
+- **Decision:** a card has up to 10 tags of up to 30 characters, stored in a `tags` column on the card as a JSON list in text, the same locally and on the server. Upper and lower case count as the same tag, and tags can hold spaces but no commas. Picking several in All cards shows cards that have all of them. They aren't shown while studying. CSV gets a fourth column, `tags`. In an import, a card with an invalid tag is skipped and listed, like any other invalid field.
+- **Why:** nothing queries tags on the server, so a separate table would add a sync path, RLS policies and a foreign key for no gain; a column travels with the card, and moves to the note in the Note/Card split. A comma is what separates tags when typing and in CSV. A tag such as "irregular" can give an answer away. Without the CSV column, exporting a deck would silently lose its tags. The numbers and these defaults are the agent's proposals; the owner hasn't confirmed them yet.
+- **Order matters:** the server migration goes live before the app is merged. An app that sends `tags` to a server without the column has every card refused.
+
 ## 2026-12-27 — Kanji always use Japanese shapes (P2-12)
 - **Decision:** the whole app asks for Japanese character shapes, by locale and, for Apple devices, by naming Hiragino Sans. There's no setting.
 - **Why:** Chinese and Japanese share character codes, so a device picks the shapes by its own language, and a card with only kanji gives no hint which it is. The owner studies Japanese. The cost: a Chinese deck would be drawn in Japanese shapes too; add a per-deck language if someone needs it.
