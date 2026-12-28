@@ -1,6 +1,7 @@
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
 import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/due_rule.dart';
@@ -9,6 +10,11 @@ import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CardRepository {
+  /// The study day a card is due on, as [StudyDay.of] counts them.
+  static const _dueStudyDay =
+      "DATE(${DatabaseConstants.colDueDate}, 'localtime', "
+      "'-${StudyDay.rolloverHour} hours')";
+
   final DatabaseHelper _dbHelper;
   final AuthService _authService;
 
@@ -144,14 +150,11 @@ class CardRepository {
     return rows.map(Flashcard.fromMap).toList();
   }
 
-  /// Returns the number of non-deleted cards due on each local calendar day.
-  /// Keys are dates (time portion zeroed), values are counts.
-  /// Uses SQLite's 'localtime' modifier so UTC timestamps are grouped by the
-  /// user's local calendar day rather than the UTC day.
+  /// Returns the number of non-deleted cards due on each study day.
   Future<Map<DateTime, int>> getDueDateCounts() async {
     final db = await _dbHelper.database;
     final rows = await db.rawQuery(
-      'SELECT DATE(${DatabaseConstants.colDueDate}, \'localtime\') AS day, COUNT(*) AS c '
+      'SELECT $_dueStudyDay AS day, COUNT(*) AS c '
       'FROM ${DatabaseConstants.tableCards} '
       'WHERE ${DatabaseConstants.colIsDeleted} = 0 '
       'GROUP BY day',
@@ -162,19 +165,17 @@ class CardRepository {
     };
   }
 
-  /// Returns distinct local calendar days that have non-deleted cards due on
-  /// or after today. Uses SQLite's 'localtime' modifier so UTC timestamps are
-  /// grouped by the user's local calendar day.
+  /// Returns the study days, from today on, that have non-deleted cards due.
   Future<List<DateTime>> getDistinctDueDates() async {
     final db = await _dbHelper.database;
-    final now = DateTime.now().toUtc().toIso8601String();
+    final today = StudyDay.of(DateTime.now());
     final rows = await db.rawQuery(
-      'SELECT DISTINCT DATE(${DatabaseConstants.colDueDate}, \'localtime\') AS day '
+      'SELECT DISTINCT $_dueStudyDay AS day '
       'FROM ${DatabaseConstants.tableCards} '
       'WHERE ${DatabaseConstants.colIsDeleted} = 0 '
-      'AND DATE(${DatabaseConstants.colDueDate}, \'localtime\') >= DATE(?, \'localtime\') '
+      'AND $_dueStudyDay >= DATE(?) '
       'ORDER BY day ASC',
-      [now],
+      [today.toIso8601String()],
     );
     return rows.map((row) => DateTime.parse(row['day'] as String)).toList();
   }

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:lapse/core/utils/study_day.dart';
+
 /// How many cards come due on each of the next days, for the stats chart.
 class DueForecast {
   static const _minDays = 7;
@@ -12,7 +14,7 @@ class DueForecast {
 
   final Map<int, int> _countsByDay;
 
-  /// [countsByDate] holds how many cards are due on each calendar date.
+  /// [countsByDate] holds how many cards are due on each study day.
   /// Overdue cards count as due [today].
   factory DueForecast(
     Map<DateTime, int> countsByDate, {
@@ -20,7 +22,7 @@ class DueForecast {
   }) {
     final countsByDay = <int, int>{};
     for (final MapEntry(key: date, value: count) in countsByDate.entries) {
-      final day = max(0, _daysBetween(today, date));
+      final day = max(0, StudyDay.daysBetween(today, date));
       countsByDay[day] = (countsByDay[day] ?? 0) + count;
     }
     // Leaves some room after the last card.
@@ -41,12 +43,4 @@ class DueForecast {
     for (final MapEntry(key: day, value: count) in _countsByDay.entries)
       if (day > lastDay) count,
   ].fold(0, (a, b) => a + b);
-
-  /// Compares the dates in UTC, where every day has 24 hours. Local days can
-  /// have 23, which would round down to a day less.
-  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
-    to.year,
-    to.month,
-    to.day,
-  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 }

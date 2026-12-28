@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
@@ -20,7 +21,10 @@ class ReviewStatsScreen extends ConsumerStatefulWidget {
 class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
   CardRepository get _cardRepo => ref.read(cardRepositoryProvider);
 
-  DueForecast _forecast = DueForecast(const {}, today: DateTime.now());
+  DueForecast _forecast = DueForecast(
+    const {},
+    today: StudyDay.of(DateTime.now()),
+  );
   bool _isLoading = true;
 
   @override
@@ -34,7 +38,7 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
       final counts = await _cardRepo.getDueDateCounts();
       if (mounted) {
         setState(() {
-          _forecast = DueForecast(counts, today: DateTime.now());
+          _forecast = DueForecast(counts, today: StudyDay.of(DateTime.now()));
           _isLoading = false;
         });
       }
