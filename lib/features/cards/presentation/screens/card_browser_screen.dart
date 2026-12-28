@@ -10,6 +10,7 @@ import 'package:lapse/features/cards/presentation/providers/all_tags_provider.da
 import 'package:lapse/features/cards/presentation/providers/card_browser_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_browser_filter_panel.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/core/utils/count_label.dart';
 
@@ -53,31 +54,10 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
       appBar: AppBar(title: const Text('All Cards')),
       body: Column(
         children: [
-          // Search bar
-          Padding(
-            padding: const EdgeInsets.all(Spacing.md),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search cards...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _updateFilters(_filters.copyWith(searchQuery: ''));
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(Spacing.radiusSm),
-                ),
-              ),
-              onChanged: (value) {
-                _updateFilters(_filters.copyWith(searchQuery: value));
-              },
-            ),
+          CardSearchField(
+            controller: _searchController,
+            onChanged: (value) =>
+                _updateFilters(_filters.copyWith(searchQuery: value)),
           ),
 
           // Filter toggle + card count with summary
