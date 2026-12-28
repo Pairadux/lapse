@@ -59,6 +59,36 @@ class StudySessionService {
     }
   }
 
+  /// Shows the new text and tags of [edited] wherever it's in [session]. The
+  /// schedule stays the session's own.
+  StudySession applyEdit(StudySession session, Flashcard edited) =>
+      session.copyWith(
+        cards: [
+          for (final card in session.cards)
+            card.cardId == edited.cardId
+                ? card.copyWith(
+                    front: edited.front,
+                    back: edited.back,
+                    tags: edited.tags,
+                  )
+                : card,
+        ],
+      );
+
+  /// Drops a deleted card from what's left of [session].
+  StudySession removeCard(StudySession session, String cardId) {
+    final upcoming = [
+      for (final card in session.cards.skip(session.currentIndex))
+        if (card.cardId != cardId) card,
+    ];
+    return session.copyWith(
+      cards: [
+        ...session.cards.take(session.currentIndex),
+        ..._orderUpcoming(upcoming, _now()),
+      ],
+    );
+  }
+
   StudySession _buildUpdatedSession(
     StudySession session,
     Review review,
