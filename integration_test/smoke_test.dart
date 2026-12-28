@@ -214,10 +214,25 @@ void main() {
     await pumpUntil(tester, find.byType(StudySessionScreen), gone: true);
     await tester.pump();
 
-    // Study everything from the home screen.
     await tester.pageBack();
     await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
     await shot(tester, '10_home_after_study');
+
+    // Search a deck for a card that its page hasn't loaded yet.
+    await tester.tap(find.text('Bulk Cards (200)'));
+    await pumpUntil(tester, find.byType(DeckDetailScreen));
+    tester.testTextInput.register();
+    await tester.tap(find.byTooltip('Search cards'));
+    await pumpUntil(tester, find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'card 187');
+    await pumpUntil(tester, find.textContaining('Card 187 front'));
+    tester.testTextInput.unregister();
+    expect(find.textContaining('Card 1 front'), findsNothing);
+    await shot(tester, '13_deck_search');
+    await tester.pageBack();
+    await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
+
+    // Study everything from the home screen.
     await tester.tap(find.text('Study'));
     await pumpUntil(tester, find.text('Tap to reveal'));
     expect(find.text('All decks'), findsOneWidget);
