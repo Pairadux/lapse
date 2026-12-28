@@ -15,10 +15,12 @@ import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/domain/card_search.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
+import 'package:lapse/features/cards/presentation/card_actions.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
+import 'package:lapse/features/decks/presentation/deck_menu.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_cards_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
@@ -163,16 +165,13 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     }
   }
 
-  Future<void> _handleDeckContextAction(
-    Deck deck,
-    ContextMenuAction action,
-  ) async {
+  Future<void> _handleDeckContextAction(Deck deck, DeckAction action) async {
     try {
       switch (action) {
-        case ContextMenuAction.edit:
+        case DeckAction.edit:
           context.push(Routes.deckEditPath(deck.deckId), extra: deck);
           break;
-        case ContextMenuAction.delete:
+        case DeckAction.delete:
           final confirmed = await ConfirmDialog.show(
             context: context,
             title: 'Delete deck?',
@@ -185,7 +184,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
               .read(deckDetailProvider(widget.deckId).notifier)
               .deleteChildDeck(deck.deckId);
           break;
-        case ContextMenuAction.move:
+        case DeckAction.move:
           final deckRepo = ref.read(deckRepositoryProvider);
           final allDecks = await deckRepo.getAll();
           final excludeIds = (await deckRepo.getDescendantIds(
@@ -234,56 +233,17 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     }
   }
 
-  Future<void> _handleCardContextAction(
-    Flashcard card,
-    ContextMenuAction action,
-  ) async {
-    try {
-      switch (action) {
-        case ContextMenuAction.edit:
-          context.push(Routes.cardPath(card.deckId, card.cardId), extra: card);
-          break;
-        case ContextMenuAction.delete:
-          final confirmed = await ConfirmDialog.show(
-            context: context,
-            title: 'Delete card?',
-            message: 'This card will be deleted.',
-            confirmLabel: 'Delete',
-            isDestructive: true,
-          );
-          if (!confirmed || !mounted) return;
-          await ref
-              .read(deckDetailProvider(widget.deckId).notifier)
-              .deleteCard(card.cardId);
-          break;
-        case ContextMenuAction.move:
-          final deckRepo = ref.read(deckRepositoryProvider);
-          final allDecks = await deckRepo.getAll();
+  void _openCard(Flashcard card) =>
+      context.push(Routes.cardPath(card.deckId, card.cardId), extra: card);
 
-          if (!mounted) return;
-          final targetId = await DeckPickerDialog.show(
-            context: context,
-            decks: allDecks,
-            excludeIds: const <String>{},
-            currentParentId: card.deckId,
-            showRoot: false,
-            title: 'Move to',
-            confirmLabel: 'Move',
-          );
-          if (targetId == null || !mounted) return;
-          if (targetId == card.deckId) return;
-
-          await ref
-              .read(deckDetailProvider(widget.deckId).notifier)
-              .moveCard(card.cardId, targetId);
-          if (!mounted) return;
-          AppSnackBar.show(context, 'Card moved');
-          break;
-      }
-    } catch (e) {
-      if (mounted) {
-        AppSnackBar.show(context, 'Action failed: $e');
-      }
+  void _handleCardAction(Flashcard card, CardAction action) {
+    switch (action) {
+      case CardAction.edit:
+        _openCard(card);
+      case CardAction.delete:
+        deleteCards(context, ref, [card]);
+      case CardAction.move:
+        moveCards(context, ref, [card]);
     }
   }
 
@@ -470,6 +430,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
               delegate: SliverChildBuilderDelegate((context, index) {
                 final child = detail.children[index];
                 return ContextMenuRegion(
+                  menuItems: deckMenuItems,
                   onAction: (action) =>
                       _handleDeckContextAction(child.deck, action),
                   child: DeckCard(
@@ -619,12 +580,10 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
 
   Widget _buildCardItem(Flashcard card) {
     return ContextMenuRegion(
-      onAction: (action) => _handleCardContextAction(card, action),
+      menuItems: cardMenuItems,
+      onAction: (action) => _handleCardAction(card, action),
       child: InkWell(
-        onTap: () => context.push(
-          Routes.cardPath(card.deckId, card.cardId),
-          extra: card,
-        ),
+        onTap: () => _openCard(card),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Spacing.lg,

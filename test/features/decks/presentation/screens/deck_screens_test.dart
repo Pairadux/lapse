@@ -89,7 +89,8 @@ class _FakeCardRepository extends CardRepository {
   final List<String> deleted = [];
 
   @override
-  Future<void> delete(String cardId) async => deleted.add(cardId);
+  Future<void> deleteAll(Iterable<String> cardIds) async =>
+      deleted.addAll(cardIds);
 
   @override
   Future<List<Flashcard>> getByDeckIds(List<String> deckIds) async => [

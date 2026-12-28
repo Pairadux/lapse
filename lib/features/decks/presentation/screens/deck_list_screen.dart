@@ -15,6 +15,7 @@ import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/core/widgets/app_drawer.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
+import 'package:lapse/features/decks/presentation/deck_menu.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
@@ -125,6 +126,7 @@ class _DeckList extends ConsumerWidget {
       itemBuilder: (context, index) {
         final item = decks[index];
         return ContextMenuRegion(
+          menuItems: deckMenuItems,
           onAction: (action) =>
               _handleContextAction(context, ref, item.deck, action),
           child: DeckCard(
@@ -154,15 +156,15 @@ class _DeckList extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Deck deck,
-    ContextMenuAction action,
+    DeckAction action,
   ) async {
     try {
       switch (action) {
-        case ContextMenuAction.edit:
+        case DeckAction.edit:
           await context.push(Routes.deckEditPath(deck.deckId), extra: deck);
           ref.invalidate(deckListProvider);
           break;
-        case ContextMenuAction.delete:
+        case DeckAction.delete:
           final confirmed = await ConfirmDialog.show(
             context: context,
             title: 'Delete deck?',
@@ -173,7 +175,7 @@ class _DeckList extends ConsumerWidget {
           if (!confirmed || !context.mounted) return;
           await ref.read(deckListProvider.notifier).deleteDeck(deck.deckId);
           break;
-        case ContextMenuAction.move:
+        case DeckAction.move:
           final deckRepo = ref.read(deckRepositoryProvider);
           final allDecks = await deckRepo.getAll();
           final excludeIds = (await deckRepo.getDescendantIds(
