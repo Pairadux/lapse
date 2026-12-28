@@ -248,6 +248,15 @@ void main() {
     await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
     await shot(tester, '10_home_after_study');
 
+    // Stats count what was just studied.
+    await openDrawer(tester);
+    await tester.tap(find.text('Stats'));
+    await pumpUntil(tester, find.text('Reviews today'));
+    expect(find.text('1 day'), findsOneWidget);
+    await shot(tester, '22_stats_after_study');
+    await tester.pageBack();
+    await pumpUntil(tester, find.text('Bulk Cards (200)'));
+
     // Search a deck for a card that its page hasn't loaded yet.
     await tester.tap(find.text('Bulk Cards (200)'));
     await pumpUntil(tester, find.byType(DeckDetailScreen));
