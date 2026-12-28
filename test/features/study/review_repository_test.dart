@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lapse/core/database/database_constants.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/features/study/data/review_repository.dart';
@@ -12,26 +13,26 @@ void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
+  const dbName = 'review_test.db';
+  Future<String> dbPath() async => join(await getDatabasesPath(), dbName);
+
   late DatabaseHelper dbHelper;
   late ReviewRepository repository;
 
   setUp(() async {
-    // Use the name you prefer, but we'll stick to 'test.db'
-    dbHelper = DatabaseHelper.forTesting(dbName: 'review_test.db');
+    // Also here, in case an interrupted run left one of an older version.
+    await deleteDatabase(await dbPath());
+    dbHelper = DatabaseHelper.forTesting(dbName: dbName);
     repository = ReviewRepository(dbHelper: dbHelper);
 
+    // Reviews here belong to cards that don't exist.
     final db = await dbHelper.database;
-
-    // 1. Force clear the table so we start at 0
-    await db.delete(DatabaseConstants.tableReviews);
-
-    // 2. Disable foreign keys
     await db.execute('PRAGMA foreign_keys = OFF');
   });
 
   tearDown(() async {
-    // 4. Close and reset the database after every test
     await dbHelper.close();
+    await deleteDatabase(await dbPath());
   });
 
   group('ReviewRepository CRUD Tests', () {
