@@ -17,6 +17,7 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - The card follows the finger with slight rotation and scale; 25% of the screen commits the swipe. A colored rating label fades in at the card edge while dragging.
 - Haptics: light on flip, medium on swipe commit or button press.
 - No rating buttons on touch screens, ever (owner, 2026-12-27).
+- Furigana is half the size of its kanji and centered above it; a reading wider than its kanji pushes the text around it apart (`FuriganaText`, P2-12).
 - Long text shrinks until the card doesn't scroll, from the normal 24 px down to 15 px (`ShrinkTextToFit`). Text that is already smaller, such as code, keeps its size (P2-10).
 - A card too long even for that scrolls. Up at its end is still Easy, and down at its top is still Again; a swipe that starts anywhere else only scrolls, even past the edge (`SwipeFromScrollEdge`).
 
