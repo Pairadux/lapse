@@ -15,6 +15,37 @@ abstract class AppTheme {
     },
   );
 
+  /// Draws kanji in their Japanese shapes.
+  ///
+  /// Chinese and Japanese share character codes for kanji they write
+  /// differently, such as 直 and 骨. Left alone, each device picks the shapes,
+  /// going by its own language. The locale settles it where the system chooses
+  /// fonts by language, and the font name on Apple's.
+  static TextTheme _withJapaneseShapes(TextTheme theme) {
+    TextStyle japanese(TextStyle? style) =>
+        (style ?? const TextStyle()).copyWith(
+          locale: const Locale('ja'),
+          fontFamilyFallback: const ['Hiragino Sans'],
+        );
+    return TextTheme(
+      displayLarge: japanese(theme.displayLarge),
+      displayMedium: japanese(theme.displayMedium),
+      displaySmall: japanese(theme.displaySmall),
+      headlineLarge: japanese(theme.headlineLarge),
+      headlineMedium: japanese(theme.headlineMedium),
+      headlineSmall: japanese(theme.headlineSmall),
+      titleLarge: japanese(theme.titleLarge),
+      titleMedium: japanese(theme.titleMedium),
+      titleSmall: japanese(theme.titleSmall),
+      bodyLarge: japanese(theme.bodyLarge),
+      bodyMedium: japanese(theme.bodyMedium),
+      bodySmall: japanese(theme.bodySmall),
+      labelLarge: japanese(theme.labelLarge),
+      labelMedium: japanese(theme.labelMedium),
+      labelSmall: japanese(theme.labelSmall),
+    );
+  }
+
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
@@ -152,40 +183,42 @@ abstract class AppTheme {
         side: const BorderSide(color: AppColors.outline, width: 1),
       ),
     ),
-    textTheme: const TextTheme(
-      headlineLarge: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.bold,
+    textTheme: _withJapaneseShapes(
+      const TextTheme(
+        headlineLarge: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.bold,
+        ),
+        headlineMedium: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.bold,
+        ),
+        headlineSmall: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+        titleLarge: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+        titleMedium: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
+        titleSmall: TextStyle(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+        ),
+        bodyLarge: TextStyle(color: AppColors.textPrimary),
+        bodyMedium: TextStyle(color: AppColors.textPrimary),
+        bodySmall: TextStyle(color: AppColors.textSecondary),
+        labelLarge: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
+        labelMedium: TextStyle(color: AppColors.textSecondary),
+        labelSmall: TextStyle(color: AppColors.textTertiary),
       ),
-      headlineMedium: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.bold,
-      ),
-      headlineSmall: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w600,
-      ),
-      titleLarge: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w600,
-      ),
-      titleMedium: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w500,
-      ),
-      titleSmall: TextStyle(
-        color: AppColors.textSecondary,
-        fontWeight: FontWeight.w500,
-      ),
-      bodyLarge: TextStyle(color: AppColors.textPrimary),
-      bodyMedium: TextStyle(color: AppColors.textPrimary),
-      bodySmall: TextStyle(color: AppColors.textSecondary),
-      labelLarge: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w500,
-      ),
-      labelMedium: TextStyle(color: AppColors.textSecondary),
-      labelSmall: TextStyle(color: AppColors.textTertiary),
     ),
   );
 
