@@ -2,39 +2,33 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-28 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-28 (after releasing 0.7.0) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** all done, P2-12 to P2-21 (#237 to #249; the ROADMAP has each).
-- **Checks on `main`:** analyzer clean, 606 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
-- **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
-- **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
+- **0.7.0 is out** (P3-01): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.7.0`. Every Phase 2 item is in it.
+- **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0: older versions can't sync (`min_app_version` is 0.6.1).
+- **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It's **empty**: the owner removed both old accounts on 2026-12-28, which deleted their decks and cards.
+- **The owner's desktop still holds test data of a removed account:** 211 cards and 23 reviews, on local schema v7. The server would refuse them. The owner was told to use Settings → Data → Delete all study data in 0.7.0 **before** signing in with a new account, and to add cards only after signing in, since new rows get the old account's id until then. If they want to keep the cards instead, set `user_id` to `''` on the local rows (back up first); signing in then gives them to the new account. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the owner is studying with the new account.
+- **Checks on `main`:** analyzer clean, 608 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (ROADMAP, Engineering).
-- `pubspec.yaml` is at **0.6.1+7, unreleased**. Don't run `just bump` without the owner's OK: it tags, which publishes a release.
-- Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
+- Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
 
 ## Active work
-- `fix/forecast-scale` (the Stats chart's scale, found in P2-20), PR #250: ready, waiting for the owner's OK to merge. Every Phase 2 item is merged.
+- None.
 
 ## Next step
-1. **Ask the owner about Phase 3** (the 1.0 release); starting a phase needs their OK. Before 1.0, the plan also needs:
-   - **the owner signed in on the desktop,** which step 2 below and most of "Not checked yet" wait for. This is the most useful thing they can do next.
-   - **P1-12** (needs a phone; an Android test build would do, `docs/setup/android.md`) and, last, **P1-11** (Apple enrollment).
-   - Nothing blocks the Engineering list or the open questions below meanwhile.
-2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
+1. **When the owner has signed in on the desktop with a new account:** check P1-14 (Realtime) and that their decks and reviews arrive on the server. The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
+2. **Collect what testers report,** and turn it into roadmap items with the owner. A second person with two computers can cover much of the two-device list above.
 3. Waiting on the owner, whenever they have time:
-   - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
+   - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`). This would also allow P1-12 and most phone checks before Apple enrollment.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
+4. Nothing blocks the Engineering list meanwhile; each item needs the owner's OK.
 
 ## Open questions for the owner
-- On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
-- On the desktop, the "Card updated" message covers part of the Again button for two seconds after editing a card mid-session. Leave it, or turn it off while studying? Offered on 2026-12-28, not answered.
-- May the unused `studySessionProvider` (`study_session_provider.dart`) and `cardListProvider` (`card_list_provider.dart`) be deleted? No screen reads either; they only have to be kept in step with changes.
-- Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
+- None.
 
 ## Gotchas
 - **"Today" in tests:** reviews and new cards are due until the next 4am, so a due date an hour from now may or may not be due, depending on when the test runs. Use `StudyDay.endOf(now)`, a fixed clock, or a card in learning, which is due to the minute.
@@ -59,7 +53,9 @@
 - Run remote Supabase CLI commands one at a time: each sets a new temporary database password, so two at once fail with "password authentication failed".
 - Supabase CLI is 3.x (via `npx`) and this checkout is linked. Login is two-step: `npx supabase login` prints a link (with `session_id=`), then the owner runs `npx supabase login --session <id> --code <code>` in their own terminal. In agent mode, hosted changes (`db push --remote`) refuse to run without `--yes`; pass it only after the owner's OK. Commands target the local Docker stack unless given `--remote`; the `just db-*` recipes pass it where needed. `npx supabase db query --remote --read-only "..."` inspects server data safely. To check privileges with it, use `has_table_privilege(...)`: `information_schema` hides other roles' grants from its read-only role.
 - Android builds only in CI (no Android SDK locally; `enable-android: false` in the owner's Flutter config). Each Android fix costs a ~5-minute CI round; read the whole Gradle error, and check JDK/Gradle/AGP compatibility first (AGP 9 lint needs JDK 21). The `compileSdk` ≥ 36 override in `android/build.gradle.kts` must stay until the four plugins it names are upgraded.
-- `release.yml` runs only on `v*` tags, so its P1-13 action bumps (upload-artifact v7, download-artifact v8, action-gh-release v3) are untested until the next release. If that run fails, check those steps first.
+- **Releasing:** bump the version in a PR, merge, then tag the merged commit (`docs/design/packaging.md`). Never `just bump` without `--dry-run`: it pushes to `main` and tags. A tag's run uses the workflow at that tag, so a fix to `release.yml` needs the tag moved, which is only fine while nothing was published. All three builds must pass before anything is published; macOS may not get a runner (rerun it). The AUR's search shows a new version later than its repository does.
+- **Removing a user in Supabase deletes their decks, cards and reviews** (`ON DELETE CASCADE`), but not the copies on their devices, which keep the old account's id.
+- `npx supabase config diff --remote` compares the live settings with `config.toml` without changing anything. Print only the names you need, as it can show masked secrets' names. Never `config push`: `config.toml` is for local use.
 - Merging: only `gh pr merge --rebase` works (the ruleset blocks squash), and the `check` job must be green. `just smoke 2>&1 | tail` hides a failure behind `tail`'s exit code; check for "All tests passed!".
 - **Two Material libraries (P1-09):** app code imports `package:material_ui/material_ui.dart` (and `cupertino_ui`), never `package:flutter/material.dart`; CI fails on the deprecation info. toastification, flutter_markdown_plus, fl_chart, modern_titlebar_buttons, supabase_flutter, and window_manager still use the legacy library and see the app theme only through `MaterialUiCompatibilityBridge` in `main.dart`, which maps colour scheme, text theme, density, and platform — nothing else. Their types don't mix with ours (`MarkdownStyleSheet.fromTheme` needs the legacy `ThemeData`; use `appMarkdownStyleSheet`). Widget tests have no bridge, so legacy widgets there get the default legacy theme. When all six have migrated, delete the bridge and the legacy import in `markdown_style.dart`.
 - `material_ui` is a separate, faster-moving copy of Material: upgrading it can change visual defaults (1.12 lightened Material 3 barriers, which `AppTheme` pins back to 54%). Read its CHANGELOG and compare `just smoke` screenshots before and after. Take both sets in the same session: the window size follows the Hyprland layout and changes between runs. PIL's `getbbox()` on RGBA images checks only alpha; convert to RGB before diffing.

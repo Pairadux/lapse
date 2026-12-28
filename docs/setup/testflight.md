@@ -37,7 +37,7 @@ Then store the `.p8` somewhere safe (a password manager), not in the repo.
 
 ## 6. Run it
 - **Manual:** GitHub → Actions → TestFlight → Run workflow (or `gh workflow run testflight.yml`).
-- **Release:** pushing a `v*` tag (`just bump`, then push the tag) triggers it alongside the desktop release.
+- **Release:** pushing a `v*` tag (on the merged version bump) triggers it alongside the desktop release.
 - The run's summary says whether it uploaded. The build number is the workflow run number.
 
 ## 7. Install on your iPhone
