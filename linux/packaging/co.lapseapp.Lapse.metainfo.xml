@@ -64,6 +64,20 @@
   -->
 
   <releases>
+    <release version="0.7.0" date="2026-12-28">
+      <description>
+        <p>Study, import and sync, reworked for daily use.</p>
+        <ul>
+          <li>Study everything due from the home screen, with a daily limit for new cards</li>
+          <li>Edit a card while studying it, turn it back over, and see your streak</li>
+          <li>Furigana above kanji, and tags on cards</li>
+          <li>Import decks made by an AI, with a preview</li>
+          <li>Back up and restore all study data, including schedules and review history</li>
+          <li>Search in a deck, and move or delete many cards at once</li>
+          <li>Safer sync: the newest edit wins, and no rating is lost</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-04-17">
       <description>
         <p>New release.</p>
