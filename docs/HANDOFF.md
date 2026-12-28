@@ -7,7 +7,7 @@
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
 - **Features for 1.0:** P2-12 (Japanese text) is done (#237); P2-21 (tags) is built.
-- **Checks on `main`:** analyzer clean, 460 app tests (481 with the quote fix and tags), 20 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Checks on `main`:** analyzer clean, 460 app tests (487 with the quote fix and tags), 20 server-rule tests (`just test-db`), and `just smoke` all pass.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration on `main` is applied, the latest being `delete_all_study_data` (2026-12-27). `add_card_tags` (P2-21) isn't yet. It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -19,7 +19,7 @@
 
 ## Active work
 - **Quote contrast** (the owner asked for it, 2026-12-27): branch `fix/quote-contrast`. Quotes on cards were grey on light blue; now they have a dark box.
-- **P2-21 (tags):** branch `feat/card-tags`, built and tested, stacked on the quote fix. **Apply its server migration before merging** (`just db-push`, needs the owner's OK): an app that sends tags to a server without the column has every card refused. The owner hasn't confirmed the defaults (10 tags of 30 characters, all picked tags must match, hidden while studying).
+- **P2-21 (tags):** branch `feat/card-tags`, built and tested, stacked on the quote fix. **Apply its server migration before merging** (`just db-push`, needs the owner's OK): an app that sends tags to a server without the column has every card refused. The owner is fine with the defaults and OKed the server migration and the merge, along with the quote fix, once they've seen how nested tags work.
 
 ## Next step
 1. **Merge P2-21**, in this order: the owner's OK, the server migration, the merge. Then propose **P2-13** (day rollover), which needs its own OK.

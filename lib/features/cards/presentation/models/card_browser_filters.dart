@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 
 /// Sort options for the card browser.
 enum CardSortBy {
@@ -45,7 +46,7 @@ class CardBrowserFilters extends Equatable {
   /// Filter cards by card state (new, learning, review, etc.).
   final CardStateFilter cardState;
 
-  /// Shows only cards that have all of these tags.
+  /// Shows only cards that have all of these tags, or tags inside them.
   final List<String> tags;
 
   /// Sort field for the card browser.
@@ -78,6 +79,27 @@ class CardBrowserFilters extends Equatable {
   CardBrowserFilters sortedBy(CardSortBy field) => field == sortBy
       ? this
       : copyWith(sortBy: field, sortAscending: field == CardSortBy.dueDate);
+
+  /// Picks or drops [tag]. Picking one drops those it's inside or that are
+  /// inside it, since only one of them can narrow the list.
+  CardBrowserFilters withTag(String tag, {required bool selected}) => copyWith(
+    tags: [
+      for (final other in tags)
+        if (!CardTags.isWithin(tag, other) && !CardTags.isWithin(other, tag))
+          other,
+      if (selected) tag,
+    ],
+  );
+
+  /// The tags of [all] to offer: the top level, and one level below what's
+  /// picked, so that a long list stays short.
+  List<String> tagsToOffer(List<String> all) => [
+    for (final tag in all)
+      if (CardTags.parentOf(tag) case final parent
+          when parent == null ||
+              tags.any((picked) => CardTags.isWithin(picked, parent)))
+        tag,
+  ];
 
   CardBrowserFilters copyWith({
     String? searchQuery,

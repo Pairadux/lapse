@@ -173,18 +173,12 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                     spacing: Spacing.sm,
                     runSpacing: Spacing.xs,
                     children: [
-                      for (final tag in tags)
+                      for (final tag in filters.tagsToOffer(tags))
                         FilterChip(
                           label: Text(tag),
                           selected: filters.tags.contains(tag),
                           onSelected: (selected) => onFiltersChanged(
-                            filters.copyWith(
-                              tags: [
-                                for (final other in filters.tags)
-                                  if (other != tag) other,
-                                if (selected) tag,
-                              ],
-                            ),
+                            filters.withTag(tag, selected: selected),
                           ),
                         ),
                     ],

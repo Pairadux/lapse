@@ -449,7 +449,7 @@ test('tags must be a list of a reasonable length', async () => {
   await assert.rejects(withTags('verb'), /chk_tags_list/);
   await assert.rejects(withTags(`["${'a'.repeat(2000)}"]`), /chk_tags_length/);
   // The most the app allows, with every character escaped in JSON.
-  const fullest = Array(10).fill('"'.repeat(30));
+  const fullest = Array(10).fill('"'.repeat(60));
   await withTags(JSON.stringify(fullest));
 });
 

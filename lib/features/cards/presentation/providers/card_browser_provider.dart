@@ -52,7 +52,7 @@ final filteredCardsProvider = FutureProvider.autoDispose
             .where(
               (card) => filters.tags.every(
                 (wanted) =>
-                    card.tags.any((tag) => CardTags.isSame(tag, wanted)),
+                    card.tags.any((tag) => CardTags.isWithin(tag, wanted)),
               ),
             )
             .toList();

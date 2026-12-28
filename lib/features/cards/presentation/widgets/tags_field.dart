@@ -75,7 +75,7 @@ class TagsField extends ConsumerWidget {
           validator: (_) => CardTags.problemWith(allOf(tags, controller)),
           decoration: const InputDecoration(
             labelText: 'Tags',
-            hintText: 'verb, n5',
+            hintText: 'verb, people/family',
           ),
           onChanged: (text) {
             // A word still being converted on a Japanese keyboard isn't final.
