@@ -224,10 +224,14 @@ void main() {
     await shot(tester, '11_study_all_decks');
 
     // Fix a card while studying it: the session goes on with the new text.
+    // The editor focuses its first field as it opens, so the test text input
+    // has to be there before that.
+    tester.testTextInput.register();
     await tester.tap(find.byTooltip('Edit card'));
     await pumpUntil(tester, find.byType(CardFormScreen));
-    tester.testTextInput.register();
     await tester.enterText(find.byType(TextFormField).first, 'Fixed front');
+    await settle(tester);
+    expect(find.text('Fixed front'), findsOneWidget, reason: 'typed');
     tester.testTextInput.unregister();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
     await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
