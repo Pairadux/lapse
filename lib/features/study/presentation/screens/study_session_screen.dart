@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
+import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
@@ -87,6 +88,13 @@ class _LastRating {
     required this.rating,
     required this.graduated,
   });
+
+  _LastRating withPreviousSession(StudySession session) => _LastRating(
+    result: result,
+    previousSession: session,
+    rating: rating,
+    graduated: graduated,
+  );
 }
 
 class StudySessionScreen extends ConsumerStatefulWidget {
@@ -330,6 +338,41 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     });
   }
 
+  /// Opens the current card in the editor, then goes on with the session where
+  /// it was, or with the next card if this one was deleted.
+  Future<void> _editCard() async {
+    if (_isProcessing) return;
+    final card = _currentCard;
+    await context.push(Routes.cardPath(card.deckId, card.cardId), extra: card);
+    if (!mounted) return;
+
+    final Flashcard? stored;
+    try {
+      stored = await _cardRepo.getById(card.cardId);
+    } catch (e) {
+      if (mounted) AppSnackBar.show(context, 'Failed to reload the card: $e');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      if (stored != null) {
+        _session = _studySessionService.applyEdit(_session, stored);
+        final last = _lastRating;
+        _lastRating = last?.withPreviousSession(
+          _studySessionService.applyEdit(last.previousSession, stored),
+        );
+      } else {
+        _session = _studySessionService.removeCard(_session, card.cardId);
+        // Undoing could bring the deleted card back.
+        _lastRating = null;
+        _initialCardCount--;
+        _showingAnswer = false;
+      }
+      _cards = _session.cards;
+    });
+    if (_isSessionComplete) _uploadRatings();
+  }
+
   Future<void> _rateCard(Rating rating) async {
     if (_isProcessing) return;
     _isProcessing = true;
@@ -409,6 +452,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         title: Text(widget.deckName),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Edit card',
+            onPressed: _isSessionComplete ? null : _editCard,
+          ),
           // Disabled after use — only one level of undo is supported.
           IconButton(
             icon: const Icon(Icons.undo),
@@ -742,15 +790,22 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   }
 
   Widget _buildStudyCard() {
-    // Fix: Requests focus after build finishes
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_focusNode.canRequestFocus) _focusNode.requestFocus();
-    });
+    // Fix: Requests focus after build finishes, unless a dialog or the card
+    // editor is on top and needs it. Rebuilds once that closes.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_focusNode.canRequestFocus) _focusNode.requestFocus();
+      });
+    }
 
     final remaining = _cards.length - _currentIndex;
 
+    // A card seen again gets a new index, and one that takes the place of a
+    // deleted card a new ID, so neither turns over from the old answer.
+    final cardKey = (_currentIndex, _currentCard.cardId);
+
     Widget flipCard = FlipCard(
-      key: ValueKey(_currentIndex),
+      key: ValueKey(cardKey),
       isFlipped: _showingAnswer,
       onFlip: _flipCard,
       front: Stack(
@@ -780,7 +835,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     // off-screen until _rateCard's setState swaps _currentIndex.
     if (_isTouch) {
       flipCard = SwipeableCard(
-        key: ValueKey('swipe_$_currentIndex'),
+        key: ValueKey(('swipe', cardKey)),
         enabled: _showingAnswer,
         onRate: _rateCard,
         onDismissProgress: (progress) => _swipeProgress.value = progress,

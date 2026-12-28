@@ -292,5 +292,38 @@ void main() {
 
       expect(upcomingIds(session), ['learning', 'review']);
     });
+
+    test('an edit reaches every copy of a card, but not its schedule', () {
+      var session = service.startSession('deck-1', [card('a'), card('b')]);
+      session = service
+          .rateCard(session, session.currentCard!, Rating.again)
+          .session;
+      expect(session.cards.map((c) => c.cardId), ['a', 'b', 'a']);
+      final scheduled = session.cards.last;
+
+      final edited = service.applyEdit(
+        session,
+        card('a').copyWith(front: 'F', back: 'B', tags: ['verb'], reps: 9),
+      );
+
+      expect(edited.cards.map((c) => c.front), ['F', 'b', 'F']);
+      expect(
+        edited.cards.last,
+        scheduled.copyWith(front: 'F', back: 'B', tags: ['verb']),
+      );
+    });
+
+    test('a removed card leaves only what was already studied', () {
+      var session = service.startSession('deck-1', [card('a'), card('b')]);
+      session = service
+          .rateCard(session, session.currentCard!, Rating.again)
+          .session;
+
+      final left = service.removeCard(session, 'a');
+      expect(left.currentIndex, 1);
+      expect(upcomingIds(left), ['b']);
+
+      expect(service.removeCard(left, 'b').isComplete, isTrue);
+    });
   });
 }

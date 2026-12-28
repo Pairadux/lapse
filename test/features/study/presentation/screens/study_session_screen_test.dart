@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
 import 'package:lapse/features/notifications/application/due_reminder_scheduler.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
@@ -35,6 +37,42 @@ class _FakeCardRepository extends CardRepository {
 
   @override
   Future<void> updateSchedule(Flashcard card) async => updated.add(card);
+
+  // What the card editor uses.
+  late final Map<String, Flashcard> _stored = {
+    for (final card in _dueCards) card.cardId: card,
+  };
+
+  @override
+  Future<Flashcard?> getById(String cardId) async => _stored[cardId];
+
+  @override
+  Future<bool> updateText(
+    String cardId, {
+    required String front,
+    required String back,
+    required List<String> tags,
+  }) async {
+    _stored[cardId] = _stored[cardId]!.copyWith(
+      front: front,
+      back: back,
+      tags: tags,
+    );
+    return true;
+  }
+
+  @override
+  Future<void> delete(String cardId) async => _stored.remove(cardId);
+
+  @override
+  Future<bool> frontExistsInDeck({
+    required String front,
+    required String deckId,
+    String? excludeCardId,
+  }) async => false;
+
+  @override
+  Future<List<String>> getAllTags() async => [];
 }
 
 class _FakeReviewRepository extends ReviewRepository {
@@ -121,6 +159,13 @@ Future<_Harness> _openStudy(
           deckIds: const ['d1'],
           newCards: newCards,
           touchLayout: touchLayout,
+        ),
+      ),
+      GoRoute(
+        path: Routes.card,
+        builder: (context, state) => CardFormScreen(
+          deckId: state.pathParameters['deckId']!,
+          card: state.extra! as Flashcard,
         ),
       ),
     ],
@@ -364,6 +409,144 @@ void main() {
 
     await _leaveAndReturn(tester);
     expect(h.uploads.last, isNull, reason: 'nothing is left to hold back');
+  });
+
+  group('editing the card being studied', () {
+    Future<void> openEditor(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Edit card'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CardFormScreen), findsOneWidget);
+    }
+
+    /// Lets the "Card updated" toast close, or the next test's won't show.
+    Future<void> settleToasts(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> editField(WidgetTester tester, int field, String text) async {
+      await openEditor(tester);
+      await tester.enterText(find.byType(TextFormField).at(field), text);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+      await settleToasts(tester);
+    }
+
+    Future<void> deleteCard(WidgetTester tester) async {
+      await openEditor(tester);
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+    }
+
+    Finder text(String text) => find.text(text, findRichText: true);
+
+    testWidgets('shows the new text and keeps the answer open', (tester) async {
+      final h = await _openStudy(tester, [
+        _newCard('one', back: 'tpyo'),
+        _newCard('two'),
+      ]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+
+      await editField(tester, 1, 'typo');
+      expect(text('typo'), findsOneWidget);
+
+      // The rating keys work again without a click.
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+      await tester.pumpAndSettle();
+      expect(h.cardRepo.updated.single.back, 'typo');
+      expect(text('two'), findsOneWidget);
+    });
+
+    testWidgets('leaves the keyboard to the editor', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _openStudy(tester, [_newCard('one')]);
+      await openEditor(tester);
+      final focused = FocusManager.instance.primaryFocus;
+      expect(
+        focused!.context!.findAncestorWidgetOfExactType<TextFormField>(),
+        isNotNull,
+      );
+
+      // As when a phone's keyboard opens: every screen is laid out again.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      tester
+          .element(find.byType(StudySessionScreen, skipOffstage: false))
+          .markNeedsBuild();
+      await tester.pumpAndSettle();
+
+      expect(FocusManager.instance.primaryFocus, focused);
+    });
+
+    testWidgets('undo keeps the edit', (tester) async {
+      await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+      await editField(tester, 0, 'second');
+
+      await tester.tap(find.byIcon(Icons.undo));
+      await tester.pumpAndSettle();
+      expect(text('one'), findsOneWidget);
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+
+      expect(text('second'), findsOneWidget);
+    });
+
+    testWidgets('leaving the editor without saving changes nothing', (
+      tester,
+    ) async {
+      await _openStudy(tester, [_newCard('one')]);
+      await openEditor(tester);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      expect(text('one'), findsOneWidget);
+      expect(find.text('Tap to reveal'), findsOneWidget);
+    });
+
+    testWidgets('a deleted card makes way for the next', (tester) async {
+      final h = await _openStudy(tester, [
+        _newCard('one'),
+        _newCard('two', back: 'answer two'),
+        _newCard('three'),
+      ]);
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+
+      await deleteCard(tester);
+
+      expect(text('three'), findsOneWidget);
+      expect(find.text('Tap to reveal'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.undo))
+            .onPressed,
+        isNull,
+      );
+      expect(h.uploads, isEmpty);
+    });
+
+    testWidgets('deleting the last card ends the session', (tester) async {
+      final h = await _openStudy(tester, [_newCard('one')]);
+
+      await deleteCard(tester);
+
+      expect(find.text('Session Complete!'), findsOneWidget);
+      expect(h.uploads, [null]);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.edit_outlined),
+            )
+            .onPressed,
+        isNull,
+      );
+    });
   });
 
   testWidgets('a card shows a single line break as a new line', (tester) async {

@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
@@ -221,6 +222,19 @@ void main() {
     await pumpUntil(tester, find.text('Tap to reveal'));
     expect(find.text('All decks'), findsOneWidget);
     await shot(tester, '11_study_all_decks');
+
+    // Fix a card while studying it: the session goes on with the new text.
+    await tester.tap(find.byTooltip('Edit card'));
+    await pumpUntil(tester, find.byType(CardFormScreen));
+    tester.testTextInput.register();
+    await tester.enterText(find.byType(TextFormField).first, 'Fixed front');
+    tester.testTextInput.unregister();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+    await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
+    expect(find.text('Fixed front', findRichText: true), findsOneWidget);
+    await shot(tester, '12_study_edited_card');
+    await rate(tester, 'Easy');
+    expect(find.text('Fixed front', findRichText: true), findsNothing);
     await tester.tap(find.byIcon(Icons.close));
     await pumpUntil(tester, find.text('End'));
     await tester.tap(find.text('End'));
