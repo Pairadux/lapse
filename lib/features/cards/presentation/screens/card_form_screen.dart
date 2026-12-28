@@ -11,6 +11,8 @@ import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana_brackets.dart';
+import 'package:lapse/features/cards/presentation/providers/furigana_brackets_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_markdown.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
@@ -61,10 +63,18 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     super.dispose();
   }
 
+  FuriganaBrackets get _brackets =>
+      ref.read(furiganaBracketsProvider).value ??
+      FuriganaBracketsNotifier.defaultBrackets;
+
+  /// A field's text as it's stored: trimmed, with typed readings in `[ ]`.
+  String _textToSave(TextEditingController controller) =>
+      _brackets.toStored(controller.text.trim());
+
   /// Returns true if the user confirms saving despite a duplicate, or if
   /// no duplicate exists.
   Future<bool> _checkDuplicate() async {
-    final front = _frontController.text.trim();
+    final front = _textToSave(_frontController);
     if (front.isEmpty) return true;
     final exists = await _repo.frontExistsInDeck(
       front: front,
@@ -132,8 +142,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       if (widget.isEditing) {
         final saved = await _repo.updateText(
           widget.card!.cardId,
-          front: _frontController.text.trim(),
-          back: _backController.text.trim(),
+          front: _textToSave(_frontController),
+          back: _textToSave(_backController),
         );
         if (!saved) {
           if (mounted) {
@@ -147,8 +157,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       } else {
         final card = Flashcard.newCard(
           deckId: widget.deckId,
-          front: _frontController.text.trim(),
-          back: _backController.text.trim(),
+          front: _textToSave(_frontController),
+          back: _textToSave(_backController),
         );
         await _repo.create(card);
       }
@@ -177,8 +187,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     try {
       final card = Flashcard.newCard(
         deckId: widget.deckId,
-        front: _frontController.text.trim(),
-        back: _backController.text.trim(),
+        front: _textToSave(_frontController),
+        back: _textToSave(_backController),
       );
       await _repo.create(card);
       ref.invalidate(deckDetailProvider(widget.deckId));
@@ -235,6 +245,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(furiganaBracketsProvider);
     return PopScope(
       canPop: _createdCount == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -356,7 +367,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           children: [
             Expanded(
               child: Text(
-                '**bold**  *italic*  `code`  # heading  - list  > quote',
+                '**bold**  *italic*  `code`  # heading  - list  > quote  '
+                '${_brackets.example}',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
@@ -404,7 +416,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       children: [
         _buildPreviewField(
           label: 'Front',
-          text: _frontController.text,
+          text: _textToSave(_frontController),
           placeholder: '_No front text_',
         ),
         const SizedBox(height: Spacing.lg),
@@ -412,7 +424,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
         const SizedBox(height: Spacing.lg),
         _buildPreviewField(
           label: 'Back',
-          text: _backController.text,
+          text: _textToSave(_backController),
           placeholder: '_No back text_',
         ),
       ],

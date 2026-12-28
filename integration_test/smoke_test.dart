@@ -137,6 +137,7 @@ void main() {
     for (final section in [
       'Account',
       'Sync',
+      'Cards',
       'Notifications',
       'Data',
       'About',

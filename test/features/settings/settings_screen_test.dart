@@ -105,7 +105,13 @@ void main() {
   testWidgets('shows only sections with working controls', (tester) async {
     await pumpSettings(tester);
 
-    for (final section in ['Account', 'Sync', 'Notifications', 'Data']) {
+    for (final section in [
+      'Account',
+      'Sync',
+      'Cards',
+      'Notifications',
+      'Data',
+    ]) {
       expect(find.text(section), findsWidgets, reason: section);
     }
     for (final removed in [
@@ -145,6 +151,22 @@ void main() {
       expect(find.text('Reminder time'), findsNothing);
     },
   );
+
+  testWidgets('remembers the brackets chosen for furigana', (tester) async {
+    await pumpSettings(tester);
+    expect(find.text('Type 食（た）べる to show た above 食'), findsOneWidget);
+
+    await tester.tap(find.text('（ ）'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('「 」').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Type 食「た」べる to show た above 食'), findsOneWidget);
+
+    // A new scope reads the setting from storage again.
+    await tester.pumpWidget(const SizedBox());
+    await pumpSettings(tester);
+    expect(find.text('Type 食「た」べる to show た above 食'), findsOneWidget);
+  });
 
   group('delete all study data', () {
     late _FakeEraser eraser;
