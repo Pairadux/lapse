@@ -5,17 +5,20 @@ import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_row_end.dart';
 
 class CardListItem extends StatelessWidget {
   final Flashcard card;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
+
+  /// Null while no cards are being selected.
+  final bool? selected;
 
   const CardListItem({
     super.key,
     required this.card,
     required this.onTap,
-    this.onLongPress,
+    this.selected,
   });
 
   @override
@@ -28,7 +31,8 @@ class CardListItem extends StatelessWidget {
 
     return ListTile(
       onTap: onTap,
-      onLongPress: onLongPress,
+      selected: selected ?? false,
+      selectedTileColor: CardRowEnd.selectedColor,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: Spacing.md,
         vertical: Spacing.sm,
@@ -80,7 +84,7 @@ class CardListItem extends StatelessWidget {
             ),
             const SizedBox(width: Spacing.sm),
           ],
-          const Icon(Icons.chevron_right, color: AppColors.textTertiary),
+          CardRowEnd(selected: selected),
         ],
       ),
     );
