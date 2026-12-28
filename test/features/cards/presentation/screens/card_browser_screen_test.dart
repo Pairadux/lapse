@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_browser_screen.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
@@ -28,6 +29,12 @@ class _FakeCardRepository extends CardRepository {
     required String deckId,
     String? excludeCardId,
   }) async => false;
+
+  @override
+  Future<List<String>> getAllTags() async => CardTags.tidy([
+    for (final card in rows.values)
+      if (!card.isDeleted) ...card.tags,
+  ]);
 
   @override
   Future<Flashcard> update(Flashcard card) async => rows[card.cardId] = card;
@@ -125,6 +132,32 @@ void main() {
     await tester.pumpAndSettle();
     await settleToasts(tester);
   }
+
+  testWidgets('filters by tag, once there are any', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    final eat = seed('eat');
+    seed('house');
+    await openAllCards(tester);
+    await tester.tap(find.byTooltip('Toggle filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tags:'), findsNothing);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    repo.rows[eat.cardId] = eat.copyWith(tags: ['verb']);
+    await openAllCards(tester);
+    await tester.tap(find.byTooltip('Toggle filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'verb'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('eat'), findsOneWidget);
+    expect(find.text('house'), findsNothing);
+    expect(find.text('1 card (All Decks, verb)'), findsOneWidget);
+  });
 
   testWidgets('shows changes made since it was last open', (tester) async {
     await pumpApp(tester);

@@ -45,6 +45,9 @@ class CardBrowserFilters extends Equatable {
   /// Filter cards by card state (new, learning, review, etc.).
   final CardStateFilter cardState;
 
+  /// Shows only cards that have all of these tags.
+  final List<String> tags;
+
   /// Sort field for the card browser.
   final CardSortBy sortBy;
 
@@ -55,6 +58,7 @@ class CardBrowserFilters extends Equatable {
     this.searchQuery = '',
     this.selectedDeckId,
     this.cardState = CardStateFilter.all,
+    this.tags = const [],
     this.sortBy = CardSortBy.dueDate,
     this.sortAscending = true,
   });
@@ -64,6 +68,7 @@ class CardBrowserFilters extends Equatable {
     searchQuery,
     selectedDeckId,
     cardState,
+    tags,
     sortBy,
     sortAscending,
   ];
@@ -78,6 +83,7 @@ class CardBrowserFilters extends Equatable {
     String? searchQuery,
     String? Function()? selectedDeckId,
     CardStateFilter? cardState,
+    List<String>? tags,
     CardSortBy? sortBy,
     bool? sortAscending,
   }) {
@@ -87,6 +93,7 @@ class CardBrowserFilters extends Equatable {
           ? selectedDeckId()
           : this.selectedDeckId,
       cardState: cardState ?? this.cardState,
+      tags: tags ?? this.tags,
       sortBy: sortBy ?? this.sortBy,
       sortAscending: sortAscending ?? this.sortAscending,
     );

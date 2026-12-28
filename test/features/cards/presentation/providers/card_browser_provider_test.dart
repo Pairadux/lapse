@@ -94,4 +94,18 @@ void main() {
       ], reason: query);
     }
   });
+
+  test('picking several tags finds cards that have all of them', () async {
+    final cards = [
+      _card(1).copyWith(tags: ['verb', 'n5']),
+      _card(2).copyWith(tags: ['Verb']),
+      _card(3),
+    ];
+
+    Future<List<String>> tagged(List<String> tags) =>
+        frontsOf(cards, CardBrowserFilters(tags: tags));
+    expect(await tagged(['verb']), ['1', '2']);
+    expect(await tagged(['verb', 'n5']), ['1']);
+    expect(await tagged([]), ['1', '2', '3']);
+  });
 }

@@ -14,6 +14,7 @@ import 'sync_rejection_provider.dart';
 import 'sync_realtime_service.dart';
 import 'sync_adapter.dart';
 import '../../features/auth/application/auth_service.dart';
+import '../../features/cards/presentation/providers/all_tags_provider.dart';
 import '../../features/cards/presentation/providers/card_browser_provider.dart';
 import '../../features/cards/presentation/providers/card_list_provider.dart';
 import '../../features/decks/presentation/providers/deck_detail_provider.dart';
@@ -373,6 +374,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       ref.invalidate(deckDetailProvider);
       ref.invalidate(cardListProvider);
       ref.invalidate(filteredCardsProvider);
+      ref.invalidate(allTagsProvider);
       ref.invalidate(syncRejectionsProvider);
       _runRequested();
       return result;

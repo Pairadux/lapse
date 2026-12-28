@@ -586,4 +586,17 @@ void main() {
       expect(await exists('辛[つら]い'), isFalse);
     });
   });
+
+  test('getAllTags lists each tag in use once, in order', () async {
+    await insertParentDeck();
+    await cardRepo.create(makeCard(id: 'c1').copyWith(tags: ['verb', 'N5']));
+    await cardRepo.create(makeCard(id: 'c2').copyWith(tags: ['Verb', 'food']));
+    await cardRepo.create(makeCard(id: 'c3'));
+    await cardRepo.create(makeCard(id: 'c4').copyWith(tags: ['gone']));
+    await cardRepo.delete('c4');
+
+    final tags = await cardRepo.getAllTags();
+
+    expect(tags.map((tag) => tag.toLowerCase()), ['food', 'n5', 'verb']);
+  });
 }

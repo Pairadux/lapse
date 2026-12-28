@@ -23,6 +23,9 @@ class _FakeCardRepository extends CardRepository {
 
   Flashcard cardIn(String deckId) => _cardsByDeck[deckId]!.single;
 
+  /// Tags on other cards.
+  List<String> knownTags = [];
+
   @override
   Future<Flashcard> create(Flashcard card, {Transaction? txn}) async {
     _cardsByDeck.putIfAbsent(card.deckId, () => <Flashcard>[]).add(card);
@@ -41,6 +44,9 @@ class _FakeCardRepository extends CardRepository {
       return !sameCard && card.front.trim().toLowerCase() == target;
     });
   }
+
+  @override
+  Future<List<String>> getAllTags() async => knownTags;
 
   @override
   Future<Flashcard> update(Flashcard card) async => card;
@@ -351,6 +357,101 @@ void main() {
         tester.getRect(find.text('た')).bottom,
         lessThanOrEqualTo(tester.getRect(find.text('食')).top),
       );
+    });
+  });
+
+  group('tags', () {
+    final tagsField = find.widgetWithText(TextFormField, 'Tags');
+
+    Future<_FakeCardRepository> openForm(
+      WidgetTester tester, {
+      List<String> knownTags = const [],
+    }) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = _FakeCardRepository()..knownTags = knownTags;
+      await _pumpCardForm(tester, deckId: 'd1', repo: repo);
+      await tester.enterText(_frontFieldFinder(), 'front');
+      await tester.enterText(_backFieldFinder(), 'back');
+      return repo;
+    }
+
+    testWidgets('a comma or Enter adds one, and typed text counts on saving', (
+      tester,
+    ) async {
+      final repo = await openForm(tester);
+
+      await tester.enterText(tagsField, 'verb,');
+      await tester.pump();
+      expect(find.widgetWithText(InputChip, 'verb'), findsOneWidget);
+      await tester.enterText(tagsField, 'n5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(find.widgetWithText(InputChip, 'n5'), findsOneWidget);
+      await tester.enterText(tagsField, 'food');
+      await tester.tap(
+        find.widgetWithText(OutlinedButton, 'Save & Add Another'),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(repo.cardIn('d1').tags, ['verb', 'n5', 'food']);
+      // The next card starts with the same tags.
+      expect(find.byType(InputChip), findsNWidgets(3));
+    });
+
+    testWidgets('a word still being converted is not split', (tester) async {
+      await openForm(tester);
+      await tester.showKeyboard(tagsField);
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'どうし、',
+          selection: TextSelection.collapsed(offset: 4),
+          composing: TextRange(start: 0, end: 4),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(InputChip), findsNothing);
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '動詞、',
+          selection: TextSelection.collapsed(offset: 3),
+        ),
+      );
+      await tester.pump();
+      expect(find.widgetWithText(InputChip, '動詞'), findsOneWidget);
+    });
+
+    testWidgets('tags of other cards can be picked, and set the spelling', (
+      tester,
+    ) async {
+      final repo = await openForm(tester, knownTags: ['N5', 'verb']);
+
+      await tester.tap(find.widgetWithText(ActionChip, 'verb'));
+      await tester.pump();
+      expect(find.widgetWithText(ActionChip, 'verb'), findsNothing);
+      await tester.enterText(tagsField, 'n5,');
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(OutlinedButton, 'Save & Add Another'),
+      );
+      await tester.pump();
+
+      expect(repo.cardIn('d1').tags, ['verb', 'N5']);
+    });
+
+    testWidgets('one that is too long is not saved', (tester) async {
+      final repo = await openForm(tester);
+
+      await tester.enterText(tagsField, 'a' * 31);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
+      await tester.pump();
+
+      expect(find.textContaining('longer than 30 characters'), findsOneWidget);
+      expect(repo.countInDeck('d1'), 0);
     });
   });
 

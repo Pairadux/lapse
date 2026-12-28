@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
@@ -42,6 +43,18 @@ final filteredCardsProvider = FutureProvider.autoDispose
       if (filters.cardState != CardStateFilter.all) {
         filtered = filtered
             .where((card) => _mapCardState(card.cardState) == filters.cardState)
+            .toList();
+      }
+
+      // Apply tag filter
+      if (filters.tags.isNotEmpty) {
+        filtered = filtered
+            .where(
+              (card) => filters.tags.every(
+                (wanted) =>
+                    card.tags.any((tag) => CardTags.isSame(tag, wanted)),
+              ),
+            )
             .toList();
       }
 
