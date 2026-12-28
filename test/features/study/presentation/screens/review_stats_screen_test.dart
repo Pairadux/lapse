@@ -81,6 +81,32 @@ void main() {
     expect(find.textContaining('due after'), findsNothing);
   });
 
+  for (final (most, scale) in [
+    (1, [0, 1, 2]),
+    (5, [0, 1, 2, 3, 4, 5, 6]),
+    (6, [0, 2, 4, 6, 8]),
+    (23, [0, 5, 10, 15, 20, 25]),
+    (30, [0, 10, 20, 30, 40]),
+    (480, [0, 100, 200, 300, 400, 500]),
+  ]) {
+    testWidgets('the scale fits up to $most cards a day', (tester) async {
+      await pumpStats(tester, {0: 1, 3: most});
+
+      final labels = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(BarChart),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => int.tryParse(text.data!))
+          .nonNulls;
+      expect(labels, unorderedEquals(scale));
+      final data = tester.widget<BarChart>(find.byType(BarChart)).data;
+      expect(data.gridData.horizontalInterval, scale[1], reason: 'lines');
+    });
+  }
+
   testWidgets('shows reviews done today and the streak', (tester) async {
     await pumpStats(tester, {0: 1}, reviewedDaysAgo: {0: 12, 1: 30, 2: 5});
 
