@@ -421,6 +421,16 @@ void main() {
       expect(second.updatedCard.cardState, CardState.relearning);
     });
 
+    // Sign-in uploads every review without an account again.
+    test('a review belongs to the same account as its card', () {
+      final card = makeTestCard().copyWith(userId: 'user-1');
+
+      expect(
+        fsrsService.processReview(card, Rating.good).review.userId,
+        'user-1',
+      );
+    });
+
     test('review record captures rating and state', () {
       final card = makeTestCard(
         state: CardState.review,
