@@ -20,7 +20,11 @@ class CardListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDue = DueRule(DateTime.now()).isDue(card);
+    final (String, Color)? badge = card.cardState == CardState.newCard
+        ? ('New', AppColors.primary)
+        : DueRule(DateTime.now()).isDue(card)
+        ? ('Due', AppColors.error)
+        : null;
 
     return ListTile(
       onTap: onTap,
@@ -56,25 +60,26 @@ class CardListItem extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isDue)
+          if (badge case (final label, final color)) ...[
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.sm,
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                color: AppColors.error,
+                color: color,
                 borderRadius: BorderRadius.circular(Spacing.radiusXs),
               ),
               child: Text(
-                'Due',
+                label,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.textOnPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-          if (isDue) const SizedBox(width: Spacing.sm),
+            const SizedBox(width: Spacing.sm),
+          ],
           const Icon(Icons.chevron_right, color: AppColors.textTertiary),
         ],
       ),

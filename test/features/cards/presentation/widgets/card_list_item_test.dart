@@ -72,4 +72,22 @@ void main() {
       expect(find.text('Due'), badges);
     }
   });
+
+  testWidgets('marks a card that was never studied as new, not due', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: CardListItem(
+            card: Flashcard.newCard(deckId: 'd1', front: 'front', back: 'back'),
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('New'), findsOneWidget);
+    expect(find.text('Due'), findsNothing);
+  });
 }

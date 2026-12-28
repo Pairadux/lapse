@@ -60,6 +60,6 @@ void main() {
     await pumpStats(tester, {});
 
     expect(find.byType(BarChart), findsNothing);
-    expect(find.textContaining('No cards yet'), findsOneWidget);
+    expect(find.textContaining('No reviews yet'), findsOneWidget);
   });
 }

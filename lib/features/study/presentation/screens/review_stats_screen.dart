@@ -66,7 +66,7 @@ class _ReviewStatsScreenState extends ConsumerState<ReviewStatsScreen> {
     if (_forecast.isEmpty) {
       return const Center(
         child: Text(
-          'No cards yet — study some cards first.',
+          'No reviews yet — study some cards first.',
           style: TextStyle(color: AppColors.textTertiary),
         ),
       );
