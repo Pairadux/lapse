@@ -9,11 +9,15 @@
 /// `毎日 日本語[にほんご]`, and isn't shown.
 library;
 
-/// Kanji, the marks that stand in for them (々〆〇ヵヶ), and digits, which are
-/// read together with a counter: `1人[ひとり]`.
-const _base =
+/// A kanji, a mark that stands in for one (々〆〇ヵヶ), or a digit, which is
+/// read together with its counter: `1人[ひとり]`.
+const _baseCharacter =
     '(?:[0-9０-９々〆〇ヵヶ\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]'
-    '|[\uD840-\uD8BF][\uDC00-\uDFFF])+';
+    '|[\uD840-\uD8BF][\uDC00-\uDFFF])';
+
+/// All the kanji in a row. It only starts at the first, so that long runs
+/// without a reading aren't tried again from each kanji.
+const _base = '(?<!$_baseCharacter)($_baseCharacter+)';
 
 /// Hiragana and katakana, with ー and ・.
 const _kana = '[\u3041-\u30FF]+';
@@ -28,14 +32,14 @@ const japaneseCharacters =
 const _afterJapanese = '(?<=[$japaneseCharacters]|$_kana\\])';
 
 /// A word with its reading. Group 1 is the word, group 2 the reading.
-const furiganaPattern = '(?:$_afterJapanese )?($_base)\\[($_kana)\\]';
+const furiganaPattern = '(?:$_afterJapanese )?$_base\\[($_kana)\\]';
 
 final _furigana = RegExp(furiganaPattern);
 
 /// A word with its reading between brackets that match the expressions [open]
 /// and [close], in the same groups as [furiganaPattern].
 RegExp readingBetween(String open, String close) =>
-    RegExp('($_base)$open($_kana)$close');
+    RegExp('$_base$open($_kana)$close');
 
 /// [text] as it reads without its furigana: `食[た]べる` becomes `食べる`.
 ///
