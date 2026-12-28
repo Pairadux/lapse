@@ -47,7 +47,8 @@ class _FakeDeckRepository extends DeckRepository {
 
   @override
   Future<List<String>> getDescendantIds(String? deckId) async => [
-    if (deckId == null) ...[_deck.deckId, _child.deckId] else deckId,
+    if (deckId == null || deckId == _deck.deckId) _deck.deckId,
+    _child.deckId,
   ];
 
   @override
@@ -80,10 +81,21 @@ class _FakeCardRepository extends CardRepository {
       ];
 
   final List<Flashcard> _cards;
+  final _inChild = Flashcard.newCard(
+    deckId: _child.deckId,
+    front: '食[た]べる',
+    back: 'Eat',
+  );
   final List<String> deleted = [];
 
   @override
   Future<void> delete(String cardId) async => deleted.add(cardId);
+
+  @override
+  Future<List<Flashcard>> getByDeckIds(List<String> deckIds) async => [
+    for (final card in [..._cards, _inChild])
+      if (deckIds.contains(card.deckId) && !deleted.contains(card.cardId)) card,
+  ];
 
   /// When set, loading a further page waits for it.
   Completer<void>? holdNextPage;
@@ -96,7 +108,11 @@ class _FakeCardRepository extends CardRepository {
     Transaction? txn,
   }) async {
     if (offset != null && offset > 0) await holdNextPage?.future;
-    return _cards.skip(offset ?? 0).take(limit ?? _cards.length).toList();
+    return _cards
+        .where((card) => !deleted.contains(card.cardId))
+        .skip(offset ?? 0)
+        .take(limit ?? _cards.length)
+        .toList();
   }
 }
 
@@ -189,6 +205,12 @@ Future<_Harness> _pumpDeckList(
             ),
           );
         },
+      ),
+      GoRoute(
+        path: Routes.card,
+        builder: (_, state) => Scaffold(
+          body: Text('Editing in ${state.pathParameters['deckId']}'),
+        ),
       ),
       GoRoute(
         path: Routes.settings,
@@ -403,6 +425,90 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Study 7 more'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the header stays while the cards scroll', (tester) async {
+    await _pumpDeckList(tester, cards: 120);
+    await _openDeck(tester);
+
+    await _scrollToSecondPage(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('card 0 '), findsNothing);
+    expect(find.text('Study').hitTestable(), findsOneWidget);
+    expect(find.text('Home').hitTestable(), findsOneWidget);
+  });
+
+  group('searching a deck', () {
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.tap(find.byTooltip('Search cards'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('finds cards that are not loaded yet', (tester) async {
+      await _pumpDeckList(tester, cards: 120);
+      await _openDeck(tester);
+
+      await search(tester, 'CARD 117');
+
+      expect(find.textContaining('card 117'), findsOneWidget);
+      expect(find.textContaining('card 1  '), findsNothing);
+      expect(find.text('Verbs'), findsNothing, reason: 'cards only');
+      expect(find.text('Study'), findsOneWidget);
+    });
+
+    testWidgets('finds cards in sub-decks and opens them there', (
+      tester,
+    ) async {
+      await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      await search(tester, '食べ');
+      await tester.tap(find.textContaining('食べる'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editing in ${_child.deckId}'), findsOneWidget);
+    });
+
+    testWidgets('clearing or closing it brings back the deck', (tester) async {
+      await _pumpDeckList(tester);
+      await _openDeck(tester);
+      await search(tester, 'nothing like this');
+      expect(find.text('No matching cards'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.clear));
+      await tester.pumpAndSettle();
+      expect(find.text('Verbs'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'card 1');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('card 0'), findsNothing);
+      await tester.tap(find.byTooltip('Close search'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.textContaining('card 0'), findsOneWidget);
+    });
+
+    testWidgets('a deleted card leaves the results', (tester) async {
+      final h = await _pumpDeckList(tester);
+      await _openDeck(tester);
+      await search(tester, 'card');
+      expect(find.textContaining('card 1'), findsOneWidget);
+
+      await tester.longPress(find.textContaining('card 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(h.cards.deleted, hasLength(1));
+      expect(find.textContaining('card 1'), findsNothing);
+      expect(find.textContaining('card 2'), findsOneWidget);
     });
   });
 
