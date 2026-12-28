@@ -120,4 +120,22 @@ void main() {
       expect(right, lessThanOrEqualTo(500));
     }
   });
+
+  testWidgets('long lines in a code block wrap', (tester) async {
+    const line = 'final total = items.map((item) => item.price).sum();';
+    await pump(tester, '```\nshort\n$line\n```', width: 200);
+
+    expect(find.byType(Scrollable), findsNothing);
+    final code = tester.renderObject<RenderParagraph>(
+      find.text('short\n$line', findRichText: true),
+    );
+    expect(code.size.width, lessThanOrEqualTo(200));
+    expect(code.didExceedMaxLines, isFalse);
+    expect(
+      code.size.height,
+      greaterThan(
+        2 * code.getFullHeightForCaret(const TextPosition(offset: 0)),
+      ),
+    );
+  });
 }

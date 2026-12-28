@@ -24,7 +24,11 @@ class CardMarkdown extends StatelessWidget {
         if (href != null) launchUrl(Uri.parse(href));
       },
       inlineSyntaxes: [FuriganaSyntax(), JapaneseEmphasisSyntax()],
-      builders: {FuriganaSyntax.tag: furigana, _quoteTag: furigana},
+      builders: {
+        FuriganaSyntax.tag: furigana,
+        _quoteTag: furigana,
+        'pre': _CodeBlockBuilder(styleSheet),
+      },
       styleSheet: styleSheet,
     );
   }
@@ -75,4 +79,23 @@ class _FuriganaBuilder extends MarkdownElementBuilder {
       ),
     );
   }
+}
+
+/// Draws a code block with its long lines wrapped.
+///
+/// `flutter_markdown_plus` lets them scroll sideways instead, which takes the
+/// left and right swipes that rate a card on phones.
+class _CodeBlockBuilder extends MarkdownElementBuilder {
+  final MarkdownStyleSheet styleSheet;
+
+  _CodeBlockBuilder(this.styleSheet);
+
+  @override
+  Widget visitText(md.Text text, TextStyle? preferredStyle) => Padding(
+    padding: styleSheet.codeblockPadding ?? EdgeInsets.zero,
+    child: Text(
+      text.text.replaceFirst(RegExp(r'\n$'), ''),
+      style: styleSheet.code,
+    ),
+  );
 }
