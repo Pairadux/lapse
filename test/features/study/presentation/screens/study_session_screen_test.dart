@@ -427,6 +427,72 @@ void main() {
 
       expect(h.reviewRepo.added.single.rating, Rating.good);
     });
+
+    testWidgets('a scrolling card rates Again when pulled down at the top', (
+      tester,
+    ) async {
+      final h = await _openAnswerOnPhone(tester, _longList, size: _landscape);
+
+      await _swipe(tester, const Offset(0, 150));
+
+      expect(h.reviewRepo.added.single.rating, Rating.again);
+    });
+
+    testWidgets('a scrolling card rates Easy when pushed up at the end', (
+      tester,
+    ) async {
+      final h = await _openAnswerOnPhone(tester, _longList, size: _landscape);
+      final scroll = _cardScroll(tester);
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump();
+
+      await _swipe(tester, const Offset(0, -150));
+
+      expect(h.reviewRepo.added.single.rating, Rating.easy);
+    });
+
+    testWidgets('a swipe that scrolls never rates, even past the edge', (
+      tester,
+    ) async {
+      final h = await _openAnswerOnPhone(tester, _longList, size: _landscape);
+      final scroll = _cardScroll(tester);
+
+      // From the top, up scrolls.
+      await _swipe(tester, const Offset(0, -150));
+      expect(scroll.pixels, greaterThan(0));
+
+      // From just short of each edge, well past it.
+      scroll.jumpTo(scroll.maxScrollExtent - 20);
+      await tester.pump();
+      await _swipe(tester, const Offset(0, -300));
+      expect(scroll.pixels, scroll.maxScrollExtent);
+
+      scroll.jumpTo(20);
+      await tester.pump();
+      await _swipe(tester, const Offset(0, 300));
+      expect(scroll.pixels, 0);
+
+      expect(h.reviewRepo.added, isEmpty);
+    });
+
+    testWidgets('a scrolling question scrolls and cannot be rated', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = _landscape
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final h = await _openStudy(tester, [
+        _newCard(_longList),
+      ], touchLayout: true);
+
+      await _swipe(tester, const Offset(0, 150));
+      expect(h.reviewRepo.added, isEmpty);
+
+      await _swipe(tester, const Offset(0, -150));
+      expect(_cardScroll(tester).pixels, greaterThan(0));
+      expect(h.reviewRepo.added, isEmpty);
+    });
   });
 
   testWidgets('a long card on desktop keeps its text size and scrolls', (
