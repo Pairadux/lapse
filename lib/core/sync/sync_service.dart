@@ -19,6 +19,7 @@ import '../../features/cards/presentation/providers/card_browser_provider.dart';
 import '../../features/cards/presentation/providers/card_list_provider.dart';
 import '../../features/decks/presentation/providers/deck_detail_provider.dart';
 import '../../features/decks/presentation/providers/deck_list_provider.dart';
+import '../../features/study/presentation/providers/review_stats_provider.dart';
 
 /// Sync orchestrator state exposed to the UI.
 class SyncState {
@@ -375,6 +376,7 @@ class SyncServiceNotifier extends Notifier<SyncState> {
       ref.invalidate(cardListProvider);
       ref.invalidate(filteredCardsProvider);
       ref.invalidate(allTagsProvider);
+      ref.invalidate(reviewStatsProvider);
       ref.invalidate(syncRejectionsProvider);
       _runRequested();
       return result;

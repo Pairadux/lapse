@@ -16,6 +16,10 @@ abstract final class StudyDay {
     );
   }
 
+  /// What [of] gives for the time in [column], as a date in a query.
+  static String sqlOf(String column) =>
+      "DATE($column, 'localtime', '-$rolloverHour hours')";
+
   /// When the study day that [time] falls in started.
   static DateTime startOf(DateTime time) {
     final day = of(time);
