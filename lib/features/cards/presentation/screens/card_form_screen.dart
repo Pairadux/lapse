@@ -95,12 +95,24 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     return proceed == true;
   }
 
+  /// Why [text] can't be saved as the [side] of a card, or null if it can.
+  ///
+  /// The field itself keeps to the limit, except while a word is being
+  /// converted on a Japanese keyboard, when cutting it off would break it.
+  String? _textError(String text, String side) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return '$side is required';
+    if (trimmed.characters.length > Flashcard.maxTextLength) {
+      return '$side is over ${Flashcard.maxTextLength} characters';
+    }
+    return null;
+  }
+
   /// Validates fields, switching back to edit mode to show errors if needed.
   bool _validateFields() {
     if (_showPreview) {
-      final frontEmpty = _frontController.text.trim().isEmpty;
-      final backEmpty = _backController.text.trim().isEmpty;
-      if (frontEmpty || backEmpty) {
+      if (_textError(_frontController.text, 'Front') != null ||
+          _textError(_backController.text, 'Back') != null) {
         setState(() => _showPreview = false);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _formKey.currentState?.validate();
@@ -320,15 +332,12 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           onChanged: (_) => setState(() {}),
           maxLines: 4,
           maxLength: Flashcard.maxTextLength,
-          maxLengthEnforcement: MaxLengthEnforcement.enforced,
           decoration: const InputDecoration(
             labelText: 'Front',
             hintText: 'Question or prompt (Markdown supported)',
             alignLabelWithHint: true,
           ),
-          validator: (value) => (value == null || value.trim().isEmpty)
-              ? 'Front is required'
-              : null,
+          validator: (value) => _textError(value ?? '', 'Front'),
         ),
         const SizedBox(height: Spacing.lg),
         TextFormField(
@@ -336,15 +345,12 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           onChanged: (_) => setState(() {}),
           maxLines: 4,
           maxLength: Flashcard.maxTextLength,
-          maxLengthEnforcement: MaxLengthEnforcement.enforced,
           decoration: const InputDecoration(
             labelText: 'Back',
             hintText: 'Answer (Markdown supported)',
             alignLabelWithHint: true,
           ),
-          validator: (value) => (value == null || value.trim().isEmpty)
-              ? 'Back is required'
-              : null,
+          validator: (value) => _textError(value ?? '', 'Back'),
         ),
         const SizedBox(height: Spacing.md),
         Row(
