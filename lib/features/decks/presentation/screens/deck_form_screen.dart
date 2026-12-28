@@ -43,6 +43,18 @@ class _DeckFormScreenState extends ConsumerState<DeckFormScreen> {
     super.dispose();
   }
 
+  /// Why a deck can't be called [name], or null if it can.
+  ///
+  /// Imports and exports write a sub-deck as "Parent::Child", so a name that
+  /// adds colons to that would come back as other decks.
+  static String? _nameProblem(String name) {
+    if (name.isEmpty) return 'Name is required';
+    if (name.contains('::') || name.endsWith(':')) {
+      return 'A name can\'t contain "::" or end with ":"';
+    }
+    return null;
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _saving) return;
     setState(() => _saving = true);
@@ -138,9 +150,7 @@ class _DeckFormScreenState extends ConsumerState<DeckFormScreen> {
                   labelText: 'Deck name',
                   hintText: 'e.g. Spanish Vocabulary',
                 ),
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Name is required'
-                    : null,
+                validator: (value) => _nameProblem(value?.trim() ?? ''),
               ),
               const SizedBox(height: Spacing.xl),
               ElevatedButton(
