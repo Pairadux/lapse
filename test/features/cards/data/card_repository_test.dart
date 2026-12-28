@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -406,6 +407,44 @@ void main() {
     test('returns 0 for non-existent deck', () async {
       final count = await cardRepo.countDueByDeckId('nonexistent');
       expect(count, 0);
+    });
+  });
+
+  group('study days with cards due', () {
+    /// A card due at [hour] on the calendar date [days] from today's.
+    Future<void> addCard(String id, {required int days, required int hour}) {
+      final today = StudyDay.of(DateTime.now());
+      return cardRepo.create(
+        makeCard(
+          id: id,
+          dueDate: DateTime(today.year, today.month, today.day + days, hour),
+          state: CardState.review,
+        ),
+      );
+    }
+
+    DateTime day(int days) {
+      final today = StudyDay.of(DateTime.now());
+      return DateTime(today.year, today.month, today.day + days);
+    }
+
+    setUp(insertParentDeck);
+
+    test('a card due before 4am counts for the day before', () async {
+      await addCard('evening', days: 1, hour: 20);
+      await addCard('night', days: 2, hour: 3);
+      await addCard('morning', days: 2, hour: 4);
+
+      expect(await cardRepo.getDueDateCounts(), {day(1): 2, day(2): 1});
+      expect(await cardRepo.getDistinctDueDates(), [day(1), day(2)]);
+    });
+
+    test('reminder days start today', () async {
+      await addCard('yesterday', days: 0, hour: 3);
+      await addCard('today', days: 0, hour: 4);
+
+      expect(await cardRepo.getDueDateCounts(), {day(-1): 1, day(0): 1});
+      expect(await cardRepo.getDistinctDueDates(), [day(0)]);
     });
   });
 

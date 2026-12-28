@@ -22,6 +22,16 @@ abstract final class StudyDay {
     return DateTime(day.year, day.month, day.day + 1, rolloverHour);
   }
 
+  /// When the clock shows [hour]:[minute] during the study day [day]. Before
+  /// 4am, that's on the next calendar date.
+  static DateTime timeOn(DateTime day, int hour, int minute) => DateTime(
+    day.year,
+    day.month,
+    hour < rolloverHour ? day.day + 1 : day.day,
+    hour,
+    minute,
+  );
+
   /// How many days [to] is after [from], both study days.
   ///
   /// Compares the dates in UTC, where every day has 24 hours. Local days can

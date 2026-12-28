@@ -30,6 +30,14 @@ void main() {
     expect(StudyDay.endOf(DateTime(2026, 12, 31, 20)), DateTime(2027, 1, 1, 4));
   });
 
+  test('a time before 4am comes at the end of a study day', () {
+    final monday = DateTime(2026, 6, 15);
+
+    expect(StudyDay.timeOn(monday, 9, 30), DateTime(2026, 6, 15, 9, 30));
+    expect(StudyDay.timeOn(monday, 4, 0), DateTime(2026, 6, 15, 4));
+    expect(StudyDay.timeOn(monday, 1, 0), DateTime(2026, 6, 16, 1));
+  });
+
   test('counts the days between two study days', () {
     final monday = DateTime(2026, 6, 15);
 

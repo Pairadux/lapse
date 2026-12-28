@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/study/presentation/screens/review_stats_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,10 +14,10 @@ class _FakeCardRepository extends CardRepository {
 
   @override
   Future<Map<DateTime, int>> getDueDateCounts() async {
-    final now = DateTime.now();
+    final today = StudyDay.of(DateTime.now());
     return {
       for (final MapEntry(key: days, value: count) in _dueInDays.entries)
-        DateTime(now.year, now.month, now.day + days): count,
+        DateTime(today.year, today.month, today.day + days): count,
     };
   }
 }

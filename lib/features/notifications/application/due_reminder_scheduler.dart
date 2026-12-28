@@ -1,3 +1,4 @@
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/notifications/data/notification_prefs_store.dart';
 import 'package:lapse/features/notifications/application/notification_service.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
@@ -38,10 +39,8 @@ class DueReminderScheduler {
 
     final plans = <_ReminderPlan>[];
     for (final day in sortedDays) {
-      final fireAt = DateTime(
-        day.year,
-        day.month,
-        day.day,
+      final fireAt = StudyDay.timeOn(
+        day,
         settings.reminderHour,
         settings.reminderMinute,
       );
