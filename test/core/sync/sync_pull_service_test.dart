@@ -342,6 +342,31 @@ void main() {
       expect(rows.first[DatabaseConstants.colIsDeleted], 1);
     });
 
+    test('ignores columns this version of the app does not know', () async {
+      tableBuilders[DatabaseConstants.tableDecks]!.setResult([
+        {...remoteDecRow(id: 'deck-1'), 'color': 'red'},
+      ]);
+      tableBuilders[DatabaseConstants.tableCards]!.setResult([
+        {
+          ...remoteCardRow(id: 'card-1'),
+          'tags': ['verb'],
+        },
+      ]);
+      tableBuilders[DatabaseConstants.tableReviews]!.setResult([
+        {...remoteReviewRow(id: 'review-1'), 'source': 'phone'},
+      ]);
+      final service = buildService();
+
+      // The second pull refreshes the rows the first one added.
+      for (var i = 0; i < 2; i++) {
+        final result = await service.pullWithDetail();
+        expect(result.ok, isTrue, reason: result.error);
+      }
+
+      expect(await cardRepo.getById('card-1'), isNotNull);
+      expect(await reviewRepo.getReviewsForCard('card-1'), hasLength(1));
+    });
+
     test('pull with no client override returns false', () async {
       final service = SyncPullService(dbHelper: helper);
       final result = await service.pull();

@@ -212,6 +212,7 @@ class SyncPullService {
     _ParentKey? parent,
   }) async {
     final db = await _dbHelper.database;
+    final columns = await _localColumns(db, table);
     var newRows = 0;
     var refreshed = 0;
     var conflictWins = 0;
@@ -251,7 +252,7 @@ class SyncPullService {
         );
 
         for (final remoteRow in rows) {
-          final localRow = SyncAdapter.fromSupabaseRow(remoteRow);
+          final localRow = _toLocalRow(remoteRow, columns);
           final pk = localRow[pkColumn] as String;
           final localInfo = localIndex[pk];
 
@@ -320,6 +321,7 @@ class SyncPullService {
     required String? since,
   }) async {
     final db = await _dbHelper.database;
+    final columns = await _localColumns(db, DatabaseConstants.tableReviews);
     var totalInserted = 0;
     var offset = 0;
     String? maxTimestamp;
@@ -350,7 +352,7 @@ class SyncPullService {
         for (final remoteRow in rows) {
           batch.insert(
             DatabaseConstants.tableReviews,
-            SyncAdapter.fromSupabaseRow(remoteRow),
+            _toLocalRow(remoteRow, columns),
             conflictAlgorithm: ConflictAlgorithm.ignore,
           );
         }
@@ -368,6 +370,22 @@ class SyncPullService {
 
     return (count: totalInserted, maxTimestamp: maxTimestamp);
   }
+
+  /// The columns [table] has on this device.
+  static Future<Set<String>> _localColumns(Database db, String table) async {
+    final info = await db.rawQuery('PRAGMA table_info($table)');
+    return {for (final column in info) column['name'] as String};
+  }
+
+  /// Converts [remoteRow] for SQLite, leaving out what isn't in [columns]: a
+  /// newer app version can add server columns this one doesn't know, and
+  /// writing them would fail the whole pull.
+  static Map<String, dynamic> _toLocalRow(
+    Map<String, dynamic> remoteRow,
+    Set<String> columns,
+  ) =>
+      SyncAdapter.fromSupabaseRow(remoteRow)
+        ..removeWhere((column, _) => !columns.contains(column));
 
   /// Returns the later of [current] and the newest `server_updated_at` in
   /// [rows], for advancing the pull cursor.
