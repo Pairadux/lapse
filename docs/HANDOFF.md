@@ -2,12 +2,12 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-27 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
+**Last updated:** 2026-12-28 · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover) is next.
-- **Checks on `main`:** analyzer clean, 487 app tests, 20 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover) is in review; P2-14 (daily new-card limit) comes after it.
+- **Checks:** analyzer clean, 508 app tests and `just smoke` pass on P2-13's branch. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, and P2-21's tags); and a phone (P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -18,24 +18,21 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- No code in progress. This handoff is on branch `docs/handoff-day-rollover` with a PR open; the owner stopped for the night before it could be merged, so ask first thing.
+- **P2-13** (day rollover): branch `feat/day-rollover`, PR #241. The code is complete. It waits for the owner's OK to merge.
 
 ## Next step
-1. **P2-13** (day rollover) was proposed on 2026-12-27 and waits for the owner's answer: start it, and is the hour fixed or a setting (Open questions)? The proposal:
-   - Reviews due before the next 4am count as due today. Learning and relearning cards keep their exact step times.
-   - One shared rule for "due". Today these each work it out: `CardRepository.getDueCards`, `countDueByDeckId`, `getDueDateCounts` and `getDistinctDueDates`, two queries in `DeckRepository`, `deck_detail_provider.dart`, `StudySessionService`'s queue (which must keep learning steps to the minute), the Due badge in `card_list_item.dart`, and `DueForecast`.
-   - Check that reviewing a few hours early gives sensible FSRS intervals, and that due reminders agree with the new rule.
+1. Once P2-13 is merged: mark it done in ROADMAP, then propose **P2-14** (daily new-card limit). It needs the owner's OK, and an answer on whether the limit syncs between devices or is set on each (settings are per device today).
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
-- **Day rollover (P2-13):** may it start, and is the hour fixed at 4am (the agent's recommendation) or a setting?
 - On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
+- **"Today" in tests:** reviews and new cards are due until the next 4am, so a due date an hour from now may or may not be due, depending on when the test runs. Use `StudyDay.endOf(now)`, a fixed clock, or a card in learning, which is due to the minute.
 - **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
 - **Testing `SyncServiceNotifier`:** the queue, retries and pausing are unit-tested by overriding `build`, `canSync`, `checkMinVersion` and `transfer` (`sync_service_test.dart`). The real `build` reads Supabase's compile-time defines, so its auth and lifecycle triggers aren't covered. P2-03's upload, P2-05's Sync issues dialog and P2-09's signed-out warning were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
 - **Testing server SQL:** `just test-db` runs the migrations on an embedded Postgres, with small stand-ins for what Supabase provides (`supabase/tests/sync_rules.test.mjs`). It doesn't cover Supabase itself (Auth, Realtime, PostgREST).
