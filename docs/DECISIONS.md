@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — Editing during a session uses the normal editor (P2-16)
+- **Decision:** the study screen opens the same card editor as everywhere else, reads the card again when it closes, and shows the new text on the same side as before. Deleting the card there moves on to the next one and clears undo.
+- **Decision:** a rating or an undo writes only the schedule columns (`CardRepository.updateSchedule`).
+- **Why:** one editor keeps the checks on length, duplicates and tags in one place. The session holds its own copies of the cards, so writing the whole row would put back the text from before the edit. Undo restores the session from before the last rating, which could hold the deleted card; clearing it is simpler than editing that copy, and only matters when a card is deleted right after rating another.
+
 ## 2026-12-28 — Study everything from a row on the home screen (P2-15)
 - **Decision:** the home screen has the deck page's row (cards, due, new, Study), fixed above the deck list. Both screens share it, and `startStudy` decides what Study does. New cards are taken oldest first whichever deck they're in, so a big import can fill several days before a later deck gets its turn; studying a deck from its own page picks from that deck only.
 - **Why:** a row that already exists needs no new design, and it shows the real total for the day. Spreading new cards evenly over the decks would need a rule for how, and nobody has asked for one.
