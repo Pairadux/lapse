@@ -3,13 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
 import 'package:lapse/core/theme/app_colors.dart';
-import 'package:lapse/core/theme/markdown_style.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/core/theme/spacing.dart';
@@ -22,6 +19,7 @@ import 'package:lapse/features/study/application/study_session_service.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/study/domain/study_session.dart';
+import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
@@ -120,8 +118,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   late final AnimationController _dismissController;
   double _dismissOffset = 0;
 
-  // Mobile swipe progress for shadow card animations (0.0–1.0).
-  double _swipeProgress = 0;
+  // Mobile swipe progress for shadow card animations (0.0–1.0). A notifier, so
+  // a drag doesn't rebuild the card on every frame.
+  final _swipeProgress = ValueNotifier<double>(0);
 
   bool _isProcessing = false;
 
@@ -199,6 +198,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     _lifecycleListener.dispose();
     _focusNode.dispose();
     _dismissController.dispose();
+    _swipeProgress.dispose();
     super.dispose();
   }
 
@@ -315,7 +315,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       if (_reviewLog.isNotEmpty) _reviewLog.removeLast();
       _showingAnswer = false;
       _dismissOffset = 0;
-      _swipeProgress = 0;
+      _swipeProgress.value = 0;
     });
   }
 
@@ -346,7 +346,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         // Reset dismiss offset atomically with card change so the old
         // card never reappears at center between animation and swap.
         _dismissOffset = 0;
-        _swipeProgress = 0;
+        _swipeProgress.value = 0;
         _session = result.session;
         _cards = result.session.cards;
         _ratingCounts[rating] = _ratingCounts[rating]! + 1;
@@ -730,48 +730,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     return KeyEventResult.ignored;
   }
 
-  Widget _buildCardContent(String text) {
-    return Card(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(Spacing.xl),
-                  child: MarkdownBody(
-                    data: text,
-                    // Show Enter as a new line, as the editor's text field does.
-                    softLineBreak: true,
-                    onTapLink: (text, href, title) {
-                      if (href != null) launchUrl(Uri.parse(href));
-                    },
-                    styleSheet: appMarkdownStyleSheet(context).copyWith(
-                      p: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.normal,
-                      ),
-                      strong: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                      textAlign: WrapAlignment.center,
-                      listBullet: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.normal),
-                      blockquote: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.normal,
-                            color: AppColors.textSecondary,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildStudyCard() {
     // Fix: Requests focus after build finishes
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -786,7 +744,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       onFlip: _flipCard,
       front: Stack(
         children: [
-          Positioned.fill(child: _buildCardContent(_currentCard.front)),
+          Positioned.fill(child: CardSide(text: _currentCard.front)),
           Positioned(
             left: 0,
             right: 0,
@@ -801,7 +759,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ),
         ],
       ),
-      back: _buildCardContent(_currentCard.back),
+      back: CardSide(text: _currentCard.back),
     );
 
     // On touch platforms, wrap with swipe gesture.
@@ -812,11 +770,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         key: ValueKey('swipe_$_currentIndex'),
         enabled: _showingAnswer,
         onRate: _rateCard,
-        onDismissProgress: (progress) {
-          if (progress != _swipeProgress) {
-            setState(() => _swipeProgress = progress);
-          }
-        },
+        onDismissProgress: (progress) => _swipeProgress.value = progress,
         child: flipCard,
       );
     }
@@ -828,10 +782,14 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       child: Column(
         children: [
           Expanded(
-            child: CardStack(
-              remainingCards: remaining,
-              dismissProgress: isDesktop ? _dismissOffset : _swipeProgress,
-              topCard: LayoutBuilder(
+            child: ValueListenableBuilder(
+              valueListenable: _swipeProgress,
+              builder: (context, swipeProgress, topCard) => CardStack(
+                remainingCards: remaining,
+                dismissProgress: isDesktop ? _dismissOffset : swipeProgress,
+                topCard: topCard!,
+              ),
+              child: LayoutBuilder(
                 builder: (context, constraints) {
                   final dx =
                       -constraints.maxWidth *
