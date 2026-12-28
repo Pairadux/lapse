@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — Searching a deck happens on its page (P2-17)
+- **Decision:** the deck page has its own search box, which covers its sub-decks too, instead of opening All cards with the deck picked. P2-17 is split: search and the fixed header first, selecting several cards after that.
+- **Why:** you stay in the deck, with its counts and Study button in view. All cards can only filter by top-level decks, so it couldn't be opened for a sub-deck without more work. The matching itself is shared (`CardSearch`), so both find the same cards.
+
 ## 2026-12-28 — Editing during a session uses the normal editor (P2-16)
 - **Decision:** the study screen opens the same card editor as everywhere else, reads the card again when it closes, and shows the new text on the same side as before. Deleting the card there moves on to the next one and clears undo.
 - **Decision:** a rating or an undo writes only the schedule columns (`CardRepository.updateSchedule`).
