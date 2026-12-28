@@ -113,6 +113,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 - A single line break in card text shows as a new line in study and the editor preview, not a space (#218)
 - Counts of one say "1 card", not "1 cards" (#219)
 - Quotes on cards are readable: a dark box instead of the Markdown package's light blue one (#238)
+- The stats forecast has a readable scale: whole cards, in round steps (#250)
 
 ### Engineering
 
