@@ -358,7 +358,10 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Future<void> _editCard() async {
     if (_isProcessing) return;
     final card = _currentCard;
-    await context.push(Routes.cardPath(card.deckId, card.cardId), extra: card);
+    await context.push(
+      Routes.cardPath(card.deckId, card.cardId, studying: true),
+      extra: card,
+    );
     if (!mounted) return;
 
     final Flashcard? stored;
