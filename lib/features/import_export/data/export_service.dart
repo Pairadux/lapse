@@ -1,4 +1,5 @@
 import 'package:lapse/features/cards/data/card_repository.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
@@ -38,6 +39,7 @@ class DeckExportService {
             'deck_path': (pathMap[card.deckId] ?? '').replaceFirst(prefix, ''),
             'front': card.front,
             'back': card.back,
+            'tags': CardTags.join(card.tags),
           },
         )
         .toList();
@@ -94,12 +96,13 @@ class DeckExportService {
     Map<String, String> pathMap,
   ) {
     final buffer = StringBuffer();
-    buffer.writeln('deck,front,back');
+    buffer.writeln('deck,front,back,tags');
     for (final row in cardRows) {
       final escapedDeck = escapeCsvField(row['deck_path'] as String? ?? '');
       final front = escapeCsvField(row['front'] as String);
       final back = escapeCsvField(row['back'] as String);
-      buffer.writeln('$escapedDeck,$front,$back');
+      final tags = escapeCsvField(row['tags'] as String);
+      buffer.writeln('$escapedDeck,$front,$back,$tags');
     }
     return buffer.toString();
   }
