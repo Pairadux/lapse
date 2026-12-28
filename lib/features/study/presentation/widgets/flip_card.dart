@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-/// A card that flips to reveal its back side.
+/// A card that turns over, to its back side and to the front again.
 ///
-/// Tap to flip. The animation is a subtle 3D rotation (~250ms).
+/// Tap to flip, either way. The animation is a subtle 3D rotation (~250ms).
 /// Front and back content swap at the midpoint so the back reads correctly
 /// (not mirrored).
 ///
@@ -68,12 +68,10 @@ class _FlipCardState extends State<FlipCard>
     final useVerticalFlip = size.width > size.height;
 
     return GestureDetector(
-      onTap: widget.isFlipped
-          ? null
-          : () {
-              HapticFeedback.lightImpact();
-              widget.onFlip();
-            },
+      onTap: () {
+        HapticFeedback.lightImpact();
+        widget.onFlip();
+      },
       child: AnimatedBuilder(
         animation: _animation,
         builder: (context, child) {

@@ -9,7 +9,6 @@ import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
-import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
@@ -25,6 +24,7 @@ import 'package:lapse/features/study/domain/study_session.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
+import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
@@ -157,6 +157,10 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   int _currentIndex = 0;
   bool _showingAnswer = false;
+
+  /// Whether the current card has been turned over. From then on it can be
+  /// rated, whichever side is up.
+  bool _answerSeen = false;
   final Map<Rating, int> _ratingCounts = {
     Rating.again: 0,
     Rating.hard: 0,
@@ -173,9 +177,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Flashcard get _currentCard => _cards[_currentIndex];
   bool get _isSessionComplete =>
       _cards.isEmpty || _currentIndex >= _cards.length;
-  double get _progress => _initialCardCount == 0
-      ? 0
-      : (_graduatedCardIds.length / _initialCardCount).clamp(0.0, 1.0);
+
+  /// How many different cards were rated. There's no session to ask if loading
+  /// the cards failed.
+  int get _seenCount =>
+      _cards.isEmpty ? 0 : _initialCardCount - _session.unseen;
 
   @override
   void initState() {
@@ -252,10 +258,19 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     }
   }
 
+  /// Turns the card over, unless it's on its way out after a rating.
   void _flipCard() {
+    if (_isProcessing || _dismissController.isAnimating) return;
     setState(() {
-      _showingAnswer = true;
+      _showingAnswer = !_showingAnswer;
+      _answerSeen = true;
     });
+  }
+
+  /// Puts the question up for a card that comes next, or comes back.
+  void _startOnQuestion() {
+    _showingAnswer = false;
+    _answerSeen = false;
   }
 
   /// Desktop only: animate card off-screen left, then perform the rating.
@@ -332,7 +347,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         _graduatedCardIds.remove(last.result.updatedCard.cardId);
       }
       if (_reviewLog.isNotEmpty) _reviewLog.removeLast();
-      _showingAnswer = false;
+      _startOnQuestion();
       _dismissOffset = 0;
       _swipeProgress.value = 0;
     });
@@ -366,7 +381,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         // Undoing could bring the deleted card back.
         _lastRating = null;
         _initialCardCount--;
-        _showingAnswer = false;
+        _startOnQuestion();
       }
       _cards = _session.cards;
     });
@@ -416,7 +431,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ),
         );
         _currentIndex++;
-        _showingAnswer = false;
+        _startOnQuestion();
       });
       if (_isSessionComplete) _uploadRatings();
     } catch (e) {
@@ -478,7 +493,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ? const AppLoadingIndicator()
           : Column(
               children: [
-                _buildProgressBar(),
+                SessionProgressBar(
+                  total: _initialCardCount,
+                  seen: _seenCount,
+                  finished: _graduatedCardIds.length,
+                ),
                 if (_showDebugPanel) _buildDebugPanel(),
                 Expanded(
                   child: _isSessionComplete
@@ -487,23 +506,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                 ),
               ],
             ),
-    );
-  }
-
-  Widget _buildProgressBar() {
-    return Container(
-      height: Spacing.xs,
-      width: double.infinity,
-      color: AppColors.surfaceElevated,
-      child: FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: _progress,
-        child: const GradientBox(
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.secondary],
-          ),
-        ),
-      ),
     );
   }
 
@@ -766,12 +768,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   KeyEventResult _handleKeyPress(KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
-    if (!_showingAnswer) {
-      if (event.logicalKey == LogicalKeyboardKey.space) {
-        _flipCard();
-        return KeyEventResult.handled;
-      }
-    } else {
+    if (event.logicalKey == LogicalKeyboardKey.space) {
+      _flipCard();
+      return KeyEventResult.handled;
+    }
+    if (_answerSeen) {
       if (event.logicalKey == LogicalKeyboardKey.digit1) {
         _dismissAndRate(Rating.again);
         return KeyEventResult.handled;
@@ -836,7 +837,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     if (_isTouch) {
       flipCard = SwipeableCard(
         key: ValueKey(('swipe', cardKey)),
-        enabled: _showingAnswer,
+        enabled: _answerSeen,
         onRate: _rateCard,
         onDismissProgress: (progress) => _swipeProgress.value = progress,
         child: flipCard,
@@ -867,9 +868,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                     child: Opacity(
                       opacity: 1.0 - _dismissOffset,
                       child: MouseRegion(
-                        cursor: _showingAnswer
-                            ? SystemMouseCursors.basic
-                            : SystemMouseCursors.click,
+                        cursor: SystemMouseCursors.click,
                         child: flipCard,
                       ),
                     ),
@@ -893,12 +892,12 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   Widget _buildRatingButtons() {
     // Fade from full → dimmed as dismiss animation plays.
-    final baseOpacity = _showingAnswer ? 1.0 : 0.3;
+    final baseOpacity = _answerSeen ? 1.0 : 0.3;
     final opacity = baseOpacity - (_dismissOffset * (baseOpacity - 0.3));
     return Opacity(
       opacity: opacity,
       child: IgnorePointer(
-        ignoring: !_showingAnswer || _dismissOffset > 0,
+        ignoring: !_answerSeen || _dismissOffset > 0,
         child: Row(
           children: [
             _RatingButton(

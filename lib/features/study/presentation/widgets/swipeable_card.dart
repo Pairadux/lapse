@@ -12,7 +12,7 @@ import 'package:lapse/features/study/domain/rating.dart';
 /// Swipe directions map to FSRS ratings:
 ///   Right → Good, Left → Hard, Up → Easy, Down → Again.
 ///
-/// Only active when [enabled] is true (i.e. after card flip).
+/// Only active when [enabled] is true (i.e. once the answer has been seen).
 ///
 /// A scroll view inside [child] takes the up and down swipes. Wrap its content
 /// in [SwipeFromScrollEdge] to get back the ones it has no use for.
