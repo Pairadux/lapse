@@ -2,6 +2,10 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — Study everything from a row on the home screen (P2-15)
+- **Decision:** the home screen has the deck page's row (cards, due, new, Study), fixed above the deck list. Both screens share it, and `startStudy` decides what Study does. New cards are taken oldest first whichever deck they're in, so a big import can fill several days before a later deck gets its turn; studying a deck from its own page picks from that deck only.
+- **Why:** a row that already exists needs no new design, and it shows the real total for the day. Spreading new cards evenly over the decks would need a rule for how, and nobody has asked for one.
+
 ## 2026-12-28 — How the daily new-card limit works (P2-14)
 - **Decision:** one limit covers all decks together, 20 by default. It's kept per device for now; the owner wants settings to sync eventually, so it's a plain number behind one provider, and Settings also shows a value that isn't one of its choices. How many new cards were started today is counted from the review history (reviews whose card was new, since 4am), fresh each time (`NewCardAllowance`).
 - **Decision:** a new card counts as new, never as due. Decks show "5 due · 20 new", All cards marks it "New", and the stats forecast leaves it out. A session has all the due cards first, in order of due date across its decks, then new ones, oldest first.
