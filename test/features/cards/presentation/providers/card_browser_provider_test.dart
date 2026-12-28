@@ -1,0 +1,81 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
+import 'package:lapse/features/cards/presentation/providers/card_browser_provider.dart';
+
+class _FakeCardRepository extends CardRepository {
+  _FakeCardRepository(this._cards);
+
+  final List<Flashcard> _cards;
+
+  @override
+  Future<List<Flashcard>> getAllCards() async => [..._cards];
+}
+
+/// A card whose every sortable value grows with [rank].
+Flashcard _card(int rank) {
+  final date = DateTime.utc(2026, 1, rank);
+  return Flashcard(
+    cardId: 'card-$rank',
+    deckId: 'd1',
+    front: '$rank',
+    back: 'back',
+    createdAt: date,
+    updatedAt: date,
+    dueDate: date,
+    stability: rank.toDouble(),
+    difficulty: rank.toDouble(),
+    elapsedDays: 0,
+    scheduledDays: 0,
+    reps: rank,
+    lapses: 0,
+    lastReview: date,
+    cardState: CardState.review,
+  );
+}
+
+void main() {
+  Future<List<String>> sorted(CardBrowserFilters filters) async {
+    final container = ProviderContainer(
+      overrides: [
+        cardRepositoryProvider.overrideWith(
+          (ref) => _FakeCardRepository([_card(2), _card(3), _card(1)]),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(filteredCardsProvider(filters), (_, _) {});
+    final cards = await container.read(filteredCardsProvider(filters).future);
+    return [for (final card in cards) card.front];
+  }
+
+  for (final field in CardSortBy.values) {
+    test('${field.label} sorts the way the order says', () async {
+      final ascending = CardBrowserFilters(sortBy: field);
+
+      expect(await sorted(ascending), ['1', '2', '3']);
+      expect(await sorted(ascending.copyWith(sortAscending: false)), [
+        '3',
+        '2',
+        '1',
+      ]);
+    });
+  }
+
+  test('a field starts in its most useful order', () {
+    const filters = CardBrowserFilters();
+
+    final created = filters.sortedBy(CardSortBy.created);
+    expect(created.sortBy, CardSortBy.created);
+    expect(created.sortAscending, isFalse, reason: 'newest first');
+    expect(created.sortedBy(CardSortBy.dueDate).sortAscending, isTrue);
+  });
+
+  test('picking the current field again keeps its order', () {
+    const oldestFirst = CardBrowserFilters(sortBy: CardSortBy.created);
+
+    expect(oldestFirst.sortedBy(CardSortBy.created), oldestFirst);
+  });
+}

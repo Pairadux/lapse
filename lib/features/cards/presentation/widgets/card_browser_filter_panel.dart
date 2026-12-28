@@ -86,7 +86,7 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                         .toList(),
                     onChanged: (newSort) {
                       if (newSort != null) {
-                        onFiltersChanged(filters.copyWith(sortBy: newSort));
+                        onFiltersChanged(filters.sortedBy(newSort));
                       }
                     },
                   ),
@@ -104,7 +104,7 @@ class CardBrowserFilterPanel extends ConsumerWidget {
                         label: Text(sort.label),
                         selected: filters.sortBy == sort,
                         onSelected: (_) =>
-                            onFiltersChanged(filters.copyWith(sortBy: sort)),
+                            onFiltersChanged(filters.sortedBy(sort)),
                       ),
                     )
                     .toList(),

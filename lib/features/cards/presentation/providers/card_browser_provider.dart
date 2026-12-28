@@ -50,15 +50,15 @@ final filteredCardsProvider = FutureProvider.autoDispose
           case CardSortBy.dueDate:
             compare = a.dueDate.compareTo(b.dueDate);
           case CardSortBy.difficulty:
-            compare = b.difficulty.compareTo(a.difficulty);
+            compare = a.difficulty.compareTo(b.difficulty);
           case CardSortBy.created:
-            compare = b.createdAt.compareTo(a.createdAt);
+            compare = a.createdAt.compareTo(b.createdAt);
           case CardSortBy.reviewed:
             final aRev = a.lastReview ?? DateTime(1970);
             final bRev = b.lastReview ?? DateTime(1970);
-            compare = bRev.compareTo(aRev);
+            compare = aRev.compareTo(bRev);
           case CardSortBy.stability:
-            compare = b.stability.compareTo(a.stability);
+            compare = a.stability.compareTo(b.stability);
         }
         return filters.sortAscending ? compare : -compare;
       });

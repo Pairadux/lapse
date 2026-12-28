@@ -68,6 +68,12 @@ class CardBrowserFilters extends Equatable {
     sortAscending,
   ];
 
+  /// Sorts by [field], starting in its most useful order: due dates soonest
+  /// first, anything else newest or highest first.
+  CardBrowserFilters sortedBy(CardSortBy field) => field == sortBy
+      ? this
+      : copyWith(sortBy: field, sortAscending: field == CardSortBy.dueDate);
+
   CardBrowserFilters copyWith({
     String? searchQuery,
     String? Function()? selectedDeckId,
