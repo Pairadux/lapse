@@ -31,13 +31,19 @@ FIELDS
 - "front" and "back" are always strings in double quotes, even for numbers ("42", not 42), and are never empty.
 
 LENGTH
-- Each front and each back is at most ${Flashcard.maxTextLength} characters, counting Markdown symbols. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
+- Each front and each back is at most ${Flashcard.maxTextLength} characters, counting Markdown symbols and furigana. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
 
 TEXT AND FORMATTING
 - Escape text as JSON requires: \\" for a double quote, \\\\ for a backslash, \\n for a line break.
 - Cards display Markdown. \\n starts a new line and \\n\\n a new paragraph. In a list, put each "- " item on its own line.
 - Use only **bold**, *italics*, `inline code`, lists, > quotes, links, and code blocks fenced with ```.
 - Don't use LaTeX or \$...\$ math (write x^2 or x²), HTML, images, tables, or headings.
+
+JAPANESE
+- Write furigana as kana in square brackets straight after the kanji it reads: 食[た]べる, 勉強[べんきょう]する, 1人[ひとり]. Lapse shows it above the kanji.
+- Bracket only the kanji, never the kana around it: お父[とう]さん, not お父さん[おとうさん].
+- If more kanji come right before the word, put a space between them: 毎日 日本語[にほんご]. Lapse hides that space.
+- Leave the furigana out where it would give the answer away, such as a front that asks how a word is read.
 
 GOOD CARDS
 - One fact or idea per card: the front asks or cues, the back answers briefly.
