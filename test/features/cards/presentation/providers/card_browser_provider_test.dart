@@ -108,4 +108,39 @@ void main() {
     expect(await tagged(['verb', 'n5']), ['1']);
     expect(await tagged([]), ['1', '2', '3']);
   });
+
+  test('a tag also finds cards with tags inside it', () async {
+    final cards = [
+      _card(1).copyWith(tags: ['japanese/people/family']),
+      _card(2).copyWith(tags: ['japanese/animals']),
+      _card(3).copyWith(tags: ['spanish/animals']),
+    ];
+
+    Future<List<String>> tagged(List<String> tags) =>
+        frontsOf(cards, CardBrowserFilters(tags: tags));
+    expect(await tagged(['japanese']), ['1', '2']);
+    expect(await tagged(['japanese/people']), ['1']);
+  });
+
+  group('picking nested tags', () {
+    const all = ['a', 'a/b', 'a/b/c', 'a/d', 'e', 'e/f'];
+
+    test('offers one level at a time', () {
+      List<String> offered(List<String> tags) =>
+          CardBrowserFilters(tags: tags).tagsToOffer(all);
+      expect(offered([]), ['a', 'e']);
+      expect(offered(['a']), ['a', 'a/b', 'a/d', 'e']);
+      expect(offered(['a/b']), ['a', 'a/b', 'a/b/c', 'a/d', 'e']);
+      expect(offered(['a/b/c']), ['a', 'a/b', 'a/b/c', 'a/d', 'e']);
+    });
+
+    test('keeps only one tag of a path, and tags beside it', () {
+      List<String> pick(List<String> tags, String tag, {bool on = true}) =>
+          CardBrowserFilters(tags: tags).withTag(tag, selected: on).tags;
+      expect(pick(['a', 'e'], 'a/b'), ['e', 'a/b']);
+      expect(pick(['a/b/c'], 'a'), ['a']);
+      expect(pick(['a/b'], 'a/d'), ['a/b', 'a/d']);
+      expect(pick(['a/b', 'e'], 'a/b', on: false), ['e']);
+    });
+  });
 }

@@ -17,11 +17,46 @@ void main() {
     expect(CardTags.split(''), isEmpty);
   });
 
+  test('tidy cleans up the levels of a nested tag', () {
+    expect(
+      CardTags.tidy([
+        ' japanese / people ',
+        '/japanese//Food/',
+        '日本語／動詞',
+        'Japanese/People',
+        '/',
+      ]),
+      ['japanese/people', 'japanese/Food', '日本語/動詞'],
+    );
+  });
+
+  test('isWithin follows whole levels, in any case', () {
+    expect(CardTags.isWithin('japanese/people/family', 'Japanese'), isTrue);
+    expect(CardTags.isWithin('japanese/people', 'japanese/people'), isTrue);
+    expect(CardTags.isWithin('japanese', 'japanese/people'), isFalse);
+    expect(CardTags.isWithin('japanese food', 'japanese'), isFalse);
+  });
+
+  test('tree adds the tags others sit inside, each before its own', () {
+    expect(
+      CardTags.tree(['verb', 'japanese food', 'Japanese/people/family', 'a/b']),
+      [
+        'a',
+        'a/b',
+        'Japanese',
+        'Japanese/people',
+        'Japanese/people/family',
+        'japanese food',
+        'verb',
+      ],
+    );
+  });
+
   test('problemWith names what is wrong', () {
     final longest = 'a' * CardTags.maxLength;
     expect(CardTags.problemWith([]), isNull);
     expect(CardTags.problemWith([longest]), isNull);
-    expect(CardTags.problemWith(['${longest}a']), contains('longer than 30'));
+    expect(CardTags.problemWith(['${longest}a']), contains('longer than 60'));
     expect(CardTags.problemWith(['a, b']), contains('contains a comma'));
     expect(
       CardTags.problemWith([for (var i = 0; i < 10; i++) 'tag $i']),

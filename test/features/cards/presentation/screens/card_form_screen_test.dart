@@ -446,11 +446,11 @@ void main() {
     testWidgets('one that is too long is not saved', (tester) async {
       final repo = await openForm(tester);
 
-      await tester.enterText(tagsField, 'a' * 31);
+      await tester.enterText(tagsField, 'a' * 61);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
       await tester.pump();
 
-      expect(find.textContaining('longer than 30 characters'), findsOneWidget);
+      expect(find.textContaining('longer than 60 characters'), findsOneWidget);
       expect(repo.countInDeck('d1'), 0);
     });
   });

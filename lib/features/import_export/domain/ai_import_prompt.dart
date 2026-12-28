@@ -34,6 +34,7 @@ FIELDS
 TAGS
 - "tags" is a list of short labels for finding cards across decks: part of speech, level, topic. Don't repeat the deck's name, and leave "tags" out if nothing fits.
 - Reuse the same few tags, spelled the same way, in lowercase.
+- Use "/" to put a tag inside a broader one, as in "people/family". Lapse also finds that card under "people", so don't add both.
 - A card has at most ${CardTags.maxCount} tags of at most ${CardTags.maxLength} characters each, without commas.
 
 LENGTH

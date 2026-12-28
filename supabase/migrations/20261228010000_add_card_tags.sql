@@ -5,7 +5,7 @@
 -- don't know the column leave it out of their upserts, which keeps the stored
 -- tags, and drop it from what they pull.
 --
--- The app allows 10 tags of 30 characters. The limit here leaves room for JSON
+-- The app allows 10 tags of 60 characters. The limit here leaves room for JSON
 -- escapes and for raising that later, like the limit on a card's text.
 --
 -- "Delete all study data" blanks what a deleted card says, so it now clears

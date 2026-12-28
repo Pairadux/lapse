@@ -430,7 +430,7 @@ void main() {
         reasonFor([for (var i = 0; i < 11; i++) '$i']),
         'has more than 10 tags',
       );
-      expect(reasonFor(['a' * 31]), contains('longer than 30 characters'));
+      expect(reasonFor(['a' * 61]), contains('longer than 60 characters'));
     });
 
     test('are read from a CSV column the header names', () {

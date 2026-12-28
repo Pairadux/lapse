@@ -38,7 +38,8 @@ FIELDS
 TAGS
 - "tags" is a list of short labels for finding cards across decks: part of speech, level, topic. Don't repeat the deck's name, and leave "tags" out if nothing fits.
 - Reuse the same few tags, spelled the same way, in lowercase.
-- A card has at most 10 tags of at most 30 characters each, without commas.
+- Use "/" to put a tag inside a broader one, as in "people/family". Lapse also finds that card under "people", so don't add both.
+- A card has at most 10 tags of at most 60 characters each, without commas.
 
 LENGTH
 - Each front and each back is at most 300 characters, counting Markdown symbols and furigana. Lapse skips longer cards rather than shortening them, so split a long answer across several cards.
@@ -66,7 +67,7 @@ GOOD CARDS
 - **Decks:** each path is created under the destination deck you pick. A deck that already exists there (same name, same parent) is reused.
 - **Trimming:** spaces around deck names and around each side are removed, as the editors remove them. `Spanish :: Verbs` is the same deck as `Spanish::Verbs`.
 - **Duplicates:** with *Skip duplicate cards* on, a card is skipped if its front already exists in its deck or appears earlier in the file. Fronts are compared exactly, so `Hablar` and `hablar` differ. Furigana that only one of two fronts has is ignored, so `食[た]べる` is a duplicate of `食べる`; with different readings, as in `辛[から]い` and `辛[つら]い`, both are kept.
-- **Tags:** extra spaces and repeats are dropped, and `Verb` and `verb` count as the same tag. A card skipped as a duplicate doesn't pass its tags on to the card that's already there.
+- **Tags:** extra spaces and repeats are dropped, and `Verb` and `verb` count as the same tag. A slash puts a tag inside another: a card tagged `people/family` is also found under `people`. A card skipped as a duplicate doesn't pass its tags on to the card that's already there.
 - **Skipped and listed:** a deck or card with a missing or unknown field, a front, back or deck that isn't a quoted string, an empty side, a side over 300 characters, an empty deck name or one over 50 characters, a deck with no cards, or tags that aren't a list of quoted texts, are too many or too long, or contain a comma.
 - **Whole import fails, with a message:** the file isn't UTF-8; the JSON isn't valid (the message gives the line and column); there's no `"decks"` list at the top; or the top level has another field. Nothing is saved, and the same goes for a failure while saving.
 - Lapse treats the file as JSON when it starts with `{`, or with `[` followed by `{`. Anything else is read as CSV.
