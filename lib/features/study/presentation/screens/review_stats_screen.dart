@@ -102,14 +102,28 @@ class ReviewStatsScreen extends ConsumerWidget {
     );
   }
 
+  /// The step between the lines of a scale up to [most] cards: the smallest of
+  /// 1, 2, 5, 10, 20, 50 and so on that keeps them to a handful.
+  static int _scaleStep(int most) {
+    var power = 1;
+    while (true) {
+      for (final step in [power, 2 * power, 5 * power]) {
+        if (most <= 5 * step) return step;
+      }
+      power *= 10;
+    }
+  }
+
   Widget _buildChart(DueForecast forecast) {
     final days = [for (var day = 0; day <= forecast.lastDay; day++) day];
-    final maxY = days.map(forecast.countOn).reduce(max).toDouble();
+    final most = days.map(forecast.countOn).reduce(max);
+    final step = _scaleStep(most);
 
     return BarChart(
       BarChartData(
         alignment: BarChartAlignment.spaceAround,
-        maxY: maxY + (maxY * 0.15).ceilToDouble().clamp(1, double.infinity),
+        // The first line above the highest bar.
+        maxY: ((most ~/ step + 1) * step).toDouble(),
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
             getTooltipColor: (_) => AppColors.surfaceElevated,
@@ -163,24 +177,21 @@ class ReviewStatsScreen extends ConsumerWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 32,
-              getTitlesWidget: (value, meta) {
-                if (value != value.roundToDouble()) {
-                  return const SizedBox.shrink();
-                }
-                return Text(
-                  value.toInt().toString(),
-                  style: const TextStyle(
-                    color: AppColors.textTertiary,
-                    fontSize: 10,
-                  ),
-                );
-              },
+              interval: step.toDouble(),
+              getTitlesWidget: (value, meta) => Text(
+                value.toInt().toString(),
+                style: const TextStyle(
+                  color: AppColors.textTertiary,
+                  fontSize: 10,
+                ),
+              ),
             ),
           ),
         ),
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
+          horizontalInterval: step.toDouble(),
           getDrawingHorizontalLine: (value) =>
               FlLine(color: AppColors.outlineVariant, strokeWidth: 0.5),
         ),
