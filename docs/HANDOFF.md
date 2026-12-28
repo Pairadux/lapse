@@ -6,8 +6,8 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 to P2-19 and P2-21 are done (#237 to #248; the ROADMAP has each). **Only the optional P2-20 (basic stats) is left** before Phase 3.
-- **Checks on `main`:** analyzer clean, 588 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
+- **Features for 1.0:** all done, P2-12 to P2-21 (#237 to #249; the ROADMAP has each).
+- **Checks on `main`:** analyzer clean, 600 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -18,16 +18,20 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- `feat/study-screen-polish` (P2-19), PR #248: ready, waiting for the owner's OK to merge.
+- `feat/basic-stats` (P2-20), PR #249: ready, waiting for the owner's OK to merge. It's the last item of Phase 2.
 
 ## Next step
-1. **Ask the owner: P2-20 or Phase 3?** P2-20 is optional: reviews done today and a streak, both counted from the review history. Count days with `StudyDay`; the history holds only the newest 10,000 reviews, which limits how far back a streak can go. Phase 3 is the 1.0 release and needs its own OK. 1.0 also needs P1-12, P1-14 and, last, P1-11.
+1. **Ask the owner about Phase 3** (the 1.0 release); starting a phase needs their OK. Before 1.0, the plan also needs:
+   - **the owner signed in on the desktop,** which step 2 below and most of "Not checked yet" wait for. This is the most useful thing they can do next.
+   - **P1-12** (needs a phone; an Android test build would do, `docs/setup/android.md`) and, last, **P1-11** (Apple enrollment).
+   - Nothing blocks the Engineering list or the open questions below meanwhile.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
+- The Stats forecast draws its scale badly when only a card or two are due per day: just "0" on the left, and about 20 grid lines. The chart picks steps of 0.1, and labels that aren't whole numbers are hidden. A step of at least 1 should fix it. Older than P2-20; offered on 2026-12-28.
 - On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
 - On the desktop, the "Card updated" message covers part of the Again button for two seconds after editing a card mid-session. Leave it, or turn it off while studying? Offered on 2026-12-28, not answered.
 - May the unused `studySessionProvider` (`study_session_provider.dart`) and `cardListProvider` (`card_list_provider.dart`) be deleted? No screen reads either; they only have to be kept in step with changes.

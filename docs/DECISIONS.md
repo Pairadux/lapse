@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — How the streak is counted (P2-20)
+- **Decision:** the streak is the number of study days in a row with at least one review, counted from the review history each time Stats opens. Today counts once it has a review; until then the streak up to yesterday stands. When the streak reaches back to the start of a full history, it shows as "50+ days".
+- **Why:** counting from the history covers every device that syncs and stores nothing new. The history keeps only the newest 10,000 reviews, about 50 days at 200 a day, so without the "+" a long streak would silently stop growing.
+- **Cost:** a day with nothing due ends the streak, since the history can't tell that from skipping. Reviews go when a deleted card is purged, so a day on which only such cards were studied drops out too. Recording session summaries, which are never pruned, would fix the length and the purge (ROADMAP, After 1.0).
+
 ## 2026-12-28 — A card can be rated from either side, after one look at the answer (P2-19)
 - **Decision:** the first flip unlocks rating for that card, and it stays unlocked when the card is turned back. Each card starts over on its question, also one that comes back in the session or through undo.
 - **Decision:** how many cards were seen is worked out from the session (`StudySession.unseen`) instead of kept in a set of its own, as #167 suggested.

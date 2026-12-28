@@ -92,7 +92,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - Follow existing patterns: `AppScaffold`, `DeckCard`, `EmptyStateWidget`, `AppLoadingIndicator`, `ConfirmDialog`.
 - Write counts in UI text with `countLabel(n, 'card')` (`core/utils/count_label.dart`): "1 card", "2 cards".
 - Show formatted card text with `CardMarkdown`, and list, search or compare it through `withoutFurigana` / `isSameCardText` (`features/cards/domain/furigana.dart`), so readings like `食[た]べる` are handled in one place.
-- Ask `DueRule` (`features/cards/domain/due_rule.dart`) whether a card is due, in code and in SQL, and count days with `StudyDay` (`core/utils/study_day.dart`): they change at 4am, not at midnight (P2-13).
+- Ask `DueRule` (`features/cards/domain/due_rule.dart`) whether a card is due, in code and in SQL, and count days with `StudyDay` (`core/utils/study_day.dart`), or `StudyDay.sqlOf` in a query: they change at 4am, not at midnight (P2-13).
 - New cards are counted apart from due ones and capped by the daily limit: ask `NewCardAllowance.leftToday()` each time instead of keeping the number (P2-14).
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere.
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
