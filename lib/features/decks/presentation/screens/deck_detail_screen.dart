@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,8 +21,8 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
-import 'package:lapse/core/utils/count_label.dart';
-import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
+import 'package:lapse/features/decks/presentation/widgets/study_summary_row.dart';
+import 'package:lapse/features/study/presentation/start_study.dart';
 
 class DeckDetailScreen extends ConsumerStatefulWidget {
   final String deckId;
@@ -123,76 +121,12 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
 
   // ── Actions ─────────────────────────────────────────────────────
 
-  Future<void> _study(DeckDetailState detail) async {
-    // Cards come due while the page is open, so count again instead of going
-    // by the number on it.
-    final deckRepo = ref.read(deckRepositoryProvider);
-    final (counts, newLeft) = await (
-      deckRepo.getAggregatedCounts(widget.deckId),
-      ref.read(newCardAllowanceProvider).leftToday(),
-    ).wait;
-    if (!mounted) return;
-
-    // Null studies what's left of today's limit.
-    int? newCards;
-    if (counts.dueCount == 0 && min(counts.newCount, newLeft) == 0) {
-      newCards = await _offerMoreNewCards(
-        cardCount: counts.cardCount,
-        waiting: counts.newCount,
-      );
-      if (newCards == null) return;
-    }
-
-    final allIds = await deckRepo.getDescendantIds(widget.deckId);
-    if (mounted) {
-      context.push(
-        Routes.studyPath(widget.deckId),
-        extra: {
-          'name': detail.deck.deckName,
-          'deckIds': allIds,
-          'newCards': newCards,
-        },
-      );
-    }
-  }
-
-  /// Says there's nothing left to study today and, if new cards are [waiting],
-  /// offers another day's worth. Returns how many to study, or null for none.
-  Future<int?> _offerMoreNewCards({
-    required int cardCount,
-    required int waiting,
-  }) async {
-    final perDay = await ref.read(newCardLimitProvider.future);
-    if (!mounted) return null;
-    final more = min(
-      waiting,
-      perDay > 0 ? perDay : NewCardLimitNotifier.defaultLimit,
-    );
-    return showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(cardCount == 0 ? 'No cards yet' : 'All caught up!'),
-        content: Text(switch ((cardCount, waiting)) {
-          (0, _) => 'Add some cards before studying.',
-          (_, 0) => 'No cards are due right now.',
-          _ =>
-            "No cards are due, and you've reached today's limit for new "
-                'cards. ${countLabel(waiting, 'new card')} left in this deck.',
-        }),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-          if (waiting > 0)
-            TextButton(
-              onPressed: () => Navigator.pop(context, more),
-              child: Text('Study $more more'),
-            ),
-        ],
-      ),
-    );
-  }
+  Future<void> _study(DeckDetailState detail) => startStudy(
+    context,
+    ref,
+    deckId: widget.deckId,
+    name: detail.deck.deckName,
+  );
 
   Future<void> _deleteDeck(DeckDetailState detail) async {
     final confirmed = await ConfirmDialog.show(
@@ -574,10 +508,10 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     return Column(
       children: [
         _buildBreadcrumb(ancestors: ancestors, deckName: deckName),
-        _buildStatsRow(
-          totalCardCount: totalCardCount,
-          totalDueCount: totalDueCount,
-          totalNewCount: totalNewCount,
+        StudySummaryRow(
+          cardCount: totalCardCount,
+          dueCount: totalDueCount,
+          newCount: totalNewCount,
           onStudy: onStudy,
         ),
       ],
@@ -628,56 +562,6 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
             _BreadcrumbItem(label: deckName, isLast: true),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStatsRow({
-    required int totalCardCount,
-    required int totalDueCount,
-    required int totalNewCount,
-    required VoidCallback? onStudy,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
-        vertical: Spacing.sm,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                text: countLabel(totalCardCount, 'card'),
-                children: [
-                  for (final count in [
-                    '$totalDueCount due',
-                    if (totalNewCount > 0) '$totalNewCount new',
-                  ]) ...[
-                    const TextSpan(
-                      text: '  ·  ',
-                      style: TextStyle(color: AppColors.textTertiary),
-                    ),
-                    TextSpan(
-                      text: count,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-          const SizedBox(width: Spacing.sm),
-          FilledButton.tonalIcon(
-            onPressed: onStudy,
-            icon: const Icon(Icons.play_arrow, size: 18),
-            label: const Text('Study'),
-          ),
-        ],
       ),
     );
   }

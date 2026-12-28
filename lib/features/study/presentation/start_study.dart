@@ -1,0 +1,87 @@
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/features/decks/data/deck_repository_provider.dart';
+import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Opens a study session called [name] over the deck [deckId] and its
+/// sub-decks. If there's nothing left to study today, it says so instead, and
+/// offers more new cards if any are waiting.
+Future<void> startStudy(
+  BuildContext context,
+  WidgetRef ref, {
+  required String deckId,
+  required String name,
+}) async {
+  // Cards come due while a page is open, so count again instead of going by
+  // the number on it.
+  final deckRepo = ref.read(deckRepositoryProvider);
+  final (counts, newLeft) = await (
+    deckRepo.getAggregatedCounts(deckId),
+    ref.read(newCardAllowanceProvider).leftToday(),
+  ).wait;
+  if (!context.mounted) return;
+
+  // Null studies what's left of today's limit.
+  int? newCards;
+  if (counts.dueCount == 0 && min(counts.newCount, newLeft) == 0) {
+    final perDay = await ref.read(newCardLimitProvider.future);
+    if (!context.mounted) return;
+    newCards = await _offerMoreNewCards(
+      context,
+      cardCount: counts.cardCount,
+      waiting: counts.newCount,
+      perDay: perDay,
+    );
+    if (newCards == null) return;
+  }
+
+  final deckIds = await deckRepo.getDescendantIds(deckId);
+  if (!context.mounted) return;
+  await context.push(
+    Routes.studyPath(deckId),
+    extra: {'name': name, 'deckIds': deckIds, 'newCards': newCards},
+  );
+}
+
+/// Says there's nothing left to study today and, if new cards are [waiting],
+/// offers another day's worth. Returns how many to study, or null for none.
+Future<int?> _offerMoreNewCards(
+  BuildContext context, {
+  required int cardCount,
+  required int waiting,
+  required int perDay,
+}) {
+  final more = min(
+    waiting,
+    perDay > 0 ? perDay : NewCardLimitNotifier.defaultLimit,
+  );
+  return showDialog<int>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(cardCount == 0 ? 'No cards yet' : 'All caught up!'),
+      content: Text(switch ((cardCount, waiting)) {
+        (0, _) => 'Add some cards before studying.',
+        (_, 0) => 'No cards are due right now.',
+        _ =>
+          "No cards are due, and you've reached today's limit for new "
+              'cards. ${countLabel(waiting, 'new card')} left.',
+      }),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+        if (waiting > 0)
+          TextButton(
+            onPressed: () => Navigator.pop(context, more),
+            child: Text('Study $more more'),
+          ),
+      ],
+    ),
+  );
+}
