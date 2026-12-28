@@ -5,8 +5,8 @@
 **Last updated:** 2026-12-27 (end of session) · **Phase:** 2 — Toward 1.0 (started 2026-12-20; every item needs the owner's OK before work starts)
 
 ## Where things stand
-- **Fixes from the 2026-12-21 review:** P2-01 to P2-09 are done (#222 to #227, #229, #230, #232, #234). P2-10 is in progress. Left after it: P2-11. After those come the 1.0 features, P2-12 on.
-- **Checks on `main`:** analyzer clean, 354 app tests, 18 server-rule tests (`just test-db`), and `just smoke` all pass.
+- **Fixes from the 2026-12-21 review:** P2-01 to P2-09 are done (#222 to #227, #229, #230, #232, #234). P2-10 is in review. Left after it: P2-11. After those come the 1.0 features, P2-12 on.
+- **Checks on `main`:** analyzer clean, 354 app tests (369 with P2-10), 18 server-rule tests (`just test-db`), and `just smoke` all pass.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, and P2-08's delete reaching the other device); and a phone (P2-03's upload when leaving the app, P2-10). The phone waits on P1-11.
 - **Server:** every migration is applied, the latest being `delete_all_study_data` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start. The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -17,22 +17,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- **P2-10:** branch `fix/rate-long-cards`, pushed, docs only: no code and no PR yet. The approach is agreed with the owner, so build it without asking again. The merge needs its own OK.
+- **P2-10:** branch `fix/rate-long-cards`, PR open, built and tested. The merge needs the owner's OK.
 
 ## Next step
-1. **Build P2-10** (what and why: DECISIONS, 2026-12-27). On phones only:
-   - **Shrink to fit:** a card side whose text doesn't fit is shown at the largest size that does, from the normal 24 px down to 15 px.
-   - **If it still doesn't fit** (long lists with the phone sideways): it scrolls at 15 px. A swipe that starts at the end and goes up is Easy; one that starts at the top and goes down is Again. A swipe that starts anywhere else only scrolls, even if it reaches the edge.
-   - **No rating buttons on phones, in any form.**
-
-   Where and what to watch out for:
-   - `_buildCardContent` in `study_session_screen.dart` lays out both sides; `SwipeableCard` holds the swipe. Its pan loses to the card's `SingleChildScrollView` only when the content overflows, so a card that fits needs no gesture change.
-   - `isDesktop` reads `dart:io`'s `Platform`, so widget tests always get the desktop layout. Add a way to turn on the touch layout in tests, such as an optional constructor parameter, and test all four swipes on a long card.
-   - `MarkdownStyleSheet.textScaler` doesn't scale list bullets, so lists stay tall. Scale through `MediaQuery` as well, or set the font sizes. Keep the phone's own text-size setting in effect.
-   - Shrinking changes where lines wrap, so a fixed scale like `FittedBox` isn't enough: the size has to be found by laying the text out.
-   - Code blocks and tables scroll sideways in their own scroll view, which takes left and right swipes that start on them. Not discussed with the owner; check it, and raise it if it's a problem.
-   - Widget tests use a font with square letters: about right for Japanese, too wide for English.
-   - A real phone check waits on P1-11. Until then, use a phone-sized window or test view.
+1. **Merge P2-10** once the owner says so, then propose **P2-11** (small fixes). It needs its own OK before work starts.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
@@ -40,12 +28,14 @@
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## Open questions for the owner
+- On a phone, a left or right swipe that starts on a code block wider than the card scrolls the code instead of rating; starting anywhere else on the card works. It was like this before P2-10. Leave it, wrap long code lines, or use the same edge rule sideways?
 - Minor: should import's duplicate check ignore case, like the card editor's? Left as is until the owner says.
 
 ## Gotchas
 - **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
 - **Testing `SyncServiceNotifier`:** the queue, retries and pausing are unit-tested by overriding `build`, `canSync`, `checkMinVersion` and `transfer` (`sync_service_test.dart`). The real `build` reads Supabase's compile-time defines, so its auth and lifecycle triggers aren't covered. P2-03's upload, P2-05's Sync issues dialog and P2-09's signed-out warning were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session. When one test in `study_session_screen_test.dart` fails, later ones can fail too: `resume()` throws after its provider is disposed (ROADMAP, Engineering). Fix the first failure first.
 - **Testing server SQL:** `just test-db` runs the migrations on an embedded Postgres, with small stand-ins for what Supabase provides (`supabase/tests/sync_rules.test.mjs`). It doesn't cover Supabase itself (Auth, Realtime, PostgREST).
+- **A custom `TextScaler` needs a `textScaleFactor` that changes with it.** `MediaQueryData` compares that deprecated value instead of the scaler, so text isn't rebuilt otherwise (`ShrinkTextToFit`).
 - toastification keeps one global overlay. A widget test that shows a toast must let it finish (`settleToasts` in `card_browser_screen_test.dart`), or the next test's toast never appears.
 - Gradients: use `GradientBox`, never a `BoxDecoration` gradient, until Flutter 3.52 (see CLAUDE.md, P1-16). To check rendering on Linux, screenshot it — widget tests can't see GPU precision bugs. Linux runs Impeller by default; to compare with Skia, temporarily add `fl_dart_project_set_enable_impeller(project, FALSE);` before `fl_view_new` in `linux/runner/my_application.cc` (don't commit it).
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
@@ -70,7 +60,7 @@
 - `StudySessionScreen` mirrors the session in its own `_cards` / `_currentIndex`; they must stay in step with `_session` (rating and undo both set `_cards` from a session).
 - Riverpod 3 throws if `ref` is used in `dispose()`. Capture what you need in `initState`.
 - go_router's `context.pop()` is imperative and ignores `PopScope`; only system back (`maybePop`) is intercepted.
-- Widget tests run on a desktop host, so `isDesktop` is true: the study screen shows rating buttons and accepts Space / 1–4 keys rather than swipes. The test font is wide, so narrow rows (the 220-px Settings sidebar) can overflow in tests that pass in the app.
+- Widget tests run on a desktop host, so `isDesktop` is true: the study screen shows rating buttons and accepts Space / 1–4 keys rather than swipes. Pass `touchLayout: true` to `StudySessionScreen` for the phone's layout (`_openAnswerOnPhone` in its test). The test font is wide, so narrow rows (the 220-px Settings sidebar) can overflow in tests that pass in the app.
 - The pull tests' fake `gt()` compares timestamps as strings, so fake rows and cursors must use the same ISO format (the helpers use UTC `…Z`).
 - The v6 migration test builds its v5 database from the individual table DDL constants (not `createStatements`, which now includes v7 tables), and the v8 test builds its v7 database from `createStatements`. If the DDL ever changes, freeze a copy of the old one in each test.
 - Push tests must inject `SyncRejectionStore(dbHelper: helper)`. The default store uses `DatabaseHelper.instance`, which needs a Flutter engine.
