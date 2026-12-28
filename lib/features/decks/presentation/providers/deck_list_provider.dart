@@ -3,17 +3,16 @@ import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/core/utils/refresh_on_resume.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
-import 'package:lapse/features/decks/domain/deck_with_counts.dart';
+import 'package:lapse/features/decks/presentation/providers/deck_list_state.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 
-final deckListProvider =
-    AsyncNotifierProvider<DeckListNotifier, List<DeckWithCounts>>(
-      DeckListNotifier.new,
-    );
+final deckListProvider = AsyncNotifierProvider<DeckListNotifier, DeckListState>(
+  DeckListNotifier.new,
+);
 
-class DeckListNotifier extends AsyncNotifier<List<DeckWithCounts>> {
+class DeckListNotifier extends AsyncNotifier<DeckListState> {
   @override
-  Future<List<DeckWithCounts>> build() async {
+  Future<DeckListState> build() async {
     refreshOnResume(ref);
     final repo = ref.watch(deckRepositoryProvider);
     final allowance = ref.watch(newCardAllowanceProvider);
@@ -21,7 +20,7 @@ class DeckListNotifier extends AsyncNotifier<List<DeckWithCounts>> {
       repo.getDecksWithCounts(),
       allowance.leftToday(),
     ).wait;
-    return [for (final deck in decks) deck.limitNew(newLeft)];
+    return DeckListState(decks, newLeft: newLeft);
   }
 
   Future<void> createDeck(Deck deck) async {

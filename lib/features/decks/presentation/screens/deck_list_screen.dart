@@ -19,6 +19,8 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/features/decks/presentation/widgets/empty_deck_state.dart';
+import 'package:lapse/features/decks/presentation/widgets/study_summary_row.dart';
+import 'package:lapse/features/study/presentation/start_study.dart';
 
 class DeckListScreen extends ConsumerWidget {
   const DeckListScreen({super.key});
@@ -68,7 +70,26 @@ class DeckListScreen extends ConsumerWidget {
       body: asyncDecks.when(
         loading: () => const SizedBox.shrink(),
         error: (e, _) => Center(child: Text('Failed to load decks: $e')),
-        data: (decks) => _DeckList(decks: decks),
+        data: (list) => Column(
+          children: [
+            if (list.decks.isNotEmpty)
+              StudySummaryRow(
+                cardCount: list.totalCardCount,
+                dueCount: list.totalDueCount,
+                newCount: list.totalNewCount,
+                onStudy: () async {
+                  await startStudy(
+                    context,
+                    ref,
+                    deckId: null,
+                    name: 'All decks',
+                  );
+                  ref.invalidate(deckListProvider);
+                },
+              ),
+            Expanded(child: _DeckList(decks: list.decks)),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'deck_list_fab',
@@ -99,7 +120,7 @@ class _DeckList extends ConsumerWidget {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(top: Spacing.sm, bottom: Spacing.sm + 80),
+      padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
       itemCount: decks.length,
       itemBuilder: (context, index) {
         final item = decks[index];

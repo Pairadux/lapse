@@ -9,12 +9,12 @@ import 'package:lapse/features/study/presentation/providers/new_card_limit_provi
 import 'package:material_ui/material_ui.dart';
 
 /// Opens a study session called [name] over the deck [deckId] and its
-/// sub-decks. If there's nothing left to study today, it says so instead, and
-/// offers more new cards if any are waiting.
+/// sub-decks, or over every deck if it's null. If there's nothing left to study
+/// today, it says so instead, and offers more new cards if any are waiting.
 Future<void> startStudy(
   BuildContext context,
   WidgetRef ref, {
-  required String deckId,
+  required String? deckId,
   required String name,
 }) async {
   // Cards come due while a page is open, so count again instead of going by
@@ -43,7 +43,7 @@ Future<void> startStudy(
   final deckIds = await deckRepo.getDescendantIds(deckId);
   if (!context.mounted) return;
   await context.push(
-    Routes.studyPath(deckId),
+    deckId == null ? Routes.studyAll : Routes.studyPath(deckId),
     extra: {'name': name, 'deckIds': deckIds, 'newCards': newCards},
   );
 }
