@@ -1,16 +1,30 @@
 name: Release
 
+# - v* tags: build every desktop package, then publish to GitHub, the AUR and
+#   Homebrew.
+# - PRs touching this file: build only, nothing is published.
+
 on:
   push:
     tags:
       - 'v*'
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: write
 
+env:
+  # A PR has no tag to name the packages after.
+  TAG: ${{ github.event_name == 'pull_request' && 'v0.0.0' || github.ref_name }}
+
 jobs:
   build-linux:
-    runs-on: ubuntu-latest
+    # Newer images have rpm 4.20 or later, whose build folders fastforge
+    # doesn't know. An older glibc also keeps the packages working on more
+    # distributions.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -47,12 +61,12 @@ jobs:
 
       - name: Package raw bundle as tar.gz
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           tar -czf "dist/lapse-${VERSION}-linux-x86_64.tar.gz" -C build/linux/x64/release bundle
 
       - name: Rename artifacts
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           APPIMAGE=$(find dist/ -name "*.AppImage" | head -1)
           DEB=$(find dist/ -name "*.deb" | head -1)
           RPM=$(find dist/ -name "*.rpm" | head -1)
@@ -95,7 +109,7 @@ jobs:
 
       - name: Rename artifact
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           ARTIFACT=$(find dist/ -name "*.dmg" | head -1)
           cp "$ARTIFACT" "dist/lapse-${VERSION}-macos-arm64.dmg"
 
@@ -106,7 +120,9 @@ jobs:
           retention-days: 1
 
   build-windows:
-    runs-on: windows-latest
+    # Has Visual Studio 2022. The 2026 one refuses the <experimental/coroutine>
+    # header that flutter_local_notifications 19 uses.
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7
 
@@ -129,7 +145,7 @@ jobs:
       - name: Rename artifact
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           ARTIFACT=$(find dist/ -name "*.zip" | head -1)
           cp "$ARTIFACT" "dist/lapse-${VERSION}-windows-x86_64.zip"
 
@@ -140,6 +156,7 @@ jobs:
           retention-days: 1
 
   release:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: [build-linux, build-macos, build-windows]
     outputs:
