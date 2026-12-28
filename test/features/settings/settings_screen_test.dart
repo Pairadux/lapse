@@ -121,6 +121,9 @@ void main() {
     ]) {
       expect(find.text(section), findsWidgets, reason: section);
     }
+    for (final action in ['Back up', 'Restore', 'Delete']) {
+      expect(find.widgetWithText(OutlinedButton, action), findsOneWidget);
+    }
     for (final removed in [
       'FSRS parameters',
       'Theme',

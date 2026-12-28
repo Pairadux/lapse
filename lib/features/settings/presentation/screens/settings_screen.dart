@@ -24,6 +24,7 @@ import '../../../cards/domain/furigana_brackets.dart';
 import '../../../cards/presentation/providers/furigana_brackets_provider.dart';
 import '../../../study/presentation/providers/new_card_limit_provider.dart';
 import '../../../decks/presentation/providers/deck_list_provider.dart';
+import '../../../import_export/presentation/backup_flow.dart';
 import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/core/utils/count_label.dart';
@@ -850,19 +851,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ─── Section header ───────────────────────────────────────────────────
 
-  Widget _buildSectionHeader(String title, GlobalKey key, {Color? color}) {
+  Widget _buildSectionHeader(String title, GlobalKey key) {
     return Column(
       key: key,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(color: color),
-        ),
+        Text(title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: Spacing.sm),
-        Divider(color: color?.withValues(alpha: 0.4)),
+        const Divider(),
         const SizedBox(height: Spacing.lg),
       ],
     );
@@ -1429,7 +1425,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  // ─── Data section (danger zone) ───────────────────────────────────────
+  // ─── Data section ─────────────────────────────────────────────────────
 
   Future<void> _deleteAllData() async {
     final sync = ref.read(syncServiceProvider.notifier);
@@ -1477,7 +1473,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('Data', _sections[4].key, color: AppColors.error),
+        _buildSectionHeader('Data', _sections[4].key),
+        _SettingsTile(
+          leading: const Icon(Icons.save_alt, color: AppColors.textSecondary),
+          title: 'Back up',
+          subtitle:
+              'Save all decks, cards, schedules, and review history to a file',
+          trailing: OutlinedButton(
+            onPressed: () => backUp(context, ref),
+            child: const Text('Back up'),
+          ),
+        ),
+        const SizedBox(height: Spacing.md),
+        _SettingsTile(
+          leading: const Icon(Icons.restore, color: AppColors.textSecondary),
+          title: 'Restore',
+          subtitle:
+              'Bring back what is missing from a backup. Nothing is deleted, '
+              'and newer versions stay',
+          trailing: OutlinedButton(
+            onPressed: () => restoreBackup(context, ref),
+            child: const Text('Restore'),
+          ),
+        ),
+        const SizedBox(height: Spacing.lg),
         Container(
           padding: const EdgeInsets.all(Spacing.lg),
           decoration: BoxDecoration(
