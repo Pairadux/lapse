@@ -91,10 +91,15 @@ class StudySessionScreen extends ConsumerStatefulWidget {
   final String deckName;
   final List<String> deckIds;
 
+  /// Whether cards are rated by swiping, as on phones, instead of with buttons
+  /// and keys. Defaults to what the platform uses.
+  final bool? touchLayout;
+
   const StudySessionScreen({
     super.key,
     required this.deckName,
     required this.deckIds,
+    this.touchLayout,
   });
 
   @override
@@ -148,6 +153,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   bool _showDebugPanel = false;
   final List<_ReviewLogEntry> _reviewLog = [];
 
+  bool get _isTouch => widget.touchLayout ?? !isDesktop;
   Flashcard get _currentCard => _cards[_currentIndex];
   bool get _isSessionComplete =>
       _cards.isEmpty || _currentIndex >= _cards.length;
@@ -744,7 +750,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       onFlip: _flipCard,
       front: Stack(
         children: [
-          Positioned.fill(child: CardSide(text: _currentCard.front)),
+          Positioned.fill(
+            child: CardSide(text: _currentCard.front, shrinkToFit: _isTouch),
+          ),
           Positioned(
             left: 0,
             right: 0,
@@ -759,13 +767,13 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ),
         ],
       ),
-      back: CardSide(text: _currentCard.back),
+      back: CardSide(text: _currentCard.back, shrinkToFit: _isTouch),
     );
 
     // On touch platforms, wrap with swipe gesture.
     // Key ensures a fresh SwipeableCard state per card — the old one stays
     // off-screen until _rateCard's setState swaps _currentIndex.
-    if (!isDesktop) {
+    if (_isTouch) {
       flipCard = SwipeableCard(
         key: ValueKey('swipe_$_currentIndex'),
         enabled: _showingAnswer,
@@ -786,7 +794,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
               valueListenable: _swipeProgress,
               builder: (context, swipeProgress, topCard) => CardStack(
                 remainingCards: remaining,
-                dismissProgress: isDesktop ? _dismissOffset : swipeProgress,
+                dismissProgress: _isTouch ? swipeProgress : _dismissOffset,
                 topCard: topCard!,
               ),
               child: LayoutBuilder(
@@ -810,7 +818,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
               ),
             ),
           ),
-          if (isDesktop) ...[
+          if (!_isTouch) ...[
             const SizedBox(height: Spacing.lg),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
