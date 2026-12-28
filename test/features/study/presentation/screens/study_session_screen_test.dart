@@ -34,10 +34,7 @@ class _FakeCardRepository extends CardRepository {
   }
 
   @override
-  Future<Flashcard> update(Flashcard card) async {
-    updated.add(card);
-    return card;
-  }
+  Future<void> updateSchedule(Flashcard card) async => updated.add(card);
 }
 
 class _FakeReviewRepository extends ReviewRepository {

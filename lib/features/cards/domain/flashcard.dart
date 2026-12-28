@@ -155,6 +155,15 @@ class Flashcard extends Equatable {
       DatabaseConstants.colCreatedAt: createdAt.toUtc().toIso8601String(),
       DatabaseConstants.colUpdatedAt: updatedAt.toUtc().toIso8601String(),
       DatabaseConstants.colIsDeleted: isDeleted ? 1 : 0,
+      ...scheduleToMap(),
+      DatabaseConstants.colUserId: userId,
+      DatabaseConstants.colSyncStatus: syncStatus.name,
+    };
+  }
+
+  /// The columns of [toMap] that a review changes.
+  Map<String, dynamic> scheduleToMap() {
+    return {
       DatabaseConstants.colDueDate: dueDate.toUtc().toIso8601String(),
       DatabaseConstants.colStability: stability,
       DatabaseConstants.colDifficulty: difficulty,
@@ -165,8 +174,6 @@ class Flashcard extends Equatable {
       DatabaseConstants.colLastReview: lastReview?.toUtc().toIso8601String(),
       DatabaseConstants.colCardState: cardState.index,
       DatabaseConstants.colStep: step,
-      DatabaseConstants.colUserId: userId,
-      DatabaseConstants.colSyncStatus: syncStatus.name,
     };
   }
 

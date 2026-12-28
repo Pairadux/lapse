@@ -55,7 +55,7 @@ class StudySessionNotifier extends AsyncNotifier<StudySession?> {
 
     state = await AsyncValue.guard<StudySession?>(() async {
       final result = _service.rateCard(session, card, rating);
-      await ref.read(cardRepositoryProvider).update(result.updatedCard);
+      await ref.read(cardRepositoryProvider).updateSchedule(result.updatedCard);
       ref.invalidate(deckListProvider);
       return result.session;
     });
