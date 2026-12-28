@@ -159,13 +159,15 @@ class CardRepository {
     return rows.map(Flashcard.fromMap).toList();
   }
 
-  /// Returns the number of non-deleted cards due on each study day.
+  /// Returns the number of non-deleted cards due on each study day. New cards
+  /// aren't on a schedule yet, so they're left out.
   Future<Map<DateTime, int>> getDueDateCounts() async {
     final db = await _dbHelper.database;
     final rows = await db.rawQuery(
       'SELECT $_dueStudyDay AS day, COUNT(*) AS c '
       'FROM ${DatabaseConstants.tableCards} '
       'WHERE ${DatabaseConstants.colIsDeleted} = 0 '
+      'AND ${DatabaseConstants.colCardState} != ${CardState.newCard.index} '
       'GROUP BY day',
     );
     return {

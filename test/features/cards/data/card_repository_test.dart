@@ -400,6 +400,12 @@ void main() {
       expect(await cardRepo.getDistinctDueDates(), [day(1), day(2)]);
     });
 
+    test('new cards are not on the forecast', () async {
+      await cardRepo.create(makeCard(state: CardState.newCard));
+
+      expect(await cardRepo.getDueDateCounts(), isEmpty);
+    });
+
     test('reminder days start today', () async {
       await addCard('yesterday', days: 0, hour: 3);
       await addCard('today', days: 0, hour: 4);
