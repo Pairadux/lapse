@@ -171,7 +171,6 @@ void main() {
       final deck = await deckRepo.getAggregatedCounts('root');
       expect(decks.first.dueCount, 1);
       expect(deck.dueCount, 1);
-      expect(await cardRepo.countDueByDeckId('root'), 1);
     });
 
     test('excludes soft-deleted cards from counts', () async {

@@ -367,49 +367,6 @@ void main() {
     });
   });
 
-  group('countDueByDeckId', () {
-    test('returns count of cards due on or before cutoff', () async {
-      await insertParentDeck();
-      final now = DateTime.now();
-      final pastDue = now.subtract(const Duration(hours: 1));
-      final future = now.add(const Duration(days: 1));
-
-      await cardRepo.create(makeCard(id: 'c-past', dueDate: pastDue));
-      await cardRepo.create(makeCard(id: 'c-future', dueDate: future));
-      await cardRepo.create(makeCard(id: 'c-now', dueDate: now));
-
-      final count = await cardRepo.countDueByDeckId('deck-1');
-      expect(count, 2); // past + now, not future
-    });
-
-    test('returns 0 when no cards are due', () async {
-      await insertParentDeck();
-      final future = DateTime.now().add(const Duration(days: 7));
-
-      await cardRepo.create(makeCard(id: 'c1', dueDate: future));
-
-      final count = await cardRepo.countDueByDeckId('deck-1');
-      expect(count, 0);
-    });
-
-    test('excludes deleted cards from due count', () async {
-      await insertParentDeck();
-      final now = DateTime.now();
-
-      await cardRepo.create(makeCard(id: 'c1', dueDate: now));
-      await cardRepo.create(makeCard(id: 'c2', dueDate: now));
-      await cardRepo.delete('c1');
-
-      final count = await cardRepo.countDueByDeckId('deck-1');
-      expect(count, 1);
-    });
-
-    test('returns 0 for non-existent deck', () async {
-      final count = await cardRepo.countDueByDeckId('nonexistent');
-      expect(count, 0);
-    });
-  });
-
   group('study days with cards due', () {
     /// A card due at [hour] on the calendar date [days] from today's.
     Future<void> addCard(String id, {required int days, required int hour}) {

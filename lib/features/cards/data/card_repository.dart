@@ -112,18 +112,6 @@ class CardRepository {
     return result.first['c'] as int;
   }
 
-  /// Returns the number of non-deleted cards that are due now in [deckId].
-  Future<int> countDueByDeckId(String deckId) async {
-    final db = await _dbHelper.database;
-    final result = await db.rawQuery(
-      'SELECT COUNT(*) AS c FROM ${DatabaseConstants.tableCards} '
-      'WHERE ${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0 '
-      'AND ${DueRule.sql()}',
-      [deckId, ...DueRule(DateTime.now()).sqlArgs],
-    );
-    return result.first['c'] as int;
-  }
-
   /// Returns all non-deleted cards across all decks, ordered by creation time.
   Future<List<Flashcard>> getAllCards() async {
     final db = await _dbHelper.database;

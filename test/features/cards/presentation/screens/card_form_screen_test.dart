@@ -86,13 +86,6 @@ class _FakeCardRepository extends CardRepository {
   }
 
   @override
-  Future<int> countDueByDeckId(String deckId) {
-    throw UnimplementedError(
-      'Unexpected countDueByDeckId call in CardFormScreen tests',
-    );
-  }
-
-  @override
   Future<Map<DateTime, int>> getDueDateCounts() {
     throw UnimplementedError(
       'Unexpected getDueDateCounts call in CardFormScreen tests',
