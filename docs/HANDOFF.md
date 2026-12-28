@@ -6,8 +6,8 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover, #241), P2-14 (daily new-card limit, #242), P2-15 (study everything due, #243) and P2-16 (fix a card while studying, #244) are done too. P2-17a (deck search and a fixed header, #245) too. **P2-17b (select several cards) is next,** then P2-18, P2-19 and the optional P2-20.
-- **Checks on `main`:** analyzer clean, 543 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
+- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover, #241), P2-14 (daily new-card limit, #242), P2-15 (study everything due, #243) and P2-16 (fix a card while studying, #244) are done too. P2-17 (deck search and a fixed header, #245; selecting several cards, #246) too. **P2-18 (full backup and restore) is next,** then P2-19 and the optional P2-20.
+- **Checks on `main`:** analyzer clean, 555 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, and P2-14's shared count of new cards); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -18,15 +18,13 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- None. #245 was the last PR of the session, and no code for P2-17b has been written.
+- `feat/select-cards` (P2-17b), PR #246: ready, waiting for the owner's OK to merge.
 
 ## Next step
-1. **P2-17b: select several cards to move or delete.** The owner OKed starting it on 2026-12-28, then chose to do it with a new agent, so post the overview and begin.
-   - **Plan they agreed to:** a "Select" option in a card's menu (long-press or right-click), then tap the others and choose Move or Delete. On the deck page, in its search results, and in All cards.
-   - **The menu** is `ContextMenuRegion`. Its default items are shared with decks, so give cards their own list through `menuItems`. All cards has no card menu yet; `CardListItem` takes an `onLongPress` that nothing uses.
-   - **Saving:** move and delete exist for one card only (`DeckDetailNotifier.moveCard` / `deleteCard`, `CardRepository.delete`). Moving reads the row and writes all of it with `update`. For many cards, add repository writes that change only the deck, or only the deleted flag, in one transaction, and mark the cards pending so they sync.
-   - **Afterwards:** `schedulePush`, and refresh `deckListProvider`, `deckDetailProvider`, `filteredCardsProvider` and `allTagsProvider`. The deck search (`deckCardsProvider`) follows the deck page by itself.
-   - **Watch out:** the deck page loads 50 cards at a time, so a "select all" there must not mean only the loaded ones. `DeckPickerDialog.show` picks the target deck.
+1. **P2-18: full backup and restore,** including schedules and review history. Not OKed yet: post the overview and ask.
+   - **Settled already** (ROADMAP and DECISIONS, 2026-12-21): the file has a version number, and keeps a card's text apart from its schedule so it survives the Note/Card split. That split keeps every `card_id`, so the backup must too.
+   - **To settle with the owner first:** whether restoring replaces everything or merges into what's there, and what it does to the account when signed in.
+   - **Watch out:** the server keeps the newest edit by `updated_at` and prunes reviews past 10,000, so a restore that writes old times can lose to newer rows on the server.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).

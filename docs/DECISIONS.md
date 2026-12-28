@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — How selecting several cards works (P2-17)
+- **Decision:** Select is in a card's menu, on the deck page and in All cards, which now has the same menu. Ticks go by card id and stay when the search or filters change, so cards can be collected from several searches; the bar shows how many there are in all, also those out of sight. "Select all" adds what the list stands for: a deck's own cards, loaded or not, but not its sub-decks' (they aren't in the list), or everything that matches the search or filters.
+- **Decision:** while selecting, sub-decks, the breadcrumb, Study and the + button are off, and back stops selecting instead of leaving. There's no undo after deleting, only the question before it, as with one card.
+- **Decision:** moving and deleting write only the deck or the deleted flag, in one transaction (`CardRepository.moveAll` / `deleteAll`), and one card goes the same way as many. Cards deleted meanwhile, and those already in the target deck, are left alone.
+- **Why:** reorganizing means gathering cards that a single search doesn't find. Skipping rows that don't change keeps them from being uploaded again, and from counting as a newer edit than the other device's (P2-02). A shared path means a card's menu and the bar can't start to differ.
+
 ## 2026-12-28 — Searching a deck happens on its page (P2-17)
 - **Decision:** the deck page has its own search box, which covers its sub-decks too, instead of opening All cards with the deck picked. P2-17 is split: search and the fixed header first, selecting several cards after that.
 - **Why:** you stay in the deck, with its counts and Study button in view. All cards can only filter by top-level decks, so it couldn't be opened for a sub-deck without more work. The matching itself is shared (`CardSearch`), so both find the same cards.
