@@ -1,4 +1,5 @@
 import 'package:lapse/features/study/data/review_repository_provider.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_browser_screen.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
+import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/study/application/fsrs_service.dart';
 import 'package:lapse/features/study/domain/rating.dart';
@@ -55,14 +57,36 @@ class _FakeCardRepository extends CardRepository {
   }
 
   @override
-  Future<void> delete(String cardId) async =>
-      rows[cardId] = rows[cardId]!.copyWith(isDeleted: true);
+  Future<void> deleteAll(Iterable<String> cardIds) async {
+    for (final id in cardIds) {
+      rows[id] = rows[id]!.copyWith(isDeleted: true);
+    }
+  }
+
+  @override
+  Future<int> moveAll(Iterable<String> cardIds, String deckId) async {
+    for (final id in cardIds) {
+      rows[id] = rows[id]!.copyWith(deckId: deckId);
+    }
+    return cardIds.length;
+  }
 }
 
 class _FakeDeckRepository extends DeckRepository {
   @override
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async =>
       [];
+
+  @override
+  Future<List<Deck>> getAll() async => [
+    for (final id in ['d1', 'd2'])
+      Deck(
+        deckId: id,
+        deckName: 'Deck $id',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+  ];
 }
 
 class _FakeReviewRepository extends ReviewRepository {
@@ -221,6 +245,79 @@ void main() {
 
     expect(find.byType(CardBrowserScreen), findsOneWidget);
     expect(find.text('unwanted'), findsNothing);
+  });
+
+  group('the menu of a card', () {
+    Future<void> choose(WidgetTester tester, String front, String item) async {
+      await tester.tap(find.text(front), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('edits, moves and deletes it', (tester) async {
+      await pumpApp(tester);
+      final card = seed('one');
+      seed('two');
+      await openAllCards(tester);
+
+      await choose(tester, 'one', 'Edit');
+      expect(find.byType(CardFormScreen), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+
+      await choose(tester, 'one', 'Move');
+      expect(find.text('Deck d1 (current)'), findsOneWidget);
+      await tester.tap(find.text('Deck d2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Move'));
+      await tester.pumpAndSettle();
+      expect(repo.rows[card.cardId]!.deckId, 'd2');
+      expect(find.text('Moved 1 card'), findsOneWidget);
+      await settleToasts(tester);
+
+      await choose(tester, 'one', 'Delete');
+      expect(find.text('Delete card?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('one'), findsNothing);
+      expect(find.text('two'), findsOneWidget);
+    });
+
+    testWidgets('selects several, all matching the search at once', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      for (final front in ['eat', 'eaten', 'house']) {
+        seed(front);
+      }
+      await openAllCards(tester);
+
+      await choose(tester, 'house', 'Select');
+      await tester.enterText(find.byType(TextField), 'ea');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('eaten'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 selected'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('All Cards'), findsOneWidget, reason: 'back ends it');
+
+      await choose(tester, 'eat', 'Select');
+      await tester.tap(find.byTooltip('Select all'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(
+        [for (final card in await repo.getAllCards()) card.front],
+        ['house'],
+      );
+      expect(find.text('No cards found'), findsOneWidget);
+      expect(find.text('All Cards'), findsOneWidget);
+    });
   });
 
   testWidgets('saving a card that was deleted meanwhile says so and keeps the '

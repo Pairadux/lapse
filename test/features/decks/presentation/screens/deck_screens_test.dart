@@ -7,6 +7,8 @@ import 'package:lapse/core/routing/route_observer.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/widgets/deck_picker_dialog.dart';
+import 'package:lapse/core/widgets/speed_dial_fab.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
@@ -41,6 +43,9 @@ class _FakeDeckRepository extends DeckRepository {
 
   @override
   Future<Deck?> getById(String deckId) async => _deck;
+
+  @override
+  Future<List<Deck>> getAll() async => [_deck, _child];
 
   @override
   Future<List<Deck>> getAncestors(String deckId) async => [];
@@ -87,10 +92,31 @@ class _FakeCardRepository extends CardRepository {
     back: 'Eat',
   );
   final List<String> deleted = [];
+  bool failToMove = false;
+
+  List<String> frontsIn(Deck deck) => [
+    for (final card in _cards)
+      if (card.deckId == deck.deckId) card.front,
+  ];
 
   @override
   Future<void> deleteAll(Iterable<String> cardIds) async =>
       deleted.addAll(cardIds);
+
+  @override
+  Future<int> moveAll(Iterable<String> cardIds, String deckId) async {
+    if (failToMove) throw StateError('disk full');
+    final moving = {
+      for (final card in [..._cards, _inChild])
+        if (cardIds.contains(card.cardId) && card.deckId != deckId) card.cardId,
+    };
+    for (var i = 0; i < _cards.length; i++) {
+      if (moving.contains(_cards[i].cardId)) {
+        _cards[i] = _cards[i].copyWith(deckId: deckId);
+      }
+    }
+    return moving.length;
+  }
 
   @override
   Future<List<Flashcard>> getByDeckIds(List<String> deckIds) async => [
@@ -110,7 +136,9 @@ class _FakeCardRepository extends CardRepository {
   }) async {
     if (offset != null && offset > 0) await holdNextPage?.future;
     return _cards
-        .where((card) => !deleted.contains(card.cardId))
+        .where(
+          (card) => card.deckId == deckId && !deleted.contains(card.cardId),
+        )
         .skip(offset ?? 0)
         .take(limit ?? _cards.length)
         .toList();
@@ -510,6 +538,173 @@ void main() {
       expect(h.cards.deleted, hasLength(1));
       expect(find.textContaining('card 1'), findsNothing);
       expect(find.textContaining('card 2'), findsOneWidget);
+    });
+  });
+
+  group('selecting cards', () {
+    Finder card(int number) => find.textContaining('card $number  ');
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> startWith(WidgetTester tester, Finder finder) async {
+      await tester.longPress(finder);
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Select'));
+    }
+
+    /// Picks [deck] in the dialog that asks where to move cards.
+    Future<void> moveTo(WidgetTester tester, Deck deck) async {
+      await tap(tester, find.byTooltip('Move'));
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(DeckPickerDialog),
+          matching: find.text(deck.deckName),
+        ),
+      );
+      await tap(tester, find.widgetWithText(FilledButton, 'Move'));
+    }
+
+    /// Lets toasts close, so the next test can show one.
+    Future<void> settleToasts(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('deletes the ticked ones after asking once', (tester) async {
+      final h = await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      await startWith(tester, card(0));
+      expect(find.text('1 selected'), findsOneWidget);
+      await tap(tester, card(1));
+      await tap(tester, card(2));
+      await tap(tester, card(1));
+      expect(find.text('2 selected'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsNWidgets(2));
+
+      await tap(tester, find.byTooltip('Delete'));
+      expect(find.text('Delete 2 cards?'), findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+      expect(find.text('2 selected'), findsOneWidget, reason: 'still ticked');
+      expect(h.cards.deleted, isEmpty);
+
+      await tap(tester, find.byTooltip('Delete'));
+      await tap(tester, find.widgetWithText(TextButton, 'Delete'));
+      expect(h.cards.deleted, hasLength(2));
+      expect(h.pushes, 1);
+      expect(card(0), findsNothing);
+      expect(card(1), findsOneWidget);
+      expect(card(2), findsNothing);
+      expect(find.textContaining('selected'), findsNothing);
+    });
+
+    testWidgets('all of them includes those not loaded, but no sub-decks', (
+      tester,
+    ) async {
+      final h = await _pumpDeckList(tester, cards: 120);
+      await _openDeck(tester);
+      expect(h.loadedCards, 50);
+
+      await startWith(tester, card(0));
+      await tap(tester, find.byTooltip('Select all'));
+      expect(find.text('120 selected'), findsOneWidget);
+
+      await moveTo(tester, _child);
+      expect(h.cards.frontsIn(_deck), isEmpty);
+      expect(h.cards.frontsIn(_child), hasLength(120));
+      expect(h.pushes, 1);
+      expect(find.text('Moved 120 cards'), findsOneWidget);
+      expect(find.textContaining('selected'), findsNothing);
+      await settleToasts(tester);
+    });
+
+    testWidgets('collects from several searches', (tester) async {
+      final h = await _pumpDeckList(tester, cards: 120);
+      await _openDeck(tester);
+      await tap(tester, find.byTooltip('Search cards'));
+      Future<void> search(String text) async {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pumpAndSettle();
+      }
+
+      await search('card 117');
+      await startWith(tester, card(117));
+      await search('card 11');
+      await tap(tester, find.byTooltip('Select all'));
+      expect(find.text('11 selected'), findsOneWidget, reason: '11, 110–119');
+      await search('食べ');
+      await tap(tester, find.textContaining('食べる'));
+      expect(find.text('12 selected'), findsOneWidget);
+
+      await moveTo(tester, _child);
+      expect(h.cards.frontsIn(_child), [
+        'card 11',
+        for (var i = 110; i < 120; i++) 'card $i',
+      ]);
+      expect(
+        find.text('Moved 11 cards'),
+        findsOneWidget,
+        reason: 'one was there already',
+      );
+      await settleToasts(tester);
+    });
+
+    testWidgets('keeps them ticked if moving fails', (tester) async {
+      final h = await _pumpDeckList(tester);
+      h.cards.failToMove = true;
+      await _openDeck(tester);
+      await startWith(tester, card(0));
+
+      await moveTo(tester, _child);
+
+      expect(find.textContaining('disk full'), findsOneWidget);
+      expect(find.text('1 selected'), findsOneWidget);
+      await settleToasts(tester);
+    });
+
+    testWidgets('a stray tap goes nowhere', (tester) async {
+      final h = await _pumpDeckList(tester);
+      h.decks.due = 1;
+      await _openDeck(tester);
+      await startWith(tester, card(0));
+
+      expect(find.byType(SpeedDialFab), findsNothing);
+      for (final text in ['Verbs', 'Home', 'Study']) {
+        await tester.tap(find.text(text), warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('1 selected'), findsOneWidget);
+    });
+
+    testWidgets('back, close, or unticking the last one ends it', (
+      tester,
+    ) async {
+      await _pumpDeckList(tester);
+      await _openDeck(tester);
+
+      for (final end in [
+        () => tester.binding.handlePopRoute(),
+        () => tester.tap(find.byTooltip('Stop selecting')),
+        () => tester.tap(card(0)),
+      ]) {
+        await startWith(tester, card(0));
+        expect(find.text('1 selected'), findsOneWidget);
+        await end();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('selected'), findsNothing);
+        expect(find.byType(DeckDetailScreen), findsOneWidget);
+        expect(find.byType(SpeedDialFab), findsOneWidget);
+      }
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(DeckDetailScreen), findsNothing);
     });
   });
 

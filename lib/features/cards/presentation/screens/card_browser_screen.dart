@@ -3,14 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
+import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/presentation/card_actions.dart';
 import 'package:lapse/features/cards/presentation/models/card_browser_filters.dart';
+import 'package:lapse/features/cards/presentation/models/card_selection.dart';
 import 'package:lapse/features/cards/presentation/providers/all_tags_provider.dart';
 import 'package:lapse/features/cards/presentation/providers/card_browser_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_browser_filter_panel.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_selection_bar.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/core/utils/count_label.dart';
 
@@ -24,6 +29,7 @@ class CardBrowserScreen extends ConsumerStatefulWidget {
 class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
   final _searchController = TextEditingController();
   bool _showFilters = false;
+  CardSelection _selection = const CardSelection();
 
   late CardBrowserFilters _filters;
 
@@ -45,13 +51,55 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
     });
   }
 
+  void _select(CardSelection selection) =>
+      setState(() => _selection = selection);
+
+  void _stopSelecting() => _select(const CardSelection());
+
+  Future<void> _openCard(Flashcard card) async {
+    await context.push(Routes.cardPath(card.deckId, card.cardId), extra: card);
+    if (!mounted) return;
+    ref.invalidate(filteredCardsProvider);
+    ref.invalidate(allTagsProvider);
+  }
+
+  void _handleCardAction(Flashcard card, CardAction action) {
+    switch (action) {
+      case CardAction.edit:
+        _openCard(card);
+      case CardAction.delete:
+        deleteCards(context, ref, [card]);
+      case CardAction.move:
+        moveCards(context, ref, [card]);
+      case CardAction.select:
+        _select(_selection.toggle(card));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_selection.isActive,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _stopSelecting();
+    },
+    child: _buildScaffold(context),
+  );
+
+  Widget _buildScaffold(BuildContext context) {
     final filteredCards = ref.watch(filteredCardsProvider(_filters));
     final decksAsync = ref.watch(deckListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('All Cards')),
+      appBar: _selection.isActive
+          ? CardSelectionBar(
+              selection: _selection,
+              onSelectAll: switch (filteredCards.value) {
+                null => null,
+                final cards => () => _select(_selection.addAll(cards)),
+              },
+              onClose: _stopSelecting,
+            )
+          : AppBar(title: const Text('All Cards')),
       body: Column(
         children: [
           CardSearchField(
@@ -165,17 +213,20 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                   itemCount: cards.length,
                   itemBuilder: (context, index) {
                     final card = cards[index];
-                    return CardListItem(
-                      card: card,
-                      onTap: () async {
-                        await context.push(
-                          Routes.cardPath(card.deckId, card.cardId),
-                          extra: card,
-                        );
-                        if (!mounted) return;
-                        ref.invalidate(filteredCardsProvider);
-                        ref.invalidate(allTagsProvider);
-                      },
+                    final selecting = _selection.isActive;
+                    return ContextMenuRegion(
+                      menuItems: cardMenuItems,
+                      onAction: selecting
+                          ? null
+                          : (CardAction action) =>
+                                _handleCardAction(card, action),
+                      child: CardListItem(
+                        card: card,
+                        selected: _selection.stateOf(card),
+                        onTap: () => selecting
+                            ? _select(_selection.toggle(card))
+                            : _openCard(card),
+                      ),
                     );
                   },
                 );

@@ -12,11 +12,15 @@ import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/widgets/empty_state_widget.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
+import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/card_search.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/cards/presentation/card_actions.dart';
+import 'package:lapse/features/cards/presentation/models/card_selection.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_row_end.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_selection_bar.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
@@ -57,6 +61,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   final ScrollController _cardsScrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
+  CardSelection _selection = const CardSelection();
 
   @override
   void initState() {
@@ -244,13 +249,41 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
         deleteCards(context, ref, [card]);
       case CardAction.move:
         moveCards(context, ref, [card]);
+      case CardAction.select:
+        _select(_selection.toggle(card));
     }
   }
+
+  void _select(CardSelection selection) =>
+      setState(() => _selection = selection);
+
+  void _stopSelecting() => _select(const CardSelection());
+
+  /// Ticks everything the list stands for: what the search found, or all of the
+  /// deck's own cards, including those that aren't loaded yet.
+  Future<void> _selectAll() async {
+    final cards = _searchController.text.isEmpty
+        ? await ref.read(cardRepositoryProvider).getByDeckId(widget.deckId)
+        : _found(await ref.read(deckCardsProvider(widget.deckId).future));
+    if (!mounted || !_selection.isActive) return;
+    _select(_selection.addAll(cards));
+  }
+
+  List<Flashcard> _found(List<Flashcard> cards) =>
+      cards.where(CardSearch(_searchController.text).matches).toList();
 
   // ── Build ───────────────────────────────────────────────────────
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_selection.isActive,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _stopSelecting();
+    },
+    child: _buildPage(),
+  );
+
+  Widget _buildPage() {
     final asyncDetail = ref.watch(deckDetailProvider(widget.deckId));
 
     return asyncDetail.when(
@@ -293,45 +326,56 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     DeckDetailState? detail,
     required Widget body,
   }) {
+    final selecting = _selection.isActive;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(deckName),
-        actions: [
-          IconButton(
-            icon: Icon(_isSearching ? Icons.search_off : Icons.search),
-            tooltip: _isSearching ? 'Close search' : 'Search cards',
-            onPressed: detail == null ? null : _toggleSearch,
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: deck == null
-                ? null
-                : () => context.push(
-                    Routes.deckEditPath(widget.deckId),
-                    extra: deck,
-                  ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: detail == null ? null : () => _deleteDeck(detail),
-          ),
-        ],
-      ),
+      appBar: selecting
+          ? CardSelectionBar(
+              selection: _selection,
+              onSelectAll: _selectAll,
+              onClose: _stopSelecting,
+            )
+          : AppBar(
+              title: Text(deckName),
+              actions: [
+                IconButton(
+                  icon: Icon(_isSearching ? Icons.search_off : Icons.search),
+                  tooltip: _isSearching ? 'Close search' : 'Search cards',
+                  onPressed: detail == null ? null : _toggleSearch,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: deck == null
+                      ? null
+                      : () => context.push(
+                          Routes.deckEditPath(widget.deckId),
+                          extra: deck,
+                        ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: detail == null ? null : () => _deleteDeck(detail),
+                ),
+              ],
+            ),
       body: body,
-      floatingActionButton: SpeedDialFab(
-        actions: [
-          SpeedDialAction(
-            icon: Icons.style_outlined,
-            label: 'New Card',
-            onPressed: () => context.push(Routes.cardNewPath(widget.deckId)),
-          ),
-          SpeedDialAction(
-            icon: Icons.folder_outlined,
-            label: 'New Deck',
-            onPressed: () => context.push(Routes.deckNew, extra: widget.deckId),
-          ),
-        ],
-      ),
+      floatingActionButton: selecting
+          ? null
+          : SpeedDialFab(
+              actions: [
+                SpeedDialAction(
+                  icon: Icons.style_outlined,
+                  label: 'New Card',
+                  onPressed: () =>
+                      context.push(Routes.cardNewPath(widget.deckId)),
+                ),
+                SpeedDialAction(
+                  icon: Icons.folder_outlined,
+                  label: 'New Deck',
+                  onPressed: () =>
+                      context.push(Routes.deckNew, extra: widget.deckId),
+                ),
+              ],
+            ),
     );
   }
 
@@ -366,7 +410,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
           totalCardCount: detail.totalCardCount,
           totalDueCount: detail.totalDueCount,
           totalNewCount: detail.totalNewCount,
-          onStudy: () => _study(detail),
+          onStudy: _selection.isActive ? null : () => _study(detail),
         ),
         if (_isSearching)
           CardSearchField(
@@ -390,8 +434,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       loading: () => const AppLoadingIndicator(),
       error: (e, _) => Center(child: Text('Failed to search: $e')),
       data: (cards) {
-        final search = CardSearch(_searchController.text);
-        final found = cards.where(search.matches).toList();
+        final found = _found(cards);
         if (found.isEmpty) {
           return const EmptyStateWidget(
             icon: Icons.search_off,
@@ -424,35 +467,37 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       controller: _cardsScrollController,
       slivers: [
         if (hasChildren) ...[
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final child = detail.children[index];
-                return ContextMenuRegion(
-                  menuItems: deckMenuItems,
-                  onAction: (action) =>
-                      _handleDeckContextAction(child.deck, action),
-                  child: DeckCard(
-                    deck: child.deck,
-                    cardCount: child.cardCount,
-                    dueCount: child.dueCount,
-                    newCount: child.newCount,
-                    onTap: () {
-                      context.push(
-                        Routes.deckPath(child.deck.deckId),
-                        extra: {
-                          'deck': child.deck,
-                          'ancestors': [...detail.ancestors, detail.deck],
-                          'cardCount': child.cardCount,
-                          'dueCount': child.dueCount,
-                          'newCount': child.newCount,
-                        },
-                      );
-                    },
-                  ),
-                );
-              }, childCount: detail.children.length),
+          _dimWhileSelecting(
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final child = detail.children[index];
+                  return ContextMenuRegion(
+                    menuItems: deckMenuItems,
+                    onAction: (action) =>
+                        _handleDeckContextAction(child.deck, action),
+                    child: DeckCard(
+                      deck: child.deck,
+                      cardCount: child.cardCount,
+                      dueCount: child.dueCount,
+                      newCount: child.newCount,
+                      onTap: () {
+                        context.push(
+                          Routes.deckPath(child.deck.deckId),
+                          extra: {
+                            'deck': child.deck,
+                            'ancestors': [...detail.ancestors, detail.deck],
+                            'cardCount': child.cardCount,
+                            'dueCount': child.dueCount,
+                            'newCount': child.newCount,
+                          },
+                        );
+                      },
+                    ),
+                  );
+                }, childCount: detail.children.length),
+              ),
             ),
           ),
           if (hasCards)
@@ -499,6 +544,15 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     );
   }
 
+  /// Dims [sliver] while cards are being selected, and ignores taps on it.
+  Widget _dimWhileSelecting(Widget sliver) => SliverIgnorePointer(
+    ignoring: _selection.isActive,
+    sliver: SliverOpacity(
+      opacity: _selection.isActive ? 0.5 : 1,
+      sliver: sliver,
+    ),
+  );
+
   // ── Header (breadcrumb + stats) ─────────────────────────────────
 
   Widget _buildHeader({
@@ -511,7 +565,10 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   }) {
     return Column(
       children: [
-        _buildBreadcrumb(ancestors: ancestors, deckName: deckName),
+        IgnorePointer(
+          ignoring: _selection.isActive,
+          child: _buildBreadcrumb(ancestors: ancestors, deckName: deckName),
+        ),
         StudySummaryRow(
           cardCount: totalCardCount,
           dueCount: totalDueCount,
@@ -579,51 +636,58 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   }
 
   Widget _buildCardItem(Flashcard card) {
+    final selecting = _selection.isActive;
+    final selected = _selection.stateOf(card);
     return ContextMenuRegion(
       menuItems: cardMenuItems,
-      onAction: (action) => _handleCardAction(card, action),
-      child: InkWell(
-        onTap: () => _openCard(card),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
+      onAction: selecting
+          ? null
+          : (CardAction action) => _handleCardAction(card, action),
+      child: Semantics(
+        selected: selected,
+        child: Material(
+          color: selected ?? false
+              ? CardRowEnd.selectedColor
+              : Colors.transparent,
+          child: InkWell(
+            onTap: () =>
+                selecting ? _select(_selection.toggle(card)) : _openCard(card),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.lg,
+                vertical: Spacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
                       TextSpan(
-                        text: withoutFurigana(card.front),
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        children: [
+                          TextSpan(
+                            text: withoutFurigana(card.front),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          TextSpan(
+                            text: '  →  ',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.textTertiary),
+                          ),
+                          TextSpan(
+                            text: withoutFurigana(card.back),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.textSecondary),
+                          ),
+                        ],
                       ),
-                      TextSpan(
-                        text: '  →  ',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                      TextSpan(
-                        text: withoutFurigana(card.back),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                  const SizedBox(width: Spacing.sm),
+                  CardRowEnd(selected: selected, size: 20),
+                ],
               ),
-              const SizedBox(width: Spacing.sm),
-              const Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: AppColors.textTertiary,
-              ),
-            ],
+            ),
           ),
         ),
       ),

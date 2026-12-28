@@ -14,13 +14,14 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum CardAction { edit, delete, move }
+enum CardAction { edit, delete, move, select }
 
 /// The menu of a card in a list.
 final List<PopupMenuEntry<CardAction>> cardMenuItems = [
   contextMenuItem(CardAction.edit, Icons.edit_outlined, 'Edit'),
   contextMenuItem(CardAction.delete, Icons.delete_outline, 'Delete'),
   contextMenuItem(CardAction.move, Icons.folder_open_outlined, 'Move'),
+  contextMenuItem(CardAction.select, Icons.check_circle_outline, 'Select'),
 ];
 
 /// Asks for a deck and moves [cards] there. Returns false if it was cancelled
