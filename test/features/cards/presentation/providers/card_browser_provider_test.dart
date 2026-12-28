@@ -15,12 +15,12 @@ class _FakeCardRepository extends CardRepository {
 }
 
 /// A card whose every sortable value grows with [rank].
-Flashcard _card(int rank) {
+Flashcard _card(int rank, {String? front}) {
   final date = DateTime.utc(2026, 1, rank);
   return Flashcard(
     cardId: 'card-$rank',
     deckId: 'd1',
-    front: '$rank',
+    front: front ?? '$rank',
     back: 'back',
     createdAt: date,
     updatedAt: date,
@@ -37,19 +37,25 @@ Flashcard _card(int rank) {
 }
 
 void main() {
-  Future<List<String>> sorted(CardBrowserFilters filters) async {
+  Future<List<String>> frontsOf(
+    List<Flashcard> cards,
+    CardBrowserFilters filters,
+  ) async {
     final container = ProviderContainer(
       overrides: [
         cardRepositoryProvider.overrideWith(
-          (ref) => _FakeCardRepository([_card(2), _card(3), _card(1)]),
+          (ref) => _FakeCardRepository(cards),
         ),
       ],
     );
     addTearDown(container.dispose);
     container.listen(filteredCardsProvider(filters), (_, _) {});
-    final cards = await container.read(filteredCardsProvider(filters).future);
-    return [for (final card in cards) card.front];
+    final found = await container.read(filteredCardsProvider(filters).future);
+    return [for (final card in found) card.front];
   }
+
+  Future<List<String>> sorted(CardBrowserFilters filters) =>
+      frontsOf([_card(2), _card(3), _card(1)], filters);
 
   for (final field in CardSortBy.values) {
     test('${field.label} sorts the way the order says', () async {
@@ -77,5 +83,15 @@ void main() {
     const oldestFirst = CardBrowserFilters(sortBy: CardSortBy.created);
 
     expect(oldestFirst.sortedBy(CardSortBy.created), oldestFirst);
+  });
+
+  test('search ignores furigana, in cards and in what is typed', () async {
+    final cards = [_card(1, front: '食[た]べる'), _card(2, front: '飲[の]む')];
+
+    for (final query in ['食べる', '食[た]べる', '食べ']) {
+      expect(await frontsOf(cards, CardBrowserFilters(searchQuery: query)), [
+        '食[た]べる',
+      ], reason: query);
+    }
   });
 }

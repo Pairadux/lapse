@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana.dart';
 
 class CardListItem extends StatelessWidget {
   final Flashcard card;
@@ -27,13 +28,13 @@ class CardListItem extends StatelessWidget {
         vertical: Spacing.sm,
       ),
       title: Text(
-        card.front,
+        withoutFurigana(card.front),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodyMedium,
       ),
       subtitle: Text(
-        card.back,
+        withoutFurigana(card.back),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall,

@@ -18,6 +18,7 @@ import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../auth/application/auth_service.dart';
+import '../../../cards/domain/furigana.dart';
 import '../../../decks/presentation/providers/deck_list_provider.dart';
 import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
@@ -1193,7 +1194,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    r.label.isEmpty ? r.kind : '${r.kind}: ${r.label}',
+                    r.label.isEmpty
+                        ? r.kind
+                        : '${r.kind}: ${withoutFurigana(r.label)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

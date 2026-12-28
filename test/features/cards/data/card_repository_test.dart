@@ -539,4 +539,37 @@ void main() {
       expect(due.map((c) => c.cardId).toList(), ['c1', 'c3', 'c2']);
     });
   });
+
+  group('frontExistsInDeck', () {
+    setUp(insertParentDeck);
+
+    Future<bool> exists(String front, {String? excludeCardId}) =>
+        cardRepo.frontExistsInDeck(
+          front: front,
+          deckId: 'deck-1',
+          excludeCardId: excludeCardId,
+        );
+
+    test('ignores case and surrounding spaces', () async {
+      await cardRepo.create(makeCard(front: 'Hablar'));
+
+      expect(await exists(' hablar '), isTrue);
+      expect(await exists('comer'), isFalse);
+      expect(await exists('hablar', excludeCardId: 'card-1'), isFalse);
+    });
+
+    test('ignores deleted cards', () async {
+      await cardRepo.create(makeCard(front: 'Hablar'));
+      await cardRepo.delete('card-1');
+
+      expect(await exists('Hablar'), isFalse);
+    });
+
+    test('ignores furigana unless the readings differ', () async {
+      await cardRepo.create(makeCard(front: '辛[から]い'));
+
+      expect(await exists('辛い'), isTrue);
+      expect(await exists('辛[つら]い'), isFalse);
+    });
+  });
 }

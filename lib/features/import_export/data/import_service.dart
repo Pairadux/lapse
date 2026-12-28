@@ -3,6 +3,7 @@ import 'package:csv/csv.dart';
 import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 
@@ -24,8 +25,8 @@ class DeckImportService {
   /// null) would do, without writing anything.
   ///
   /// When [skipDuplicates] is true, a card is left out if its front is
-  /// already in its deck or comes earlier in [parsed]. Fronts are compared
-  /// exactly.
+  /// already in its deck or comes earlier in [parsed]. Fronts are compared as
+  /// [isSameCardText] does, and differ if their case does.
   Future<ImportPlan> plan(
     ParsedImport parsed, {
     String? parentDeckId,
@@ -59,15 +60,15 @@ class DeckImportService {
     var duplicates = 0;
     // Fronts already in each deck, plus each one planned, so a card
     // repeated in the file counts as a duplicate too.
-    final seenFronts = <String, Set<String>>{};
+    final seenFronts = <String, _SeenFronts>{};
     for (final card in parsed.cards) {
       final deckId = await existingId(card.path);
       if (skipDuplicates) {
         final fronts = seenFronts[card.path] ??= deckId == null
-            ? <String>{}
-            : (await _cardRepository.getByDeckId(
-                deckId,
-              )).map((c) => c.front).toSet();
+            ? _SeenFronts(const [])
+            : _SeenFronts(
+                (await _cardRepository.getByDeckId(deckId)).map((c) => c.front),
+              );
         if (!fronts.add(card.front)) {
           duplicates++;
           continue;
@@ -426,6 +427,25 @@ class DeckImportService {
       return 'back is longer than ${Flashcard.maxTextLength} characters';
     }
     return null;
+  }
+}
+
+/// The fronts a deck has so far, for finding duplicates.
+class _SeenFronts {
+  _SeenFronts(Iterable<String> fronts) {
+    fronts.forEach(add);
+  }
+
+  /// Keyed by the text without furigana, so that only fronts that could be
+  /// the same are compared.
+  final _byPlainText = <String, Set<String>>{};
+
+  /// Adds [front], and returns whether it was new.
+  bool add(String front) {
+    final similar = _byPlainText[withoutFurigana(front)] ??= {};
+    final isNew = !similar.any((other) => isSameCardText(other, front));
+    similar.add(front);
+    return isNew;
   }
 }
 
