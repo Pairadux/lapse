@@ -229,6 +229,30 @@ void main() {
     tester.testTextInput.unregister();
     expect(find.textContaining('Card 1 front'), findsNothing);
     await shot(tester, '13_deck_search');
+
+    // Tick the card found, then the whole deck, and move it all: 200 cards,
+    // of which the page has loaded 50.
+    await tester.longPress(find.textContaining('Card 187 front'));
+    await pumpUntil(tester, find.text('Select'));
+    await tester.tap(find.text('Select'));
+    await pumpUntil(tester, find.text('1 selected'));
+    await tester.tap(find.byIcon(Icons.clear));
+    await pumpUntil(tester, find.textContaining('Card 1 front'));
+    await tester.tap(find.textContaining('Card 1 front'));
+    await pumpUntil(tester, find.text('2 selected'));
+    await shot(tester, '14_select_cards');
+    await tester.tap(find.byTooltip('Select all'));
+    await pumpUntil(tester, find.text('200 selected'));
+    await tester.tap(find.byTooltip('Move'));
+    await pumpUntil(tester, find.text('Smoke'));
+    await tester.tap(find.text('Smoke'));
+    await settle(tester);
+    await shot(tester, '15_move_cards');
+    await tester.tap(find.widgetWithText(FilledButton, 'Move'));
+    await pumpUntil(tester, find.text('Moved 200 cards'));
+    await pumpUntil(tester, find.text('No cards yet'));
+    await shot(tester, '16_cards_moved');
+    await pumpUntil(tester, find.text('Moved 200 cards'), gone: true);
     await tester.pageBack();
     await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
 
