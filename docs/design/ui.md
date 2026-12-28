@@ -12,7 +12,7 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - Horizontal 3D flip (~250ms) reveals the answer.
 
 **Touch (iOS/Android):**
-- Tap to flip, then swipe to rate. Swiping before the flip does nothing.
+- Tap to flip, then swipe to rate. Swiping before the flip does nothing. After the first flip, tapping turns the card back and forth, and it can be rated from either side (P2-19).
 - Right = Good (green), Left = Hard (amber), Up = Easy (blue), Down = Again (red).
 - The card follows the finger with slight rotation and scale; 25% of the screen commits the swipe. A colored rating label fades in at the card edge while dragging.
 - Haptics: light on flip, medium on swipe commit or button press.
@@ -21,7 +21,9 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - Long text shrinks until the card doesn't scroll, from the normal 24 px down to 15 px (`ShrinkTextToFit`). Text that is already smaller, such as code, keeps its size (P2-10).
 - A card too long even for that scrolls. Up at its end is still Easy, and down at its top is still Again; a swipe that starts anywhere else only scrolls, even past the edge (`SwipeFromScrollEdge`).
 
-**Desktop:** Space flips, 1–4 rate, plus a button row. The card slides off-screen on rate.
+**Desktop:** Space flips, either way, and 1–4 rate, plus a button row. As on phones, rating needs one look at the answer first. The card slides off-screen on rate.
+
+**Progress bar:** the bright part is the cards that are finished, the dim part behind it those rated at least once (`SessionProgressBar`, P2-19).
 
 **Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on "Session Complete!" and after leaving the app and coming back (P2-03).
 

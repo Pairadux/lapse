@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-28 — A card can be rated from either side, after one look at the answer (P2-19)
+- **Decision:** the first flip unlocks rating for that card, and it stays unlocked when the card is turned back. Each card starts over on its question, also one that comes back in the session or through undo.
+- **Decision:** how many cards were seen is worked out from the session (`StudySession.unseen`) instead of kept in a set of its own, as #167 suggested.
+- **Why:** rating "Again" without looking would save a tap, but it skips the moment you learn from, and a stray swipe on a question would count as a review. Undo and deleting a card already restore or change the session, so a count taken from it can't get out of step.
+
 ## 2026-12-28 — A restore adds what's missing and never deletes (P2-18)
 - **Decision** (owner, 2026-12-28): restoring brings back decks, cards and reviews that aren't on the device, deleted ones included. Of a deck or card that's still here, the version edited last stays. To go back to exactly the backup, use Delete all study data first, then restore.
 - **Decision:** when signed in, the app syncs before it works out what's missing, and restores nothing if that fails. What it restores syncs like any other edit.

@@ -6,8 +6,8 @@
 
 ## Where things stand
 - **Fixes from the 2026-12-21 review:** all done, P2-01 to P2-11 (the last is #236).
-- **Features for 1.0:** P2-12 (Japanese text, #237, and readable quotes, #238) and P2-21 (tags, #239) are done. P2-13 (day rollover, #241), P2-14 (daily new-card limit, #242), P2-15 (study everything due, #243) and P2-16 (fix a card while studying, #244) are done too. P2-17 (deck search and a fixed header, #245; selecting several cards, #246) and P2-18 (backup and restore, #247) too. **P2-19 (study screen polish) is next,** then the optional P2-20.
-- **Checks on `main`:** analyzer clean, 578 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
+- **Features for 1.0:** P2-12 to P2-19 and P2-21 are done (#237 to #248; the ROADMAP has each). **Only the optional P2-20 (basic stats) is left** before Phase 3.
+- **Checks on `main`:** analyzer clean, 588 app tests and `just smoke` pass. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The phone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds 16 decks, 215 cards, 0 reviews and 0 session summaries; `min_app_version` is 0.6.1.
 - **The owner's desktop is signed out** (the session expired before 2026-12-17), and its real database hasn't been opened with P2-06's code yet. It holds 23 reviews waiting to upload, which the local v8 migration corrects at the next start (v9, for tags, runs right after it). The owner doesn't need them kept (2026-12-22), so they can be wiped if they get in the way. Backups next to `~/.local/share/co.lapseapp.lapse/lapse.db`: `.bak-pre-v6-2026-12-17` and `.bak-pre-v8-2026-12-22`; both can go once the reviews have reached the server.
@@ -18,12 +18,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland; runs Lapse from source, not installed) and iPhone.
 
 ## Active work
-- `feat/backup-restore` (P2-18), PR #247: ready, waiting for the owner's OK to merge.
+- `feat/study-screen-polish` (P2-19), PR #248: ready, waiting for the owner's OK to merge.
 
 ## Next step
-1. **P2-19: study screen polish.** Not OKed yet: post the overview and ask.
-   - **#128:** after the first flip, tapping turns the card back and forth, and it can be rated from either side: by swipe on a phone, with the keys or buttons on the desktop. Before the first flip nothing changes: a swipe does nothing.
-   - **#167:** behind the session's progress bar, a dim one that shows how many different cards were seen. The issue describes it in detail; an undo has to take a card back out.
+1. **Ask the owner: P2-20 or Phase 3?** P2-20 is optional: reviews done today and a streak, both counted from the review history. Count days with `StudyDay`; the history holds only the newest 10,000 reviews, which limits how far back a streak can go. Phase 3 is the 1.0 release and needs its own OK. 1.0 also needs P1-12, P1-14 and, last, P1-11.
 2. **When the owner has signed in on the desktop** (they'll open the app from `main` once, then sign in, from home; not urgent; since P2-09 the home screen should show the warning icon until then): check on the server that 23 reviews arrived, 8 of them in state 0 (new), and check P1-14 (Realtime). The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
 3. Waiting on the owner, whenever they have time:
    - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`).
