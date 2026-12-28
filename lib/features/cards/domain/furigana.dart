@@ -32,6 +32,11 @@ const furiganaPattern = '(?:$_afterJapanese )?($_base)\\[($_kana)\\]';
 
 final _furigana = RegExp(furiganaPattern);
 
+/// A word with its reading between brackets that match the expressions [open]
+/// and [close], in the same groups as [furiganaPattern].
+RegExp readingBetween(String open, String close) =>
+    RegExp('($_base)$open($_kana)$close');
+
 /// [text] as it reads without its furigana: `食[た]べる` becomes `食べる`.
 ///
 /// Anything that lists, searches or compares card text goes through this.

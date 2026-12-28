@@ -7,6 +7,7 @@ import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 class _FakeCardRepository extends CardRepository {
@@ -19,6 +20,8 @@ class _FakeCardRepository extends CardRepository {
   final Map<String, List<Flashcard>> _cardsByDeck;
 
   int countInDeck(String deckId) => _cardsByDeck[deckId]?.length ?? 0;
+
+  Flashcard cardIn(String deckId) => _cardsByDeck[deckId]!.single;
 
   @override
   Future<Flashcard> create(Flashcard card, {Transaction? txn}) async {
@@ -194,6 +197,8 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
   });
 
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   tearDownAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
@@ -303,6 +308,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('line one\nline two', findRichText: true), findsOneWidget);
+  });
+
+  group('furigana', () {
+    Future<Flashcard> createCard(WidgetTester tester, String front) async {
+      final repo = _FakeCardRepository();
+      await _pumpCardForm(tester, deckId: 'd1', repo: repo);
+      await tester.enterText(_frontFieldFinder(), front);
+      await tester.enterText(_backFieldFinder(), '御飯（ごはん）');
+      await tester.tap(
+        find.widgetWithText(OutlinedButton, 'Save & Add Another'),
+      );
+      await tester.pump();
+      await tester.pump();
+      return repo.cardIn('d1');
+    }
+
+    testWidgets('typed in （ ） is saved in [ ]', (tester) async {
+      final card = await createCard(tester, '食（た）べる');
+
+      expect(card.front, '食[た]べる');
+      expect(card.back, '御飯[ごはん]');
+    });
+
+    testWidgets('is typed in the brackets chosen in Settings', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'cards.furigana_brackets': 'corner',
+      });
+      final card = await createCard(tester, '食「た」べる');
+
+      expect(card.front, '食[た]べる');
+      expect(card.back, '御飯（ごはん）');
+    });
+
+    testWidgets('shows above its kanji in the preview', (tester) async {
+      await _pumpCardForm(tester, deckId: 'd1', repo: _FakeCardRepository());
+      await tester.enterText(_frontFieldFinder(), '食（た）べる');
+      await tester.tap(find.text('Preview'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(find.text('た')).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('食')).top),
+      );
+    });
   });
 
   group('at the length limit', () {

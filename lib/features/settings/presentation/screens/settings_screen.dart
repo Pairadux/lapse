@@ -19,6 +19,8 @@ import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../auth/application/auth_service.dart';
 import '../../../cards/domain/furigana.dart';
+import '../../../cards/domain/furigana_brackets.dart';
+import '../../../cards/presentation/providers/furigana_brackets_provider.dart';
 import '../../../decks/presentation/providers/deck_list_provider.dart';
 import '../../../notifications/application/notification_service.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
@@ -98,9 +100,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _sections = [
       _Section(label: 'Account', icon: Icons.person_outline), // 0
       _Section(label: 'Sync', icon: Icons.cloud_outlined), // 1
-      _Section(label: 'Notifications', icon: Icons.notifications_outlined), // 2
-      _Section(label: 'Data', icon: Icons.storage_outlined), // 3
-      _Section(label: 'About', icon: Icons.info_outline), // 4
+      _Section(label: 'Cards', icon: Icons.style_outlined), // 2
+      _Section(label: 'Notifications', icon: Icons.notifications_outlined), // 3
+      _Section(label: 'Data', icon: Icons.storage_outlined), // 4
+      _Section(label: 'About', icon: Icons.info_outline), // 5
     ];
     _navItems = const [
       _NavItem(
@@ -108,13 +111,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         icon: Icons.person_outline,
         sectionIndices: [0, 1],
       ),
-      _NavItem(label: 'App', icon: Icons.apps_outlined, sectionIndices: [2]),
+      _NavItem(label: 'App', icon: Icons.apps_outlined, sectionIndices: [2, 3]),
       _NavItem(
         label: 'Data',
         icon: Icons.storage_outlined,
-        sectionIndices: [3],
+        sectionIndices: [4],
       ),
-      _NavItem(label: 'About', icon: Icons.info_outline, sectionIndices: [4]),
+      _NavItem(label: 'About', icon: Icons.info_outline, sectionIndices: [5]),
     ];
     _scrollController.addListener(_onScroll);
     _updateAuthState();
@@ -827,6 +830,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: Spacing.xxxl),
               _buildSyncSection(),
               const SizedBox(height: Spacing.xxxl),
+              _buildCardsSection(),
+              const SizedBox(height: Spacing.xxxl),
               _buildNotificationsSection(),
               const SizedBox(height: Spacing.xxxl),
               _buildDataSection(),
@@ -1222,6 +1227,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  // ─── Cards section ────────────────────────────────────────────────────
+
+  Widget _buildCardsSection() {
+    final brackets =
+        ref.watch(furiganaBracketsProvider).value ??
+        FuriganaBracketsNotifier.defaultBrackets;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeader('Cards', _sections[2].key),
+        _SettingsTile(
+          leading: const Icon(
+            Icons.translate_outlined,
+            color: AppColors.textSecondary,
+          ),
+          title: 'Furigana brackets',
+          subtitle: 'Type ${brackets.example} to show た above 食',
+          trailing: DropdownButton<FuriganaBrackets>(
+            value: brackets,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final option in FuriganaBrackets.values)
+                DropdownMenuItem(value: option, child: Text(option.label)),
+            ],
+            onChanged: (choice) {
+              if (choice == null) return;
+              ref.read(furiganaBracketsProvider.notifier).choose(choice);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   // ─── Notifications section ───────────────────────────────────────────────
 
   Widget _buildNotificationsSection() {
@@ -1229,7 +1268,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader('Notifications', _sections[2].key),
+          _buildSectionHeader('Notifications', _sections[3].key),
           const _SettingsTile(
             leading: Icon(
               Icons.notifications_off_outlined,
@@ -1249,7 +1288,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       loading: () => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader('Notifications', _sections[2].key),
+          _buildSectionHeader('Notifications', _sections[3].key),
           const _SettingsTile(
             leading: Icon(
               Icons.notifications_outlined,
@@ -1267,7 +1306,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       error: (error, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader('Notifications', _sections[2].key),
+          _buildSectionHeader('Notifications', _sections[3].key),
           _SettingsTile(
             leading: const Icon(Icons.error_outline, color: AppColors.error),
             title: 'Failed to load notification settings',
@@ -1291,7 +1330,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionHeader('Notifications', _sections[2].key),
+            _buildSectionHeader('Notifications', _sections[3].key),
             _SettingsTile(
               leading: const Icon(
                 Icons.notifications_outlined,
@@ -1435,7 +1474,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('Data', _sections[3].key, color: AppColors.error),
+        _buildSectionHeader('Data', _sections[4].key, color: AppColors.error),
         Container(
           padding: const EdgeInsets.all(Spacing.lg),
           decoration: BoxDecoration(
@@ -1478,7 +1517,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('About', _sections[4].key),
+        _buildSectionHeader('About', _sections[5].key),
         const _SettingsTile(
           leading: Icon(Icons.school_outlined, color: AppColors.primary),
           title: 'Lapse',
