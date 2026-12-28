@@ -792,6 +792,22 @@ void main() {
       });
     }
 
+    testWidgets('a swipe that starts on a wide code block rates', (
+      tester,
+    ) async {
+      final code = 'print("${'wide ' * 20}");';
+      final h = await _openAnswerOnPhone(tester, '```\n$code\n```');
+
+      await tester.timedDrag(
+        find.text(code, findRichText: true),
+        const Offset(-250, 0),
+        const Duration(milliseconds: 300),
+      );
+      await tester.pumpAndSettle();
+
+      expect(h.reviewRepo.added.single.rating, Rating.hard);
+    });
+
     testWidgets('a card that still scrolls has no buttons and rates sideways', (
       tester,
     ) async {
