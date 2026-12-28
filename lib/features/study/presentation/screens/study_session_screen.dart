@@ -265,7 +265,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   /// Writes a rating's card update and review to the database. Sync is paused
   /// while studying, so this only queues a sync for when the session ends.
   Future<void> _save(StudySessionResult result) async {
-    await _cardRepo.update(result.updatedCard);
+    await _cardRepo.updateSchedule(result.updatedCard);
     await _reviewRepo.addReview(result.review);
     _syncNotifier.schedulePush();
   }
@@ -305,7 +305,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     HapticFeedback.lightImpact();
     try {
       await _reviewRepo.delete(last.result.review.reviewId);
-      await _cardRepo.update(last.previousSession.currentCard!);
+      await _cardRepo.updateSchedule(last.previousSession.currentCard!);
       _syncNotifier.schedulePush();
     } catch (e) {
       if (mounted) AppSnackBar.show(context, 'Failed to undo: $e');

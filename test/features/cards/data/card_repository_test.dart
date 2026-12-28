@@ -190,6 +190,60 @@ void main() {
     expect(await cardRepo.getById('card-1'), isNull);
   });
 
+  test('updateSchedule keeps the stored text, tags and deck', () async {
+    await insertParentDeck();
+    await insertParentDeck(id: 'deck-2');
+    await cardRepo.create(makeCard(state: CardState.newCard));
+    final studied = (await cardRepo.getById('card-1'))!;
+    await cardRepo.update(
+      studied.copyWith(deckId: 'deck-2', front: 'F', back: 'B', tags: ['verb']),
+    );
+    final before = (await cardRepo.getById('card-1'))!;
+
+    final rated = studied.copyWith(
+      dueDate: DateTime.utc(2030),
+      stability: 3.5,
+      difficulty: 5.5,
+      elapsedDays: 1,
+      scheduledDays: 4,
+      reps: 1,
+      lapses: 1,
+      lastReview: DateTime.utc(2029),
+      cardState: CardState.learning,
+      step: 1,
+    );
+    await cardRepo.updateSchedule(rated);
+
+    final after = (await cardRepo.getById('card-1'))!;
+    expect(
+      after,
+      rated.copyWith(
+        deckId: 'deck-2',
+        front: 'F',
+        back: 'B',
+        tags: ['verb'],
+        updatedAt: after.updatedAt,
+        syncStatus: SyncStatus.pending,
+      ),
+    );
+
+    // Undoing a card's first review clears its last review and step again.
+    await cardRepo.updateSchedule(studied);
+
+    final undone = (await cardRepo.getById('card-1'))!;
+    expect(undone, before.copyWith(updatedAt: undone.updatedAt));
+  });
+
+  test('updateSchedule leaves a deleted card deleted', () async {
+    await insertParentDeck();
+    await cardRepo.create(makeCard());
+    await cardRepo.delete('card-1');
+
+    await cardRepo.updateSchedule(makeCard());
+
+    expect(await cardRepo.getById('card-1'), isNull);
+  });
+
   test('delete soft-removes card', () async {
     await insertParentDeck();
     await cardRepo.create(makeCard());

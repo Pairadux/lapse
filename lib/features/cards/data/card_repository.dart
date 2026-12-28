@@ -244,7 +244,8 @@ class CardRepository {
   }
 
   /// Writes every column of [card], so it must hold the stored row's current
-  /// values. To save an edit made from an older copy, use [updateText].
+  /// values. To save an edit or a review made from an older copy, use
+  /// [updateText] or [updateSchedule].
   Future<Flashcard> update(Flashcard card) async {
     final db = await _dbHelper.database;
     final updated = card.copyWith(
@@ -258,6 +259,24 @@ class CardRepository {
       whereArgs: [card.cardId],
     );
     return updated;
+  }
+
+  /// Saves [card]'s schedule, as a review or undoing one changes it, and leaves
+  /// its text, deck, and everything else as stored.
+  Future<void> updateSchedule(Flashcard card) async {
+    final db = await _dbHelper.database;
+    await db.update(
+      DatabaseConstants.tableCards,
+      {
+        ...card.scheduleToMap(),
+        DatabaseConstants.colUpdatedAt: DateTime.now()
+            .toUtc()
+            .toIso8601String(),
+        DatabaseConstants.colSyncStatus: SyncStatus.pending.name,
+      },
+      where: '${DatabaseConstants.colCardId} = ?',
+      whereArgs: [card.cardId],
+    );
   }
 
   /// Saves a card's text and tags and leaves its schedule, deck, and everything
