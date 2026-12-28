@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
@@ -35,20 +36,22 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => buildPage(state, const DeckListScreen()),
     ),
     GoRoute(
-      path: Routes.debug,
-      pageBuilder: (context, state) =>
-          buildPage(state, const DebugWidgetScreen()),
-    ),
-    GoRoute(
       path: Routes.stats,
       pageBuilder: (context, state) =>
           buildPage(state, const ReviewStatsScreen()),
     ),
-    GoRoute(
-      path: Routes.devSupabase,
-      pageBuilder: (context, state) =>
-          buildPage(state, const SupabaseDevScreen()),
-    ),
+    if (kDebugMode) ...[
+      GoRoute(
+        path: Routes.debug,
+        pageBuilder: (context, state) =>
+            buildPage(state, const DebugWidgetScreen()),
+      ),
+      GoRoute(
+        path: Routes.devSupabase,
+        pageBuilder: (context, state) =>
+            buildPage(state, const SupabaseDevScreen()),
+      ),
+    ],
     GoRoute(
       path: Routes.settings,
       pageBuilder: (context, state) => buildPage(state, const SettingsScreen()),
