@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/cards/domain/card_tags.dart';
+import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 
@@ -19,7 +20,7 @@ class CardListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDue = card.dueDate.isBefore(DateTime.now());
+    final isDue = DueRule(DateTime.now()).isDue(card);
 
     return ListTile(
       onTap: onTap,

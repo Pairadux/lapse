@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,5 +43,33 @@ void main() {
 
     expect(find.text('食べる'), findsOneWidget);
     expect(find.text('御飯を食べる'), findsOneWidget);
+  });
+
+  testWidgets('marks a review due later today, but not one for tomorrow', (
+    tester,
+  ) async {
+    final tomorrow = StudyDay.endOf(DateTime.now());
+
+    for (final (dueDate, badges) in [
+      (tomorrow.subtract(const Duration(seconds: 1)), findsOneWidget),
+      (tomorrow, findsNothing),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: CardListItem(
+              card: Flashcard.newCard(
+                deckId: 'd1',
+                front: 'front',
+                back: 'back',
+              ).copyWith(cardState: CardState.review, dueDate: dueDate),
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Due'), badges);
+    }
   });
 }

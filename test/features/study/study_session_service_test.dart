@@ -262,6 +262,24 @@ void main() {
       expect(result.session.isComplete, isTrue);
     });
 
+    test('reviews due later today come before a card waiting out its step', () {
+      // The clock is fixed because a review is due until 4am, which could be
+      // minutes away.
+      now = DateTime(2026, 6, 15, 8);
+      final waiting = card(
+        'waiting',
+        state: CardState.learning,
+      ).copyWith(dueDate: now.add(const Duration(minutes: 5)));
+      final tonight = card(
+        'tonight',
+        state: CardState.review,
+      ).copyWith(dueDate: DateTime(2026, 6, 15, 20));
+
+      final session = service.startSession('deck-1', [waiting, tonight]);
+
+      expect(upcomingIds(session), ['tonight', 'waiting']);
+    });
+
     test('startSession puts due learning cards before other due cards', () {
       final session = service.startSession('deck-1', [
         card(

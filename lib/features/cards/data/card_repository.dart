@@ -3,6 +3,7 @@ import 'package:lapse/core/database/database_helper.dart';
 import 'package:lapse/core/domain/sync_status.dart';
 import 'package:lapse/features/auth/application/auth_service.dart';
 import 'package:lapse/features/cards/domain/card_tags.dart';
+import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:sqflite/sqflite.dart';
@@ -70,16 +71,15 @@ class CardRepository {
     return rows.map(Flashcard.fromMap).toList();
   }
 
-  /// Returns non-deleted cards due on or before [asOf] (defaults to now),
+  /// Returns non-deleted cards that are due at [asOf] (defaults to now),
   /// ordered by due date. Uses the `idx_cards_deck_due` composite index.
   Future<List<Flashcard>> getDueCards(String deckId, {DateTime? asOf}) async {
     final db = await _dbHelper.database;
-    final cutoff = (asOf ?? DateTime.now()).toUtc().toIso8601String();
     final rows = await db.query(
       DatabaseConstants.tableCards,
       where:
-          '${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0 AND ${DatabaseConstants.colDueDate} <= ?',
-      whereArgs: [deckId, cutoff],
+          '${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0 AND ${DueRule.sql()}',
+      whereArgs: [deckId, ...DueRule(asOf ?? DateTime.now()).sqlArgs],
       orderBy: DatabaseConstants.colDueDate,
     );
     return rows.map(Flashcard.fromMap).toList();
@@ -106,15 +106,14 @@ class CardRepository {
     return result.first['c'] as int;
   }
 
-  /// Returns the number of non-deleted cards due on or before now in [deckId].
+  /// Returns the number of non-deleted cards that are due now in [deckId].
   Future<int> countDueByDeckId(String deckId) async {
     final db = await _dbHelper.database;
-    final cutoff = DateTime.now().toUtc().toIso8601String();
     final result = await db.rawQuery(
       'SELECT COUNT(*) AS c FROM ${DatabaseConstants.tableCards} '
       'WHERE ${DatabaseConstants.colDeckId} = ? AND ${DatabaseConstants.colIsDeleted} = 0 '
-      'AND ${DatabaseConstants.colDueDate} <= ?',
-      [deckId, cutoff],
+      'AND ${DueRule.sql()}',
+      [deckId, ...DueRule(DateTime.now()).sqlArgs],
     );
     return result.first['c'] as int;
   }

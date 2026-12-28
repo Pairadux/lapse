@@ -3,6 +3,7 @@ import 'package:path/path.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lapse/core/database/database_helper.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
@@ -44,6 +45,7 @@ void main() {
     required String id,
     required String deckId,
     DateTime? dueDate,
+    CardState state = CardState.newCard,
   }) {
     final now = DateTime.now();
     return Flashcard(
@@ -60,7 +62,7 @@ void main() {
       scheduledDays: 0,
       reps: 0,
       lapses: 0,
-      cardState: CardState.newCard,
+      cardState: state,
     );
   }
 
@@ -133,6 +135,43 @@ void main() {
       final results = await deckRepo.getDecksWithCounts();
       expect(results.first.cardCount, 3);
       expect(results.first.dueCount, 2);
+    });
+
+    test('counts reviews due later today, but not learning cards', () async {
+      await deckRepo.create(makeDeck(id: 'root'));
+
+      final now = DateTime.now();
+      final tomorrow = StudyDay.endOf(now);
+      await cardRepo.create(
+        makeCard(
+          id: 'later-today',
+          deckId: 'root',
+          dueDate: tomorrow.subtract(const Duration(seconds: 1)),
+          state: CardState.review,
+        ),
+      );
+      await cardRepo.create(
+        makeCard(
+          id: 'tomorrow',
+          deckId: 'root',
+          dueDate: tomorrow,
+          state: CardState.review,
+        ),
+      );
+      await cardRepo.create(
+        makeCard(
+          id: 'learning',
+          deckId: 'root',
+          dueDate: now.add(const Duration(minutes: 10)),
+          state: CardState.learning,
+        ),
+      );
+
+      final decks = await deckRepo.getDecksWithCounts();
+      final deck = await deckRepo.getAggregatedCounts('root');
+      expect(decks.first.dueCount, 1);
+      expect(deck.dueCount, 1);
+      expect(await cardRepo.countDueByDeckId('root'), 1);
     });
 
     test('excludes soft-deleted cards from counts', () async {
