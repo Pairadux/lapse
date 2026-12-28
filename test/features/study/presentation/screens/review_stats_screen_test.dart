@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
+import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/screens/review_stats_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,14 +23,38 @@ class _FakeCardRepository extends CardRepository {
   }
 }
 
+class _FakeReviewRepository extends ReviewRepository {
+  _FakeReviewRepository(this.daysAgo);
+
+  /// How many reviews were done, by days before today.
+  Map<int, int> daysAgo;
+
+  @override
+  Future<Map<DateTime, int>> countByStudyDay() async {
+    final today = StudyDay.of(DateTime.now());
+    return {
+      for (final MapEntry(key: days, value: count) in daysAgo.entries)
+        DateTime(today.year, today.month, today.day - days): count,
+    };
+  }
+}
+
 void main() {
-  Future<void> pumpStats(WidgetTester tester, Map<int, int> dueInDays) async {
+  late _FakeReviewRepository reviews;
+
+  Future<void> pumpStats(
+    WidgetTester tester,
+    Map<int, int> dueInDays, {
+    Map<int, int> reviewedDaysAgo = const {},
+  }) async {
+    reviews = _FakeReviewRepository(reviewedDaysAgo);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           cardRepositoryProvider.overrideWith(
             (ref) => _FakeCardRepository(dueInDays),
           ),
+          reviewRepositoryProvider.overrideWith((ref) => reviews),
         ],
         child: const MaterialApp(home: ReviewStatsScreen()),
       ),
@@ -54,6 +79,48 @@ void main() {
 
     expect(bars(tester), 8);
     expect(find.textContaining('due after'), findsNothing);
+  });
+
+  testWidgets('shows reviews done today and the streak', (tester) async {
+    await pumpStats(tester, {0: 1}, reviewedDaysAgo: {0: 12, 1: 30, 2: 5});
+
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('3 days'), findsOneWidget);
+    expect(find.byType(BarChart), findsOneWidget);
+  });
+
+  testWidgets('marks a streak that the history is too short for', (
+    tester,
+  ) async {
+    await pumpStats(tester, {0: 1}, reviewedDaysAgo: {0: 5000, 1: 5000});
+
+    expect(find.text('2+ days'), findsOneWidget);
+  });
+
+  testWidgets('shows what was studied when no cards are left', (tester) async {
+    await pumpStats(tester, {}, reviewedDaysAgo: {0: 1});
+
+    expect(find.text('1 day'), findsOneWidget);
+    expect(find.byType(BarChart), findsNothing);
+  });
+
+  testWidgets('counts again on coming back to the app', (tester) async {
+    await pumpStats(tester, {0: 1}, reviewedDaysAgo: {1: 4});
+    expect(find.text('1 day'), findsOneWidget);
+
+    reviews.daysAgo = {0: 7, 1: 4};
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('2 days'), findsOneWidget);
   });
 
   testWidgets('without cards there is no chart', (tester) async {
