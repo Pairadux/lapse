@@ -2,6 +2,9 @@
   <img src="./assets/LapseLogo.png" alt="Lapse - Forget Less. Remember More">
 </div>
 
+> **New accounts are turned off while Lapse is being tested.**
+> You can still install and use the app: everything except syncing between devices works without an account.
+
 A cross-platform flashcard app with spaced repetition, built with Flutter.
 
 > **This is a personal project and is not accepting outside contributions.**
