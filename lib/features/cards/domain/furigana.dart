@@ -18,11 +18,14 @@ const _base =
 /// Hiragana and katakana, with ー and ・.
 const _kana = '[\u3041-\u30FF]+';
 
+/// Japanese text of any kind, punctuation included, as the inside of a regular
+/// expression's character class.
+const japaneseCharacters =
+    '\u3001-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF\uD840-\uD8BF\uDC00-\uDFFF';
+
 /// Follows Japanese text or another reading, so a space between an English
 /// word and a kanji is still shown.
-const _afterJapanese =
-    '(?<=[\u3001-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF\uDC00-\uDFFF]'
-    '|[\u3041-\u30FF]\\])';
+const _afterJapanese = '(?<=[$japaneseCharacters]|$_kana\\])';
 
 /// A word with its reading. Group 1 is the word, group 2 the reading.
 const furiganaPattern = '(?:$_afterJapanese )?($_base)\\[($_kana)\\]';

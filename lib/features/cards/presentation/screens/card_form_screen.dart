@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/theme/app_colors.dart';
@@ -13,6 +11,7 @@ import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_markdown.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/core/utils/count_label.dart';
@@ -436,13 +435,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           ).textTheme.labelMedium?.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: Spacing.sm),
-        MarkdownBody(
-          data: hasContent ? text : placeholder,
-          // Show Enter as a new line, as the editor's text field does.
-          softLineBreak: true,
-          onTapLink: (text, href, title) {
-            if (href != null) launchUrl(Uri.parse(href));
-          },
+        CardMarkdown(
+          text: hasContent ? text : placeholder,
           styleSheet: appMarkdownStyleSheet(
             context,
           ).copyWith(p: Theme.of(context).textTheme.bodyLarge),
