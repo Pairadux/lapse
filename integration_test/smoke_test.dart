@@ -15,12 +15,14 @@ library;
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
+import 'package:lapse/features/import_export/data/backup_service.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/main.dart' as app;
@@ -37,6 +39,31 @@ const spanishFronts = [
   'Ser vs Estar',
   'Preterite vs Imperfect',
 ];
+
+/// Stands in for the system's file dialog, as if the user chose [path].
+class _FilePickerWith extends FilePicker {
+  _FilePickerWith(this.path);
+
+  final String path;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async => FilePickerResult([
+    PlatformFile(name: path.split('/').last, path: path, size: 0),
+  ]);
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -255,6 +282,38 @@ void main() {
     await pumpUntil(tester, find.text('Moved 200 cards'), gone: true);
     await tester.pageBack();
     await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
+
+    // Delete a deck, then bring it back from a backup made before. The file
+    // dialog is a native window, so a fake one answers with the file.
+    final backup = await BackupService().create();
+    final file = File('${Directory.systemTemp.createTempSync().path}/b.json')
+      ..writeAsStringSync(backup.encode());
+    FilePicker.platform = _FilePickerWith(file.path);
+    await tester.longPress(find.text('Spanish'));
+    await pumpUntil(tester, find.text('Delete'));
+    await tester.tap(find.text('Delete'));
+    await pumpUntil(tester, find.text('Delete deck?'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await pumpUntil(tester, find.text('Spanish'), gone: true);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await pumpUntil(tester, find.text('Account'));
+    final restore = find.widgetWithText(OutlinedButton, 'Restore');
+    await tester.ensureVisible(restore);
+    await settle(tester);
+    await shot(tester, '17_settings_data');
+    await tester.tap(restore);
+    await pumpUntil(tester, find.text('Restore this backup?'));
+    await shot(tester, '18_restore_backup');
+    await tester.tap(find.widgetWithText(TextButton, 'Restore'));
+    await pumpUntil(tester, find.text('Backup restored'));
+    await pumpUntil(tester, find.text('Backup restored'), gone: true);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await pumpUntil(tester, find.text('Spanish'));
+    await shot(tester, '19_home_after_restore');
+    final restored = await BackupService().create();
+    expect(restored.cards.length, backup.cards.length);
+    expect(restored.reviews.length, backup.reviews.length);
+    file.parent.deleteSync(recursive: true);
 
     // Study everything from the home screen.
     await tester.tap(find.text('Study'));
