@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lapse/core/theme/app_colors.dart';
@@ -12,6 +13,9 @@ import 'package:lapse/features/study/domain/rating.dart';
 ///   Right → Good, Left → Hard, Up → Easy, Down → Again.
 ///
 /// Only active when [enabled] is true (i.e. after card flip).
+///
+/// A scroll view inside [child] takes the up and down swipes. Wrap its content
+/// in [SwipeFromScrollEdge] to get back the ones it has no use for.
 class SwipeableCard extends StatefulWidget {
   final Widget child;
   final bool enabled;
@@ -273,4 +277,94 @@ class _SwipeableCardState extends State<SwipeableCard>
     Rating.hard => 0.2,
     _ => 0.0,
   };
+}
+
+/// Lets a card that scrolls still be rated Easy and Again by swiping.
+///
+/// Wraps the content of a scroll view inside a [SwipeableCard]. A drag that
+/// starts where nothing is left to scroll in its direction (up at the end, down
+/// at the top) moves the card instead. Any other vertical drag only scrolls,
+/// even once it reaches the edge, so scrolling never rates a card by accident.
+///
+/// Does nothing without a [SwipeableCard] above it, as on desktop.
+class SwipeFromScrollEdge extends StatelessWidget {
+  final Widget child;
+
+  const SwipeFromScrollEdge({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final card = context.findAncestorStateOfType<_SwipeableCardState>();
+    if (card == null) return child;
+
+    final position = Scrollable.of(context).position;
+    final gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
+    return RawGestureDetector(
+      gestures: {
+        _ScrollEdgeSwipeRecognizer:
+            GestureRecognizerFactoryWithHandlers<_ScrollEdgeSwipeRecognizer>(
+              _ScrollEdgeSwipeRecognizer.new,
+              (recognizer) => recognizer
+                ..position = position
+                ..isEnabled = (() => card.widget.enabled)
+                ..gestureSettings = gestureSettings
+                ..onStart = card._onPanStart
+                ..onUpdate = card._onPanUpdate
+                ..onEnd = card._onPanEnd,
+            ),
+      },
+      child: child,
+    );
+  }
+}
+
+/// Claims drags that start at an edge of [position] and point outwards.
+///
+/// It sits inside the scroll view, so it sees each move first and wins over the
+/// scroll view's own recognizer, which waits for the same distance.
+class _ScrollEdgeSwipeRecognizer extends PanGestureRecognizer {
+  /// A scroll can come to rest a fraction of a pixel short of the edge.
+  static const _edgeTolerance = 1.0;
+
+  late ScrollPosition position;
+  late ValueGetter<bool> isEnabled;
+
+  bool _startedAtTop = false;
+  bool _startedAtEnd = false;
+  double _movedDown = 0;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      isEnabled() &&
+      position.maxScrollExtent > position.minScrollExtent &&
+      super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _startedAtTop = position.extentBefore < _edgeTolerance;
+    _startedAtEnd = position.extentAfter < _edgeTolerance;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) _movedDown += event.delta.dy;
+    super.handleEvent(event);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _movedDown = 0;
+    super.didStopTrackingLastPointer(pointer);
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    final slop = computeHitSlop(pointerDeviceKind, gestureSettings);
+    return (_startedAtTop && _movedDown > slop) ||
+        (_startedAtEnd && _movedDown < -slop);
+  }
 }
