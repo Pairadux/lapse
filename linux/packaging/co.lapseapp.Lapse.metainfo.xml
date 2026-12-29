@@ -64,6 +64,15 @@
   -->
 
   <releases>
+    <release version="0.8.1" date="2026-12-29">
+      <description>
+        <p>All cards, as a table.</p>
+        <ul>
+          <li>All cards shows each card's deck, its tags, and when it comes up next</li>
+          <li>Exporting and importing no longer freeze when two decks end up inside each other</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-29">
       <description>
         <p>Screens that make use of a desktop window.</p>
