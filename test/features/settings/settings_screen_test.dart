@@ -8,6 +8,7 @@ import 'package:lapse/core/database/study_data_eraser.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_rejection_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
@@ -47,6 +48,14 @@ class _FakeDeckRepository extends DeckRepository {
 class _FakeReviewRepository extends ReviewRepository {
   @override
   Future<int> countNewCardsStarted({required DateTime since}) async => 0;
+
+  @override
+  Future<Map<DateTime, int>> countByStudyDay() async => {};
+}
+
+class _FakeCardRepository extends CardRepository {
+  @override
+  Future<Map<DateTime, int>> getDueDateCounts() async => {};
 }
 
 class _FakeEraser implements StudyDataEraser {
@@ -234,6 +243,7 @@ void main() {
             ),
             syncRejectionsProvider.overrideWith((ref) async => []),
             deckRepositoryProvider.overrideWithValue(decks),
+            cardRepositoryProvider.overrideWithValue(_FakeCardRepository()),
             reviewRepositoryProvider.overrideWith(
               (ref) => _FakeReviewRepository(),
             ),

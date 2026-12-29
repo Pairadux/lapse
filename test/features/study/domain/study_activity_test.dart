@@ -49,6 +49,12 @@ void main() {
     expect(activity([2, 3, 4], historyLimit: 30).streakIsCut, isFalse);
   });
 
+  test('says so when the streak may be longer', () {
+    expect(activity([0]).streakLabel, '1 day');
+    expect(activity([0, 1, 2]).streakLabel, '3 days');
+    expect(activity([0, 1, 2], historyLimit: 30).streakLabel, '3+ days');
+  });
+
   test('is empty without any review', () {
     expect(activity([]).isEmpty, isTrue);
     expect(activity([]).streak, 0);

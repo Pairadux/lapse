@@ -233,7 +233,8 @@ class DeckRepository {
         d.*,
         COALESCE(agg.card_count, 0) AS card_count,
         COALESCE(agg.due_count, 0) AS due_count,
-        COALESCE(agg.new_count, 0) AS new_count
+        COALESCE(agg.new_count, 0) AS new_count,
+        agg.next_due
       FROM anchor_decks a
       INNER JOIN ${DatabaseConstants.tableDecks} d
         ON d.${DatabaseConstants.colDeckId} = a.${DatabaseConstants.colDeckId}
@@ -242,7 +243,10 @@ class DeckRepository {
           dt.anchor_id,
           COUNT(c.${DatabaseConstants.colCardId}) AS card_count,
           $_sumDue AS due_count,
-          $_sumNew AS new_count
+          $_sumNew AS new_count,
+          MIN(CASE WHEN c.${DatabaseConstants.colCardState}
+            != ${CardState.newCard.index}
+            THEN c.${DatabaseConstants.colDueDate} END) AS next_due
         FROM descendants dt
         LEFT JOIN ${DatabaseConstants.tableCards} c
           ON c.${DatabaseConstants.colDeckId} = dt.${DatabaseConstants.colDeckId}
@@ -259,6 +263,10 @@ class DeckRepository {
             cardCount: row['card_count'] as int,
             dueCount: row['due_count'] as int,
             newCount: row['new_count'] as int,
+            nextDue: switch (row['next_due']) {
+              final String date => DateTime.parse(date),
+              _ => null,
+            },
           ),
         )
         .toList();

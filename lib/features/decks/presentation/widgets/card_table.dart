@@ -1,5 +1,7 @@
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/utils/wide_window.dart';
+import 'package:lapse/core/widgets/striped_row.dart';
 import 'package:lapse/features/cards/domain/due_label.dart';
 import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -41,7 +43,7 @@ class CardTableRow extends StatelessWidget {
 
   final Flashcard card;
 
-  /// The row's place in the table. Every other one has a background.
+  /// The row's place in the table.
   final int index;
 
   /// Null while no cards are being selected.
@@ -59,37 +61,25 @@ class CardTableRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(Spacing.radiusSm);
     return Padding(
       padding: _margin(context),
       child: Semantics(
         selected: selected,
-        child: Material(
-          color: selected ?? false
-              ? CardRowEnd.selectedColor
-              : index.isEven
-              ? AppColors.surface
-              : Colors.transparent,
-          borderRadius: radius,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: radius,
-            child: Padding(
-              padding: _padding,
-              child: _Columns(
-                front: _text(withoutFurigana(card.front), textTheme.bodyLarge),
-                back: _text(
-                  withoutFurigana(card.back),
-                  textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                due: _buildDue(textTheme.bodySmall),
-                end: selected == null
-                    ? null
-                    : CardRowEnd(selected: selected, size: _endSize),
-              ),
+        child: StripedRow(
+          index: index,
+          color: selected ?? false ? CardRowEnd.selectedColor : null,
+          padding: _padding,
+          onTap: onTap,
+          child: _Columns(
+            front: _text(withoutFurigana(card.front), textTheme.bodyLarge),
+            back: _text(
+              withoutFurigana(card.back),
+              textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
             ),
+            due: _buildDue(textTheme.bodySmall),
+            end: selected == null
+                ? null
+                : CardRowEnd(selected: selected, size: _endSize),
           ),
         ),
       ),
@@ -115,12 +105,10 @@ class CardTableRow extends StatelessWidget {
   }
 }
 
-/// Narrow windows, phones above all, give up some space for the text.
-bool _isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= 600;
-
-/// Beside the table. In a wide window it lines up with the page around it.
+/// Beside the table. In a wide window it lines up with the page around it, and
+/// a narrow one gives up some of it for the text.
 EdgeInsets _margin(BuildContext context) => EdgeInsets.symmetric(
-  horizontal: _isWide(context) ? Spacing.lg : Spacing.sm,
+  horizontal: isWideWindow(context) ? Spacing.lg : Spacing.sm,
 );
 
 /// Lines up the header and the rows.
@@ -148,7 +136,7 @@ class _Columns extends StatelessWidget {
         const SizedBox(width: Spacing.md),
         Expanded(flex: 4, child: back),
         const SizedBox(width: Spacing.md),
-        if (_isWide(context))
+        if (isWideWindow(context))
           Expanded(child: due)
         else
           SizedBox(

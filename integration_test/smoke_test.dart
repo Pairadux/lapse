@@ -256,10 +256,12 @@ void main() {
     await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
     await shot(tester, '10_home_after_study');
 
-    // Stats count what was just studied.
+    // Home and stats count what was just studied.
+    expect(find.text('1 day'), findsOneWidget);
     await openDrawer(tester);
     await tester.tap(find.text('Stats'));
-    await pumpUntil(tester, find.text('Reviews today'));
+    await pumpUntil(tester, find.text('Review Stats'));
+    expect(find.text('Reviews today'), findsOneWidget);
     expect(find.text('1 day'), findsOneWidget);
     await shot(tester, '22_stats_after_study');
     await tester.pageBack();

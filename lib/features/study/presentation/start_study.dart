@@ -11,11 +11,14 @@ import 'package:material_ui/material_ui.dart';
 /// Opens a study session called [name] over the deck [deckId] and its
 /// sub-decks, or over every deck if it's null. If there's nothing left to study
 /// today, it says so instead, and offers more new cards if any are waiting.
+/// With [extraNewCards], it starts right away with what's due and that many new
+/// cards, whatever today's limit.
 Future<void> startStudy(
   BuildContext context,
   WidgetRef ref, {
   required String? deckId,
   required String name,
+  int? extraNewCards,
 }) async {
   // Cards come due while a page is open, so count again instead of going by
   // the number on it.
@@ -27,8 +30,10 @@ Future<void> startStudy(
   if (!context.mounted) return;
 
   // Null studies what's left of today's limit.
-  int? newCards;
-  if (counts.dueCount == 0 && min(counts.newCount, newLeft) == 0) {
+  int? newCards = extraNewCards;
+  if (newCards == null &&
+      counts.dueCount == 0 &&
+      min(counts.newCount, newLeft) == 0) {
     final perDay = await ref.read(newCardLimitProvider.future);
     if (!context.mounted) return;
     newCards = await _offerMoreNewCards(
@@ -56,9 +61,9 @@ Future<int?> _offerMoreNewCards(
   required int waiting,
   required int perDay,
 }) {
-  final more = min(
-    waiting,
-    perDay > 0 ? perDay : NewCardLimitNotifier.defaultLimit,
+  final more = NewCardLimitNotifier.extraNewCards(
+    waiting: waiting,
+    perDay: perDay,
   );
   return showDialog<int>(
     context: context,

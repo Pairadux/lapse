@@ -11,12 +11,14 @@ class DeckListState extends Equatable {
   final int totalCardCount;
   final int totalDueCount;
   final int totalNewCount;
+  final int totalUnstartedCount;
 
   const DeckListState._({
     required this.decks,
     required this.totalCardCount,
     required this.totalDueCount,
     required this.totalNewCount,
+    required this.totalUnstartedCount,
   });
 
   /// [decks] with their full counts, of which [newLeft] new cards can still be
@@ -29,6 +31,7 @@ class DeckListState extends Equatable {
       totalCardCount: total((deck) => deck.cardCount),
       totalDueCount: total((deck) => deck.dueCount),
       totalNewCount: min(total((deck) => deck.newCount), newLeft),
+      totalUnstartedCount: total((deck) => deck.unstartedCount),
     );
   }
 
@@ -38,5 +41,6 @@ class DeckListState extends Equatable {
     totalCardCount,
     totalDueCount,
     totalNewCount,
+    totalUnstartedCount,
   ];
 }

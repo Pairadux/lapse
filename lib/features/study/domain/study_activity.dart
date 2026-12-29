@@ -1,3 +1,5 @@
+import 'package:lapse/core/utils/count_label.dart';
+
 /// How much was studied today, and for how many days in a row.
 class StudyActivity {
   final int reviewsToday;
@@ -44,6 +46,10 @@ class StudyActivity {
     required this.streakIsCut,
     required this.isEmpty,
   });
+
+  /// [streak] in words: `1 day`, or `50+ days` if it may be longer.
+  String get streakLabel =>
+      streakIsCut ? '$streak+ days' : countLabel(streak, 'day');
 
   static DateTime _dayBefore(DateTime day) =>
       DateTime(day.year, day.month, day.day - 1);
