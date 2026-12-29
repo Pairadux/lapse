@@ -17,6 +17,7 @@ import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
+import 'package:lapse/features/decks/presentation/widgets/card_table.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -457,6 +458,24 @@ void main() {
     });
   });
 
+  testWidgets('cards are listed as a table, in search results too', (
+    tester,
+  ) async {
+    await _pumpDeckList(tester);
+    await _openDeck(tester);
+    for (final column in ['Front', 'Back', 'Due']) {
+      expect(find.text(column), findsOneWidget);
+    }
+    expect(find.text('New'), findsNWidgets(3));
+
+    await tester.tap(find.byTooltip('Search cards'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'card 1');
+    await tester.pumpAndSettle();
+    expect(find.text('Back'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
+  });
+
   testWidgets('the header stays while the cards scroll', (tester) async {
     await _pumpDeckList(tester, cards: 120);
     await _openDeck(tester);
@@ -464,7 +483,7 @@ void main() {
     await _scrollToSecondPage(tester);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('card 0 '), findsNothing);
+    expect(find.text('card 0'), findsNothing);
     expect(find.text('Study').hitTestable(), findsOneWidget);
     expect(find.text('Home').hitTestable(), findsOneWidget);
   });
@@ -484,7 +503,7 @@ void main() {
       await search(tester, 'CARD 117');
 
       expect(find.textContaining('card 117'), findsOneWidget);
-      expect(find.textContaining('card 1  '), findsNothing);
+      expect(find.text('card 1'), findsNothing);
       expect(find.text('Verbs'), findsNothing, reason: 'cards only');
       expect(find.text('Study'), findsOneWidget);
     });
@@ -542,7 +561,11 @@ void main() {
   });
 
   group('selecting cards', () {
-    Finder card(int number) => find.textContaining('card $number  ');
+    // Not the search field, which can hold the same text.
+    Finder card(int number) => find.descendant(
+      of: find.byType(CardTableRow),
+      matching: find.text('card $number'),
+    );
 
     Future<void> tap(WidgetTester tester, Finder finder) async {
       await tester.tap(finder);
