@@ -29,6 +29,13 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 **Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on "Session Complete!" and after leaving the app and coming back (P2-03).
 
+## Home layout
+
+A strip across the top with today's state, then the decks (P3-04). `Today` (`features/study/domain/today.dart`) holds the numbers and the wording.
+- **Strip** (`TodayStrip`): what's left to study, or "You're done for today" and when the next cards are due; the Study button, which becomes "Study 20 more new cards" once done; reviews today, streak, new cards waiting; and the forecast as bars.
+- **From 1,200 px** it's one row, below that two, and the forecast needs 760 px. Below 600 px, phones above all, it's a card without the forecast that scrolls with the decks. These widths grow with the system's text size (`isWindowAtLeast`).
+- **Decks** are a table (`DeckTableRow`): cards started, to study, next review. Phones keep `DeckCard`. Sub-decks on a deck's page are `DeckCard`s everywhere.
+
 ## Deck detail layout
 
 One list, folders first, no tabs or toggles: sub-decks at the top with folder styling, a "Cards" section divider, and leaf decks show their cards directly. Cards are a table (P3-03): front, back, and when they come up next (`dueLabel`: New, Due, Today, Tomorrow, "Jan 3", "Jan 2028"). Phones have the same three columns, so long cards are cut off there; the owner preferred that to two lines per card. Search results use the same table. Header: breadcrumb plus a stats/study row. Mirrors a file manager.
