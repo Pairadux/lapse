@@ -2,16 +2,16 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-29 (after the sync `resume()` fix) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-29 (after checking sync on the live server) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.7.0 is out** (P3-01): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.7.0`. Every Phase 2 item is in it.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0: older versions can't sync (`min_app_version` is 0.6.1).
-- **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It's **empty**: the owner removed both old accounts on 2026-12-28, which deleted their decks and cards.
-- **The owner's desktop is empty too:** its old data was all test cards, so the local folder, backups included, was deleted on 2026-12-28 at their request. The next start creates a new database, and the next sign-in is a clean one.
+- **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds one account, the owner's new one.
+- **The owner studies on the desktop with the installed 0.7.0** (AUR) since 2026-12-29, signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
 - **Checks on `main`:** analyzer clean and 610 app tests pass. `just smoke` last passed for 0.7.0; the one fix since then (`resume()` after the app has closed) shows nothing on screen. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11, which the owner leaves for last: they enroll once the app is as finished as it can be without it (2026-12-27). Don't ask about it before then.
-- **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test), P1-11 (Apple enrollment) and P1-14 (Realtime, after sign-in).
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
+- **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (ROADMAP, Engineering).
 - Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
@@ -20,10 +20,10 @@
 - None.
 
 ## Next step
-1. **The owner is installing 0.7.0 on the desktop** (`yay -S lapse-appimage`) and signing in with an account they add in the Supabase dashboard (sign-ups are off). Once they have: check P1-14 (Realtime) and that their decks and reviews arrive on the server. The Supabase docs say `realtime.send` fails when today's partition is missing, and that a client connecting creates it, which may explain P1-14's `MissingPartition` error.
+1. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. The owner is holding the tester invites until then.
 2. **Collect what testers report,** and turn it into roadmap items with the owner. A second person with two computers can cover much of the two-device list above.
 3. Waiting on the owner, whenever they have time:
-   - Android: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`). This would also allow P1-12 and most phone checks before Apple enrollment.
+   - Android: the owner will do this later and wants the exact steps again when they ask: `just android-keystore`, back up the two files, then an agent publishes and checks the first build (`docs/setup/android.md`). This would also allow P1-12 and most phone checks before Apple enrollment.
    - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 4. Nothing blocks the Engineering list meanwhile; each item needs the owner's OK.
 
@@ -31,6 +31,7 @@
 - None.
 
 ## Gotchas
+- **Checking sync on the live server without touching the app:** `npx supabase logs --remote --service edge --from <UTC time> --output-format json` lists the app's requests, and `--service realtime` shows Realtime's side. The installed app's own log goes to `/dev/null` when started from the launcher. The logs hold emails and IP addresses: print only the fields you need, and delete saved copies.
 - **"Today" in tests:** reviews and new cards are due until the next 4am, so a due date an hour from now may or may not be due, depending on when the test runs. Use `StudyDay.endOf(now)`, a fixed clock, or a card in learning, which is due to the minute.
 - **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
 - **Testing `SyncServiceNotifier`:** the queue, retries and pausing are unit-tested by overriding `build`, `canSync`, `checkMinVersion` and `transfer` (`sync_service_test.dart`). The real `build` reads Supabase's compile-time defines, so its auth and lifecycle triggers aren't covered. P2-03's upload, P2-05's Sync issues dialog and P2-09's signed-out warning were checked with throwaway tests that passed `--dart-define=SUPABASE_URL=…` and gave `Supabase.initialize` a `MockClient` and a fake session.
