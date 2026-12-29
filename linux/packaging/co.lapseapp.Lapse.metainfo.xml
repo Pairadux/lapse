@@ -64,6 +64,18 @@
   -->
 
   <releases>
+    <release version="0.8.0" date="2026-12-29">
+      <description>
+        <p>Screens that make use of a desktop window.</p>
+        <ul>
+          <li>The home screen shows where you stand today, your streak, and what is coming up</li>
+          <li>Decks are listed with how far each has come and when it is next</li>
+          <li>A deck's cards are listed as a table, with when each comes up next</li>
+          <li>Studying shows a card-sized card with large text, and the rating buttons right below it</li>
+          <li>A card comes back if saving its rating fails</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-28">
       <description>
         <p>Study, import and sync, reworked for daily use.</p>
