@@ -14,7 +14,7 @@ import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
-import 'package:lapse/features/import_export/data/export_service.dart';
+import 'package:lapse/features/decks/domain/deck_paths.dart';
 import 'package:lapse/features/import_export/data/import_service_provider.dart';
 import 'package:lapse/features/import_export/data/user_files.dart';
 import 'package:lapse/features/import_export/domain/ai_import_prompt.dart';
@@ -284,7 +284,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final parentId = _parentDeckId;
     final destination = parentId == null
         ? 'Top level'
-        : DeckExportService().buildPathMap(_decks)[parentId] ?? 'Top level';
+        : deckPaths(_decks)[parentId] ?? 'Top level';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
