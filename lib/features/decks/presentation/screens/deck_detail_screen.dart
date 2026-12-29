@@ -15,10 +15,8 @@ import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/card_search.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
-import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/cards/presentation/card_actions.dart';
 import 'package:lapse/features/cards/presentation/models/card_selection.dart';
-import 'package:lapse/features/cards/presentation/widgets/card_row_end.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_selection_bar.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
@@ -29,6 +27,7 @@ import 'package:lapse/features/decks/presentation/providers/deck_cards_provider.
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/features/decks/presentation/widgets/card_table.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/features/decks/presentation/widgets/study_summary_row.dart';
 import 'package:lapse/features/study/presentation/start_study.dart';
@@ -441,10 +440,18 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
             title: 'No matching cards',
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 80),
-          itemCount: found.length,
-          itemBuilder: (context, index) => _buildCardItem(found[index]),
+        return Column(
+          children: [
+            _buildTableHeader(),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 80),
+                itemCount: found.length,
+                itemBuilder: (context, index) =>
+                    _buildCardRow(found[index], index),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -522,23 +529,19 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
               ),
             ),
         ],
-        if (hasCards)
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  if (index < detail.cards.length) {
-                    return _buildCardItem(detail.cards[index]);
-                  }
-                  return _buildLoadMoreIndicator(
-                    isLoading: detail.isLoadingMoreCards,
-                  );
-                },
-                childCount: detail.cards.length + (detail.hasMoreCards ? 1 : 0),
-              ),
-            ),
+        if (hasCards) ...[
+          SliverToBoxAdapter(child: _buildTableHeader()),
+          SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              if (index < detail.cards.length) {
+                return _buildCardRow(detail.cards[index], index);
+              }
+              return _buildLoadMoreIndicator(
+                isLoading: detail.isLoadingMoreCards,
+              );
+            }, childCount: detail.cards.length + (detail.hasMoreCards ? 1 : 0)),
           ),
+        ],
         const SliverPadding(padding: EdgeInsets.only(bottom: 80)),
       ],
     );
@@ -635,61 +638,21 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     );
   }
 
-  Widget _buildCardItem(Flashcard card) {
+  Widget _buildTableHeader() => CardTableHeader(selecting: _selection.isActive);
+
+  Widget _buildCardRow(Flashcard card, int index) {
     final selecting = _selection.isActive;
-    final selected = _selection.stateOf(card);
     return ContextMenuRegion(
       menuItems: cardMenuItems,
       onAction: selecting
           ? null
           : (CardAction action) => _handleCardAction(card, action),
-      child: Semantics(
-        selected: selected,
-        child: Material(
-          color: selected ?? false
-              ? CardRowEnd.selectedColor
-              : Colors.transparent,
-          child: InkWell(
-            onTap: () =>
-                selecting ? _select(_selection.toggle(card)) : _openCard(card),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.lg,
-                vertical: Spacing.md,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: withoutFurigana(card.front),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          TextSpan(
-                            text: '  →  ',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: AppColors.textTertiary),
-                          ),
-                          TextSpan(
-                            text: withoutFurigana(card.back),
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: Spacing.sm),
-                  CardRowEnd(selected: selected, size: 20),
-                ],
-              ),
-            ),
-          ),
-        ),
+      child: CardTableRow(
+        card: card,
+        index: index,
+        selected: _selection.stateOf(card),
+        onTap: () =>
+            selecting ? _select(_selection.toggle(card)) : _openCard(card),
       ),
     );
   }
