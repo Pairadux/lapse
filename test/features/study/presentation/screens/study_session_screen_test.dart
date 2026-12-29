@@ -108,12 +108,6 @@ class _FakeSyncServiceNotifier extends SyncServiceNotifier {
   @override
   Future<void> pushNow({String? holdReviewId}) async =>
       uploads.add(holdReviewId);
-
-  @override
-  void pause() => state = state.copyWith(isPaused: true);
-
-  @override
-  void resume() => state = state.copyWith(isPaused: false);
 }
 
 class _FakeReminderScheduler implements DueReminderScheduler {
@@ -296,6 +290,17 @@ const _swipes = {
 };
 
 void main() {
+  testWidgets('closing the whole app mid-session throws nothing', (
+    tester,
+  ) async {
+    final h = await _openStudy(tester, [_newCard('one')]);
+    expect(h.syncPaused, isTrue);
+
+    h.container.dispose();
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('system back asks to end the session while cards remain', (
     tester,
   ) async {
