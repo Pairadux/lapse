@@ -2,14 +2,14 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-29 (desktop layout: study screen in review) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-29 (desktop layout: deck table in review) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.7.0 is out** (P3-01): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.7.0`. Every Phase 2 item is in it.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0: older versions can't sync (`min_app_version` is 0.6.1).
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds one account, the owner's new one.
 - **The owner studies on the desktop with the installed 0.7.0** (AUR) since 2026-12-29, signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
-- **Checks on `main`:** analyzer clean and 616 app tests pass, counting the open PR. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
+- **Checks on `main`:** analyzer clean and 629 app tests pass, counting the open PR. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
@@ -17,10 +17,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
 
 ## Active work
-- **Desktop layout** (P3-02 to P3-04 in the roadmap; the owner chose the designs from drafts on 2026-12-29, when asked about starting the first two). One PR each:
-  1. **P3-02, study screen:** branch `feat/desktop-study-card`, in review. Merging needs the owner's OK.
-  2. **P3-03, deck page as a table:** next. Front, back and due in three columns, on phones too. The owner picked three columns over two lines per card, knowing long cards are cut off.
-  3. **P3-04, home strip:** ask before starting. A band across the top, full width, not centered; see the roadmap for what's in it.
+- **Desktop layout** (P3-02 to P3-04 in the roadmap; the owner chose the designs from drafts on 2026-12-29). One PR each. The owner's installed 0.7.0 has none of it, so suggest a release after all three:
+  1. **P3-02, study screen:** merged (#258).
+  2. **P3-03, deck page as a table:** branch `feat/deck-card-table`, in review. Merging needs the owner's OK.
+  3. **P3-04, home strip:** ask before starting. A band across the top, full width, not centered; see the roadmap for what's in it. `dueLabel` has the wording for its next-review column, and `CardTableRow` the look of the rows.
 
 ## Next step
 1. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. The owner is holding the tester invites until then.

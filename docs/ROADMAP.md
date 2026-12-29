@@ -138,8 +138,8 @@ From the owner's answers on 2026-12-21, in suggested order.
 
 - **P3-01 — Interim release 0.7.0: done** (#251 to #254), published 2026-12-28 to GitHub, the AUR and Homebrew. An installed build for the owner's desktop and a few testers; also the first run of `release.yml` since April, which needed its images pinned. Sign-ups are off meanwhile. Includes three leftovers from Phase 2: code blocks wrap, no "Card updated" while studying, two unused providers removed
 - **Desktop layout** (owner, 2026-12-29). The app shows its phone layout stretched over the window, which looks empty. The owner chose these from drafts, over a centered column, a dashboard and a sidebar:
-  - **P3-02 — Study: in-review.** A card of a fixed largest size with large text, on a gradient that fills the window, and the rating buttons below it. Phones unchanged
-  - **P3-03 — Deck page: todo.** The cards as a table: front, back, due. On phones too, with the same three columns
+  - **P3-02 — Study: done** (#258). A card of a fixed largest size with large text, on a gradient that fills the window, and the rating buttons below it. Phones unchanged
+  - **P3-03 — Deck page: in-review.** The cards as a table: front, back, due. On phones too, with the same three columns
   - **P3-04 — Home: todo.** A strip across the top with today's state ("You're done for today", when the next cards are due, more new cards), reviews today, streak, new cards waiting, and the forecast; the decks below it as a table: cards started, to study, next review. On phones, a small card without the forecast replaces the counts row
 - On phones, a swiped card whose rating fails to save probably stays off the screen, as it did on desktop until P3-02 (read, not tested; `swipeable_card.dart`)
 - **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
