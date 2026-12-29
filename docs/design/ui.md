@@ -7,7 +7,7 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 **Status:** implemented (`study_session_screen.dart`, `swipeable_card.dart`, `card_stack.dart`, `flip_card.dart`).
 
 **Visuals (all platforms):**
-- Linear gradient background (`CardStack.backgroundGradient`): `AppColors.primary` (violet) bottom-left → `AppColors.secondary` (pink) top-right at 75% opacity, matching the logo's diagonal. Painted through `GradientBox` until Flutter 3.52 (see DECISIONS, P1-16).
+- Linear gradient background (`CardStack.backgroundGradient`), filling everything below the progress bar: `AppColors.primary` (violet) bottom-left → `AppColors.secondary` (pink) top-right at 75% opacity, matching the logo's diagonal. Painted through `GradientBox` until Flutter 3.52 (see DECISIONS, P1-16).
 - Card stack illusion: 1–2 offset shadow cards behind the active card (the logo's letter-echo effect). Shadow cards are blank so they never spoil the next card.
 - Horizontal 3D flip (~250ms) reveals the answer.
 
@@ -22,6 +22,8 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - A card too long even for that scrolls. Up at its end is still Easy, and down at its top is still Again; a swipe that starts anywhere else only scrolls, even past the edge (`SwipeFromScrollEdge`).
 
 **Desktop:** Space flips, either way, and 1–4 rate, plus a button row. As on phones, rating needs one look at the answer first. The card slides off-screen on rate.
+- The card is at most 820 × 520, in the middle of the window, with the rating buttons right below it, each showing its key (P3-02).
+- Its text is 60 px for a word, smaller for a sentence, and the normal 24 px for anything longer: the largest size that takes at most a quarter of the card's height (`CardTextSize.desktop`). Headings and code grow in proportion. A card too long even at 24 px scrolls.
 
 **Progress bar:** the bright part is the cards that are finished, the dim part behind it those rated at least once (`SessionProgressBar`, P2-19).
 

@@ -2,14 +2,14 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-29 (after checking sync on the live server) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-29 (desktop layout: study screen in review) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.7.0 is out** (P3-01): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.7.0`. Every Phase 2 item is in it.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0: older versions can't sync (`min_app_version` is 0.6.1).
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds one account, the owner's new one.
 - **The owner studies on the desktop with the installed 0.7.0** (AUR) since 2026-12-29, signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
-- **Checks on `main`:** analyzer clean and 610 app tests pass. `just smoke` last passed for 0.7.0; the one fix since then (`resume()` after the app has closed) shows nothing on screen. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
+- **Checks on `main`:** analyzer clean and 616 app tests pass, counting the open PR. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
 - **Android (P1-18):** CI builds the APK, but nothing has been published: the owner hasn't created the upload key yet. Every step, including what to send the tester (the owner's brother), is in `docs/setup/android.md`; point the owner there when they ask.
@@ -17,7 +17,10 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
 
 ## Active work
-- None.
+- **Desktop layout** (P3-02 to P3-04 in the roadmap; the owner chose the designs from drafts on 2026-12-29, when asked about starting the first two). One PR each:
+  1. **P3-02, study screen:** branch `feat/desktop-study-card`, in review. Merging needs the owner's OK.
+  2. **P3-03, deck page as a table:** next. Front, back and due in three columns, on phones too. The owner picked three columns over two lines per card, knowing long cards are cut off.
+  3. **P3-04, home strip:** ask before starting. A band across the top, full width, not centered; see the roadmap for what's in it.
 
 ## Next step
 1. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. The owner is holding the tester invites until then.
@@ -31,6 +34,9 @@
 - None.
 
 ## Gotchas
+- **The smoke test lays the app out at 1780 × 1062** (`appSize`), whatever size Hyprland gives its window, so screenshots compare between runs. Before that, a small tile made it miss things below the fold.
+- **To see a screen without opening a window,** render it in a throwaway widget test: set `tester.view.physicalSize`, load real fonts with `FontLoader`, wrap the page in `MaterialUiCompatibilityBridge` (or Markdown headings and code come out dark), and save `RenderRepaintBoundary.toImage()` inside `tester.runAsync`.
+- **Fitting card text costs several layouts** (`ShrinkTextToFit`), so nothing that changes on every frame may rebuild `CardSide`. Movement goes through `_dismissProgress`, a notifier.
 - **Checking sync on the live server without touching the app:** `npx supabase logs --remote --service edge --from <UTC time> --output-format json` lists the app's requests, and `--service realtime` shows Realtime's side. The installed app's own log goes to `/dev/null` when started from the launcher. The logs hold emails and IP addresses: print only the fields you need, and delete saved copies.
 - **"Today" in tests:** reviews and new cards are due until the next 4am, so a due date an hour from now may or may not be due, depending on when the test runs. Use `StudyDay.endOf(now)`, a fixed clock, or a card in learning, which is due to the minute.
 - **Closing the window on Linux:** `window_manager` disconnects Flutter's own close handler, so `AppLifecycleListener.onExitRequested` never fires. Don't count on saving at exit; write changes when they're made.
@@ -48,7 +54,7 @@
 - Import writes happen inside one `db.transaction`. Inside it, every repository call must get the `txn` (`CardRepository.create` / `getByDeckId`, `DeckRepository.create` / `getOrCreateByPath` accept one); a call that uses the plain database waits for the transaction forever. `DeckImportService` takes the same optional `DatabaseHelper` as the repositories: in tests, pass the test helper to all three.
 - Integration tests can't use native file dialogs. Replace `FilePicker.platform` with a fake that answers with a path, as the smoke test's restore step does.
 - In integration tests, wait with `pumpUntil` (it settles 0.5 s after a match): taps during a page transition or while the drawer closes are ignored, and a run without `SHOT_DIR` has no screenshot pauses to hide that.
-- In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); capturing the window with `grim` is unreliable on the owner's multi-monitor Hyprland setup.
+- In integration tests, drive the study screen with taps (card, then the rating buttons), not key events: keyboard focus drops whenever the real window loses OS focus, e.g. when the owner is typing elsewhere. Screenshots come from `debugLayer.toImage` (see `shot()` in the smoke test); `grim -g` captures whatever is on screen there, which may be another window; `grim -T <stableId from hyprctl clients -j>` captures one window only.
 - To see that a study session has ended in an integration test, wait for `StudySessionScreen` itself to go, not for the deck name: the study app bar shows it too.
 - **Migrations go through `db push` only**, never just the SQL editor; otherwise the history doesn't record them and a later push re-runs them. If something was applied by hand, record it with `npx supabase migration repair --status applied <version>`.
 - Run remote Supabase CLI commands one at a time: each sets a new temporary database password, so two at once fail with "password authentication failed".
@@ -59,7 +65,7 @@
 - `npx supabase config diff --remote` compares the live settings with `config.toml` without changing anything. Print only the names you need, as it can show masked secrets' names. Never `config push`: `config.toml` is for local use.
 - Merging: only `gh pr merge --rebase` works (the ruleset blocks squash), and the `check` job must be green. `just smoke 2>&1 | tail` hides a failure behind `tail`'s exit code; check for "All tests passed!".
 - **Two Material libraries (P1-09):** app code imports `package:material_ui/material_ui.dart` (and `cupertino_ui`), never `package:flutter/material.dart`; CI fails on the deprecation info. toastification, flutter_markdown_plus, fl_chart, modern_titlebar_buttons, supabase_flutter, and window_manager still use the legacy library and see the app theme only through `MaterialUiCompatibilityBridge` in `main.dart`, which maps colour scheme, text theme, density, and platform — nothing else. Their types don't mix with ours (`MarkdownStyleSheet.fromTheme` needs the legacy `ThemeData`; use `appMarkdownStyleSheet`). Widget tests have no bridge, so legacy widgets there get the default legacy theme. When all six have migrated, delete the bridge and the legacy import in `markdown_style.dart`.
-- `material_ui` is a separate, faster-moving copy of Material: upgrading it can change visual defaults (1.12 lightened Material 3 barriers, which `AppTheme` pins back to 54%). Read its CHANGELOG and compare `just smoke` screenshots before and after. Take both sets in the same session: the window size follows the Hyprland layout and changes between runs. PIL's `getbbox()` on RGBA images checks only alpha; convert to RGB before diffing.
+- `material_ui` is a separate, faster-moving copy of Material: upgrading it can change visual defaults (1.12 lightened Material 3 barriers, which `AppTheme` pins back to 54%). Read its CHANGELOG and compare `just smoke` screenshots before and after. PIL's `getbbox()` on RGBA images checks only alpha; convert to RGB before diffing.
 - Never read or commit `env.json` (Supabase secrets); its shape is in `env.example.json`. Likewise never read `~/.local/share/co.lapseapp.lapse/shared_preferences.json` — it holds the Supabase session.
 - `AppLoadingIndicator` centers itself, so in a dialog it stretches to the full window height. Use a sized `CircularProgressIndicator` there.
 - Settings sections are indexed by hand (`_sections[n]`, `_navItems`): Account 0, Sync 1, Cards 2, Notifications 3, Data 4, About 5. Keep them in step when adding or removing a section.
