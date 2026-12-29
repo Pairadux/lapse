@@ -167,6 +167,17 @@ void main() {
     await tester.pageBack();
     await pumpUntil(tester, find.text('Spanish'));
 
+    // All cards from the drawer, as a table.
+    await openDrawer(tester);
+    await tester.tap(find.text('All cards'));
+    await pumpUntil(tester, find.text('Front'));
+    for (final column in ['Back', 'Deck', 'Tags', 'Due']) {
+      expect(find.text(column), findsWidgets, reason: column);
+    }
+    await shot(tester, '04b_all_cards');
+    await tester.pageBack();
+    await pumpUntil(tester, find.text('Spanish'));
+
     // Settings from the drawer: only sections with working controls.
     await openDrawer(tester);
     await tester.tap(find.text('Settings'));

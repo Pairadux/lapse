@@ -13,10 +13,11 @@ import 'package:lapse/features/cards/presentation/models/card_selection.dart';
 import 'package:lapse/features/cards/presentation/providers/all_tags_provider.dart';
 import 'package:lapse/features/cards/presentation/providers/card_browser_provider.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_browser_filter_panel.dart';
-import 'package:lapse/features/cards/presentation/widgets/card_list_item.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_selection_bar.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_table.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/features/decks/presentation/providers/deck_paths_provider.dart';
 import 'package:lapse/core/utils/count_label.dart';
 
 class CardBrowserScreen extends ConsumerStatefulWidget {
@@ -208,33 +209,46 @@ class _CardBrowserScreenState extends ConsumerState<CardBrowserScreen> {
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
-                  itemCount: cards.length,
-                  itemBuilder: (context, index) {
-                    final card = cards[index];
-                    final selecting = _selection.isActive;
-                    return ContextMenuRegion(
-                      menuItems: cardMenuItems,
-                      onAction: selecting
-                          ? null
-                          : (CardAction action) =>
-                                _handleCardAction(card, action),
-                      child: CardListItem(
-                        card: card,
-                        selected: _selection.stateOf(card),
-                        onTap: () => selecting
-                            ? _select(_selection.toggle(card))
-                            : _openCard(card),
-                      ),
-                    );
-                  },
-                );
+                return _buildTable(cards);
               },
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTable(List<Flashcard> cards) {
+    final deckPaths = ref.watch(deckPathsProvider).value ?? const {};
+    final selecting = _selection.isActive;
+    return Column(
+      children: [
+        CardTableHeader(selecting: selecting, showDeck: true),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
+            itemCount: cards.length,
+            itemBuilder: (context, index) {
+              final card = cards[index];
+              return ContextMenuRegion(
+                menuItems: cardMenuItems,
+                onAction: selecting
+                    ? null
+                    : (CardAction action) => _handleCardAction(card, action),
+                child: CardTableRow(
+                  card: card,
+                  index: index,
+                  deckPath: deckPaths[card.deckId] ?? '',
+                  selected: _selection.stateOf(card),
+                  onTap: () => selecting
+                      ? _select(_selection.toggle(card))
+                      : _openCard(card),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
