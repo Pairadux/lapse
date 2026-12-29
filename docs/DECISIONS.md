@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-29 — Desktop gets its own layout, in a window of any size (P3-02 to P3-04)
+- **Decision** (owner, 2026-12-29): the study card gets a largest size, the deck page becomes a table, and home gets a strip with today's numbers above a table of decks. Home isn't centered. Phones keep their study screen, and get the table and a small stats card.
+- **Why:** with one deck and nothing due, a wide window was almost black, and a row's two ends were 1,500 px apart.
+- **Not a fixed window size:** tiling window managers ignore the size an app asks for, so it would have to be locked, which hurts long cards and other screens. A smaller window would still look empty.
+- **Study text grows in proportion** instead of only the main text, or code would be tiny next to a 60 px word. The cost of a smaller card: very long cards scroll sooner than in a card that filled the window.
+
 ## 2026-12-28 — Sign-ups are off while friends test (P3-01)
 - **Decision** (owner, 2026-12-28): "Allow new users to sign up" is off in the Supabase dashboard, and the owner adds each tester under Authentication → Users → Create new user, with a password and auto-confirm. The releases stay public; the README says new accounts are turned off.
 - **Why:** the owner wants a handful of friends to test before deciding on a public launch. An account made in the dashboard is the same as one made in the app, so testers keep theirs if sign-ups open later.
