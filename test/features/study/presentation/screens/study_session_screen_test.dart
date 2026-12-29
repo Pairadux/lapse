@@ -890,12 +890,92 @@ void main() {
     });
   });
 
-  testWidgets('a long card on desktop keeps its text size and scrolls', (
-    tester,
-  ) async {
-    await _openStudy(tester, [_newCard(_longList)]);
+  group('on desktop', () {
+    const sentence = 'Which particle marks a place?';
 
-    expect(_textSize(tester, 'item 0'), 24);
-    expect(_cardScroll(tester).maxScrollExtent, greaterThan(0));
+    Future<void> openInWindow(
+      WidgetTester tester,
+      String front, {
+      Size window = const Size(1780, 1026),
+    }) async {
+      tester.view
+        ..physicalSize = window
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _openStudy(tester, [_newCard(front), _newCard('two')]);
+    }
+
+    testWidgets('the card keeps its size in a big window', (tester) async {
+      await openInWindow(tester, 'one');
+
+      final card = tester.getRect(find.byType(CardSide));
+      expect(card.width, lessThanOrEqualTo(820));
+      expect(card.height, 520);
+      expect(card.center.dx, 1780 / 2);
+
+      // The rating buttons sit right below it, no wider than the card.
+      final again = tester.getRect(
+        find.widgetWithText(ElevatedButton, 'Again'),
+      );
+      final easy = tester.getRect(find.widgetWithText(ElevatedButton, 'Easy'));
+      expect(again.left, card.left);
+      expect(easy.right, card.right);
+      expect(again.top - card.bottom, lessThan(50));
+    });
+
+    testWidgets('the smallest window still fits the card and its buttons', (
+      tester,
+    ) async {
+      await openInWindow(tester, 'one', window: const Size(400, 464));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(CardSide)).height, greaterThan(150));
+    });
+
+    testWidgets('a word is large, and a sentence less so', (tester) async {
+      await openInWindow(tester, 'one');
+      expect(_textSize(tester, 'one'), 60);
+
+      await openInWindow(tester, sentence);
+      expect(_textSize(tester, sentence), inExclusiveRange(24, 60));
+      expect(_cardScroll(tester).maxScrollExtent, 0);
+    });
+
+    testWidgets('code grows with the text around it', (tester) async {
+      await openInWindow(tester, 'ls\n```\ncode\n```');
+
+      final growth = _textSize(tester, 'ls') / 24;
+      expect(growth, greaterThan(1));
+      expect(_textSize(tester, 'code'), closeTo(14 * 0.85 * growth, 0.01));
+    });
+
+    testWidgets('sliding a rated card away does not rebuild it', (
+      tester,
+    ) async {
+      await openInWindow(tester, 'one');
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+
+      final card = tester.widget(find.byType(CardSide));
+      final left = tester.getRect(find.byType(CardSide)).left;
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.getRect(find.byType(CardSide)).left, lessThan(left));
+      expect(tester.widget(find.byType(CardSide)), same(card));
+
+      await tester.pumpAndSettle();
+      expect(find.text('two', findRichText: true), findsOneWidget);
+      expect(tester.getRect(find.byType(CardSide)).left, left);
+    });
+
+    testWidgets('a long card keeps the normal text size and scrolls', (
+      tester,
+    ) async {
+      await openInWindow(tester, _longList);
+
+      expect(_textSize(tester, 'item 0'), 24);
+      expect(_cardScroll(tester).maxScrollExtent, greaterThan(0));
+    });
   });
 }

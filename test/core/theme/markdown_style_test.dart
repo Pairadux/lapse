@@ -42,7 +42,7 @@ void main() {
     expectReadableQuotes(
       await styleSheetOf(
         tester,
-        const CardSide(text: '> quote', shrinkToFit: false),
+        const CardSide(text: '> quote', textSize: CardTextSize.desktop),
       ),
     );
   });
