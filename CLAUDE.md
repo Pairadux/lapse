@@ -145,11 +145,11 @@ At the end of every work unit — and before a session ends or context runs low:
 
 | Doc | What it holds |
 |-----|---------------|
-| `docs/HANDOFF.md` | Current state, next step, open questions, gotchas |
+| `docs/HANDOFF.md` | Current state, next step, what to do when a problem is reported, open questions, gotchas |
 | `docs/ROADMAP.md` | Phases, items, status |
 | `docs/DECISIONS.md` | Why things are the way they are (append-only) |
 | `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
-| `docs/design/ui.md` | Study session visuals, deck detail layout, desktop title bar |
+| `docs/design/ui.md` | Study session visuals, home and deck page layout, desktop title bar |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/import-format.md` | The JSON and CSV import formats, and the prompt that makes an AI write importable decks |
