@@ -2,17 +2,17 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-29 (after releasing 0.8.0) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-29 (0.8.0 is out and installed; ready for a new session) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.8.0 is out** (2026-12-29): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.8.0`. It adds the desktop layout (P3-02 to P3-04) to 0.7.0, with no database or server changes.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0 or later: older versions can't sync (`min_app_version` is 0.6.1).
-- **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds one account, the owner's new one.
-- **The owner studies on the desktop with the installed app** (AUR) since 2026-12-29, signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
+- **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds two accounts: the owner's, and their brother's, who hadn't signed in yet on 2026-12-29.
+- **The owner studies on the desktop with the installed app** (AUR; 0.8.0 since 2026-12-29), signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
 - **Checks on `main`:** analyzer clean and 650 app tests pass, and `just smoke` passes. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, the deck table and home card (P3-03, P3-04), P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
-- **Android (P1-18):** the first build is published on the `android-test` pre-release (2026-12-29, the code of 0.8.0), signed with the owner's upload key, which is backed up. It hasn't been installed on a phone yet. The steps for the next build, and what to send the tester (the owner's brother), are in `docs/setup/android.md`.
+- **Android (P1-18):** the first build is published on the `android-test` pre-release (2026-12-29, the code of 0.8.0), signed with the owner's upload key, which is backed up. The owner sent their brother the link and the install steps that day; whether it runs on his phone isn't known yet. The steps for the next build are in `docs/setup/android.md`.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (ROADMAP, Engineering).
 - Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
 
@@ -20,12 +20,17 @@
 - None.
 
 ## Next step
-1. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. The owner is holding the tester invites until then.
-2. **Collect what testers report,** and turn it into roadmap items with the owner. A second person with two computers can cover much of the two-device list above.
-3. Waiting on the owner, whenever they have time:
-   - Android: the owner adds their brother's account in the Supabase dashboard and sends the link. Then collect how the phone checks go (P1-12, and the phone part of "Not checked yet").
-   - Confirm GitHub emails on failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
-4. Nothing blocks the Engineering list meanwhile; each item needs the owner's OK.
+Whatever the owner brings: a problem, a feature, or a question. Otherwise:
+1. **Collect what the owner and their brother notice** in 0.8.0, and turn it into roadmap items with the owner. The brother has the first Android phone with Lapse on it, so his reports can settle P1-12 and the phone part of "Not checked yet". One open doubt is whether the study screen's gradient is too bright for long sessions; a setting for it is in the roadmap, After 1.0.
+2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
+3. If the owner asks what to build, these are small and useful now: the swiped card that fails to save on phones (ROADMAP, Phase 3), and letting testers change their password in the app. The Engineering list is open too. Each item needs the owner's OK.
+4. The owner may still want to turn on GitHub emails for failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
+
+## When a problem is reported
+1. Find out which device and version (Settings → About), and what they did just before. Ask for a screenshot if it's about looks.
+2. **Look before changing anything.** On the owner's desktop, open the database read-only (Python's `sqlite3` with `mode=ro`; `~/.local/share/co.lapseapp.lapse/lapse.db`). For sync, compare it with the server and read the server's logs (Gotchas). For looks, draw the screen in a throwaway test (Gotchas).
+3. Reproduce it in a test that fails, then fix it. Use `just smoke` for the real app, never `just run`.
+4. **A fix reaches people only through a build,** and there are two: a desktop release (see Releasing in Gotchas) and a separate Android build (`docs/setup/android.md`, step 2), which doesn't follow desktop releases. Each needs the owner's OK.
 
 ## Open questions for the owner
 - None.
@@ -58,7 +63,7 @@
 - Run remote Supabase CLI commands one at a time: each sets a new temporary database password, so two at once fail with "password authentication failed".
 - Supabase CLI is 3.x (via `npx`) and this checkout is linked. Login is two-step: `npx supabase login` prints a link (with `session_id=`), then the owner runs `npx supabase login --session <id> --code <code>` in their own terminal. In agent mode, hosted changes (`db push --remote`) refuse to run without `--yes`; pass it only after the owner's OK. Commands target the local Docker stack unless given `--remote`; the `just db-*` recipes pass it where needed. `npx supabase db query --remote --read-only "..."` inspects server data safely. To check privileges with it, use `has_table_privilege(...)`: `information_schema` hides other roles' grants from its read-only role.
 - Android builds only in CI (no Android SDK locally; `enable-android: false` in the owner's Flutter config). Each Android fix costs a ~5-minute CI round; read the whole Gradle error, and check JDK/Gradle/AGP compatibility first (AGP 9 lint needs JDK 21). The `compileSdk` ≥ 36 override in `android/build.gradle.kts` must stay until the four plugins it names are upgraded.
-- **Releasing:** bump the version in a PR, merge, then tag the merged commit (`docs/design/packaging.md`). Never `just bump` without `--dry-run`: it pushes to `main` and tags. A tag's run uses the workflow at that tag, so a fix to `release.yml` needs the tag moved, which is only fine while nothing was published. All three builds must pass before anything is published; macOS may not get a runner (rerun it). The AUR's search shows a new version later than its repository does.
+- **Releasing:** bump the version in a PR, merge, then tag the merged commit (`docs/design/packaging.md`). Never `just bump` without `--dry-run`: it pushes to `main` and tags. A tag's run uses the workflow at that tag, so a fix to `release.yml` needs the tag moved, which is only fine while nothing was published. All three builds must pass before anything is published; macOS may not get a runner (rerun it). The AUR's search, which `yay` uses, shows a new version up to 10 minutes later than its repository does. The owner has to run `yay` in a real terminal: `!` commands can't answer its questions.
 - **Removing a user in Supabase deletes their decks, cards and reviews** (`ON DELETE CASCADE`), but not the copies on their devices, which keep the old account's id.
 - `npx supabase config diff --remote` compares the live settings with `config.toml` without changing anything. Print only the names you need, as it can show masked secrets' names. Never `config push`: `config.toml` is for local use.
 - Merging: only `gh pr merge --rebase` works (the ruleset blocks squash), and the `check` job must be green. `just smoke 2>&1 | tail` hides a failure behind `tail`'s exit code; check for "All tests passed!".
@@ -75,6 +80,6 @@
 - The migration tests build databases of older versions from `DatabaseConstants`, except the cards table, which has a frozen copy from before tags (`_cardsTableV8`). If another table's DDL changes, freeze a copy of the old one the same way.
 - Push tests must inject `SyncRejectionStore(dbHelper: helper)`. The default store uses `DatabaseHelper.instance`, which needs a Flutter engine.
 - Sync tests print stack traces on purpose (failure-path tests); "All tests passed!" is the signal.
-- GitHub's macOS arm64 runners are short on capacity; iOS compile checks may queue for a long time or be cancelled without running. PRs touching `ios/` or `pubspec.*` trigger one. A job that never got a runner shows as failed after 15 minutes ("The job was not acquired by Runner"): nothing was built, so rerun it with `gh run rerun <id> --failed`. PRs touching `android/` or `pubspec.*` also run the Android compile check (~8 min, ubuntu).
+- GitHub's macOS arm64 runners are short on capacity; iOS compile checks may queue for a long time or be cancelled without running. PRs touching `ios/` or `pubspec.*` trigger one. This happened to v0.8.0's TestFlight run, where it didn't matter: its PR had passed the same check, and uploads wait for P1-11. A job that never got a runner shows as failed after 15 minutes ("The job was not acquired by Runner"): nothing was built, so rerun it with `gh run rerun <id> --failed`. PRs touching `android/` or `pubspec.*` also run the Android compile check (~8 min, ubuntu).
 - The TestFlight signing and upload path is unverified until P1-11. See "If the first upload fails" in `docs/setup/testflight.md`.
 - The local-only branch `feat/note-card-rework` is kept as reference for the paused note/card plan. Don't delete it, or the stash on it (`stash@{0}`, from that work).
