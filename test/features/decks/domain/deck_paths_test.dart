@@ -32,4 +32,11 @@ void main() {
   test('a deck whose parent is gone counts as top level', () {
     expect(deckPaths([deck('Verbs', parent: 'Spanish')]), {'Verbs': 'Verbs'});
   });
+
+  test('decks inside each other still get a path', () {
+    // Two devices can each move one of them into the other before they sync.
+    final decks = [deck('A', parent: 'B'), deck('B', parent: 'A')];
+
+    expect(deckPaths(decks), {'A': 'B::A', 'B': 'A::B'});
+  });
 }
