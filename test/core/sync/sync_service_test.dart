@@ -130,6 +130,14 @@ void main() {
     });
   });
 
+  test('resuming after the provider is gone does nothing', () {
+    sync.pause();
+    sync.requestSync();
+    container.dispose();
+    expect(sync.resume, returnsNormally);
+    expect(sync.runs, isEmpty);
+  });
+
   group('a failed sync', () {
     testWidgets('is tried again, less often each time', (tester) async {
       sync.fails = true;

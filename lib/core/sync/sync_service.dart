@@ -202,8 +202,9 @@ class SyncServiceNotifier extends Notifier<SyncState> {
   }
 
   /// Resumes sync after a study session, and runs the one requested while
-  /// paused, if any.
+  /// paused, if any. Does nothing if the whole app closed with the session.
   void resume() {
+    if (!ref.mounted) return;
     state = state.copyWith(isPaused: false);
     if (_syncRequested) schedulePush();
   }
