@@ -31,7 +31,7 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 ## Deck detail layout
 
-One list, folders first, no tabs or toggles: sub-decks at the top with folder styling, a "Cards" section divider, and leaf decks show their cards directly. Header: breadcrumb plus a stats/study row. Mirrors a file manager.
+One list, folders first, no tabs or toggles: sub-decks at the top with folder styling, a "Cards" section divider, and leaf decks show their cards directly. Cards are a table (P3-03): front, back, and when they come up next (`dueLabel`: New, Due, Today, Tomorrow, "Jan 3", "Jan 2028"). Phones have the same three columns, so long cards are cut off there; the owner preferred that to two lines per card. Search results use the same table. Header: breadcrumb plus a stats/study row. Mirrors a file manager.
 
 ## Desktop title bar
 
