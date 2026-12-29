@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
-import 'package:lapse/features/decks/presentation/widgets/card_table.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_table.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _desktop = Size(1780, 900);

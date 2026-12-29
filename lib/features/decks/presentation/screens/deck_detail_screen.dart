@@ -19,6 +19,7 @@ import 'package:lapse/features/cards/presentation/card_actions.dart';
 import 'package:lapse/features/cards/presentation/models/card_selection.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_search_field.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_selection_bar.dart';
+import 'package:lapse/features/cards/presentation/widgets/card_table.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
@@ -27,7 +28,6 @@ import 'package:lapse/features/decks/presentation/providers/deck_cards_provider.
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
-import 'package:lapse/features/decks/presentation/widgets/card_table.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/features/decks/presentation/widgets/study_summary_row.dart';
 import 'package:lapse/features/study/presentation/start_study.dart';
