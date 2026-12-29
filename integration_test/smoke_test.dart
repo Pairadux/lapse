@@ -30,6 +30,12 @@ import 'package:lapse/main.dart' as app;
 
 const shotDir = String.fromEnvironment('SHOT_DIR');
 
+/// What the app is laid out at, whatever size a tiling window manager gives
+/// its window: a full tile on the owner's monitor. In a smaller window, some of
+/// it is cut off on screen, but not for the test or in the screenshots. Some
+/// steps tap things that a lower one would have to scroll to.
+const appSize = Size(1780, 1062);
+
 /// Fronts of the mock data's cards under the "Spanish" deck.
 const spanishFronts = [
   'Hola',
@@ -127,6 +133,8 @@ void main() {
   }
 
   testWidgets('drawer, stats, settings, and learning steps', (tester) async {
+    tester.view.physicalSize = appSize * tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
     app.main();
     await pumpUntil(tester, find.text('Decks'));
     await shot(tester, '01_home_empty');
