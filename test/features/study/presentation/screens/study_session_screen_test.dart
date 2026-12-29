@@ -27,6 +27,7 @@ class _FakeCardRepository extends CardRepository {
   final List<Flashcard> updated = [];
   int? newCardsAsked;
   bool failsToLoad = false;
+  bool failsToSave = false;
 
   @override
   Future<List<Flashcard>> getDueCards(
@@ -40,7 +41,10 @@ class _FakeCardRepository extends CardRepository {
   }
 
   @override
-  Future<void> updateSchedule(Flashcard card) async => updated.add(card);
+  Future<void> updateSchedule(Flashcard card) async {
+    if (failsToSave) throw StateError('disk full');
+    updated.add(card);
+  }
 
   // What the card editor uses.
   late final Map<String, Flashcard> _stored = {
@@ -578,6 +582,25 @@ void main() {
         [150, 50],
       );
     });
+  });
+
+  testWidgets('a card whose rating fails to save can be rated again', (
+    tester,
+  ) async {
+    final h = await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+    final left = tester.getRect(find.byType(CardSide)).left;
+    h.cardRepo.failsToSave = true;
+    await _flipAndRate(tester, LogicalKeyboardKey.digit3);
+    expect(find.textContaining('Failed to save review'), findsOneWidget);
+    expect(tester.getRect(find.byType(CardSide)).left, left);
+
+    h.cardRepo.failsToSave = false;
+    await tester.tap(find.text('Good'));
+    await tester.pumpAndSettle();
+    expect(h.cardRepo.updated, hasLength(1));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('says so when the cards fail to load', (tester) async {
