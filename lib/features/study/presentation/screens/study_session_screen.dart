@@ -431,6 +431,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       if (_isSessionComplete) _uploadRatings();
     } catch (e) {
       if (mounted) {
+        // The card had already slid away.
+        _dismissProgress.value = 0;
         AppSnackBar.show(context, 'Failed to save review: $e');
       }
     } finally {
