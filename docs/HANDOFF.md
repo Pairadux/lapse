@@ -2,22 +2,22 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-29 (0.8.0 is out and installed; ready for a new session) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-29 (0.8.0 is out and installed; All cards as a table is in review) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.8.0 is out** (2026-12-29): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.8.0`. It adds the desktop layout (P3-02 to P3-04) to 0.7.0, with no database or server changes.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0 or later: older versions can't sync (`min_app_version` is 0.6.1).
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds two accounts: the owner's, and their brother's, who hadn't signed in yet on 2026-12-29.
 - **The owner studies on the desktop with the installed app** (AUR; 0.8.0 since 2026-12-29), signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
-- **Checks on `main`:** analyzer clean and 650 app tests pass, and `just smoke` passes. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
-- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, the deck table and home card (P3-03, P3-04), P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
+- **Checks on `main`:** analyzer clean and all app tests pass (653 with P3-05), and `just smoke` passes. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
+- **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, the deck table, home card and All cards table (P3-03 to P3-05), P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
 - **Android (P1-18):** the first build is published on the `android-test` pre-release (2026-12-29, the code of 0.8.0), signed with the owner's upload key, which is backed up. The owner sent their brother the link and the install steps that day; whether it runs on his phone isn't known yet. The steps for the next build are in `docs/setup/android.md`.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (ROADMAP, Engineering).
 - Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
 
 ## Active work
-- None.
+- **P3-05, All cards as a table:** branch `feat/all-cards-table`, with a PR open. It waits for the owner's OK to merge, and isn't in a release yet.
 
 ## Next step
 Whatever the owner brings: a problem, a feature, or a question. Otherwise:
@@ -33,7 +33,8 @@ Whatever the owner brings: a problem, a feature, or a question. Otherwise:
 4. **A fix reaches people only through a build,** and there are two: a desktop release (see Releasing in Gotchas) and a separate Android build (`docs/setup/android.md`, step 2), which doesn't follow desktop releases. Each needs the owner's OK.
 
 ## Open questions for the owner
-- None.
+- The card tables show Markdown as typed (`What does **は** do here?`), on the deck page and in All cards. Should they show it without the symbols?
+- Two devices that each move one deck into the other, before syncing, leave both inside each other. Home lists only top-level decks, so both would be missing there, though All cards still shows their cards (read, not tested). Worth fixing before more people use two devices?
 
 ## Gotchas
 - **The test font is about twice as wide as a real one,** so a row that fits in the app can overflow in a widget test. To check a layout for real, load Inter or Roboto with `FontLoader` and sweep the window widths and text sizes in a throwaway test (done for home on 2026-12-29: 340 to 1,900 px, text up to 2×).
