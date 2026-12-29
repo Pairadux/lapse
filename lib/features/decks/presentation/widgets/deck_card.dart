@@ -3,6 +3,7 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 
 class DeckCard extends StatelessWidget {
   final Deck deck;
@@ -45,7 +46,8 @@ class DeckCard extends StatelessWidget {
               _buildIcon(),
               const SizedBox(width: Spacing.lg),
               Expanded(child: _buildContent(context)),
-              if (_dueCount > 0 || newCount > 0) _buildDueBadge(context),
+              if (_dueCount > 0 || newCount > 0)
+                DueBadge(dueCount: _dueCount, newCount: newCount),
               const SizedBox(width: Spacing.sm),
               const Icon(Icons.chevron_right, color: AppColors.textTertiary),
             ],
@@ -89,29 +91,6 @@ class DeckCard extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
-    );
-  }
-
-  Widget _buildDueBadge(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.md,
-        vertical: Spacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(Spacing.radiusMd),
-      ),
-      child: Text(
-        [
-          if (_dueCount > 0) '$_dueCount due',
-          if (newCount > 0) '$newCount new',
-        ].join(' · '),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: AppColors.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
     );
   }
 }

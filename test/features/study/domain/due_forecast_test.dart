@@ -50,6 +50,19 @@ void main() {
     expect(forecast.laterCount, 5);
   });
 
+  test('knows the next day with cards, however far off', () {
+    final far = DueForecast({DateTime(2027, 6, 15): 3}, today: today);
+    expect(far.next, (day: 365, count: 3));
+    expect(far.dateOf(365), DateTime(2027, 6, 15));
+
+    final soon = DueForecast({
+      DateTime(2026, 6, 20): 2,
+      DateTime(2026, 6, 17): 1,
+    }, today: today);
+    expect(soon.next, (day: 2, count: 1));
+    expect(DueForecast(const {}, today: today).next, isNull);
+  });
+
   test('is empty only without cards', () {
     expect(DueForecast(const {}, today: today).isEmpty, isTrue);
     expect(

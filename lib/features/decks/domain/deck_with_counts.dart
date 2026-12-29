@@ -11,12 +11,22 @@ class DeckWithCounts extends Equatable {
   final int dueCount;
   final int newCount;
 
+  /// All cards that were never studied: [newCount] without a limit.
+  final int unstartedCount;
+
+  /// When the first of the started cards is due, or null if there are none.
+  final DateTime? nextDue;
+
   const DeckWithCounts({
     required this.deck,
     required this.cardCount,
     required this.dueCount,
     required this.newCount,
-  });
+    int? unstartedCount,
+    this.nextDue,
+  }) : unstartedCount = unstartedCount ?? newCount;
+
+  int get startedCount => cardCount - unstartedCount;
 
   /// The same deck with at most [max] new cards.
   DeckWithCounts limitNew(int max) => DeckWithCounts(
@@ -24,8 +34,17 @@ class DeckWithCounts extends Equatable {
     cardCount: cardCount,
     dueCount: dueCount,
     newCount: min(newCount, max),
+    unstartedCount: unstartedCount,
+    nextDue: nextDue,
   );
 
   @override
-  List<Object?> get props => [deck, cardCount, dueCount, newCount];
+  List<Object?> get props => [
+    deck,
+    cardCount,
+    dueCount,
+    newCount,
+    unstartedCount,
+    nextDue,
+  ];
 }

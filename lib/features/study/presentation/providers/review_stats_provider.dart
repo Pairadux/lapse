@@ -14,9 +14,19 @@ final reviewStatsProvider = FutureProvider.autoDispose<ReviewStats>((
   ref,
 ) async {
   refreshOnResume(ref);
+  return loadReviewStats(
+    ref.watch(reviewRepositoryProvider),
+    ref.watch(cardRepositoryProvider),
+  );
+});
+
+Future<ReviewStats> loadReviewStats(
+  ReviewRepository reviews,
+  CardRepository cards,
+) async {
   final (reviewsByDay, dueByDay) = await (
-    ref.watch(reviewRepositoryProvider).countByStudyDay(),
-    ref.watch(cardRepositoryProvider).getDueDateCounts(),
+    reviews.countByStudyDay(),
+    cards.getDueDateCounts(),
   ).wait;
   final today = StudyDay.of(DateTime.now());
   return (
@@ -27,4 +37,4 @@ final reviewStatsProvider = FutureProvider.autoDispose<ReviewStats>((
     ),
     forecast: DueForecast(dueByDay, today: today),
   );
-});
+}

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lapse/features/study/application/new_card_allowance.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
@@ -12,6 +14,11 @@ final newCardLimitProvider = AsyncNotifierProvider<NewCardLimitNotifier, int>(
 class NewCardLimitNotifier extends AsyncNotifier<int> {
   static const defaultLimit = 20;
   static const _key = 'study.new_cards_per_day';
+
+  /// How many of the [waiting] new cards to offer on top of today's limit:
+  /// another day's worth.
+  static int extraNewCards({required int waiting, required int perDay}) =>
+      min(waiting, perDay > 0 ? perDay : defaultLimit);
 
   @override
   Future<int> build() async {

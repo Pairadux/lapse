@@ -155,6 +155,38 @@ void main() {
       expect(listed.limitNew(20).newCount, 2);
     });
 
+    test(
+      'knows how many cards were started, and when the next is due',
+      () async {
+        await deckRepo.create(makeDeck(id: 'root'));
+        await deckRepo.create(makeDeck(id: 'child', parentId: 'root'));
+        await deckRepo.create(makeDeck(id: 'fresh'));
+        final soon = DateTime.utc(2030, 1, 3, 12);
+        for (final (id, deckId, dueDate, state) in [
+          ('late', 'root', DateTime.utc(2030, 5), CardState.review),
+          ('soon', 'child', soon, CardState.review),
+          ('gone', 'child', DateTime.utc(2029), CardState.review),
+          ('new-1', 'root', DateTime.utc(2028), CardState.newCard),
+          ('new-2', 'root', DateTime.utc(2028), CardState.newCard),
+          ('new-3', 'fresh', DateTime.utc(2028), CardState.newCard),
+        ]) {
+          await cardRepo.create(
+            makeCard(id: id, deckId: deckId, dueDate: dueDate, state: state),
+          );
+        }
+        await cardRepo.delete('gone');
+
+        final [root, fresh] = await deckRepo.getDecksWithCounts();
+        expect((root.startedCount, root.cardCount), (2, 4));
+        expect(root.nextDue!.isAtSameMomentAs(soon), isTrue);
+        expect((fresh.startedCount, fresh.nextDue), (0, null));
+
+        final limited = root.limitNew(1);
+        expect((limited.newCount, limited.startedCount), (1, 2));
+        expect(limited.nextDue, root.nextDue);
+      },
+    );
+
     test('counts reviews due later today, but not learning cards', () async {
       await deckRepo.create(makeDeck(id: 'root'));
 

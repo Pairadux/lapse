@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/utils/wide_window.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/widgets/context_menu_region.dart';
@@ -17,9 +18,11 @@ import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/deck_menu.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
+import 'package:lapse/features/decks/presentation/providers/home_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
+import 'package:lapse/features/decks/presentation/widgets/deck_table.dart';
 import 'package:lapse/features/decks/presentation/widgets/empty_deck_state.dart';
-import 'package:lapse/features/decks/presentation/widgets/study_summary_row.dart';
+import 'package:lapse/features/decks/presentation/widgets/today_strip.dart';
 import 'package:lapse/features/study/presentation/start_study.dart';
 
 class DeckListScreen extends ConsumerWidget {
@@ -27,7 +30,7 @@ class DeckListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncDecks = ref.watch(deckListProvider);
+    final home = ref.watch(homeProvider);
     final syncProblem = ref.watch(syncAttentionProvider);
 
     return Scaffold(
@@ -66,29 +69,12 @@ class DeckListScreen extends ConsumerWidget {
           ref.invalidate(deckDetailProvider);
         },
       ),
-      body: asyncDecks.when(
+      body: home.when(
+        // Keep showing the page while it reloads after a change.
+        skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (e, _) => Center(child: Text('Failed to load decks: $e')),
-        data: (list) => Column(
-          children: [
-            if (list.decks.isNotEmpty)
-              StudySummaryRow(
-                cardCount: list.totalCardCount,
-                dueCount: list.totalDueCount,
-                newCount: list.totalNewCount,
-                onStudy: () async {
-                  await startStudy(
-                    context,
-                    ref,
-                    deckId: null,
-                    name: 'All decks',
-                  );
-                  ref.invalidate(deckListProvider);
-                },
-              ),
-            Expanded(child: _DeckList(decks: list.decks)),
-          ],
-        ),
+        data: (home) => _HomeContents(home),
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'deck_list_fab',
@@ -102,13 +88,14 @@ class DeckListScreen extends ConsumerWidget {
   }
 }
 
-class _DeckList extends ConsumerWidget {
-  final List<DeckWithCounts> decks;
+class _HomeContents extends ConsumerWidget {
+  final HomeState home;
 
-  const _DeckList({required this.decks});
+  const _HomeContents(this.home);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final decks = home.list.decks;
     if (decks.isEmpty) {
       return EmptyDeckState(
         onCreateDeck: () async {
@@ -118,36 +105,87 @@ class _DeckList extends ConsumerWidget {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
-      itemCount: decks.length,
-      itemBuilder: (context, index) {
-        final item = decks[index];
-        return ContextMenuRegion(
+    final strip = TodayStrip(
+      today: home.today,
+      onStudy: () => _studyAll(context, ref),
+      onStudyExtra: () =>
+          _studyAll(context, ref, extraNewCards: home.today.extraNewCards),
+    );
+    if (isWideWindow(context)) {
+      return Column(
+        children: [
+          strip,
+          const DeckTableHeader(),
+          Expanded(child: _buildDecks(context, ref, decks, asTable: true)),
+        ],
+      );
+    }
+    return _buildDecks(context, ref, decks, asTable: false, top: strip);
+  }
+
+  Future<void> _studyAll(
+    BuildContext context,
+    WidgetRef ref, {
+    int? extraNewCards,
+  }) async {
+    await startStudy(
+      context,
+      ref,
+      deckId: null,
+      name: 'All decks',
+      extraNewCards: extraNewCards,
+    );
+    ref.invalidate(deckListProvider);
+  }
+
+  /// The decks, below [top] if there is one, which scrolls with them.
+  Widget _buildDecks(
+    BuildContext context,
+    WidgetRef ref,
+    List<DeckWithCounts> decks, {
+    required bool asTable,
+    Widget? top,
+  }) => ListView(
+    padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
+    children: [
+      ?top,
+      for (final (index, item) in decks.indexed)
+        ContextMenuRegion(
           menuItems: deckMenuItems,
           onAction: (action) =>
               _handleContextAction(context, ref, item.deck, action),
-          child: DeckCard(
-            deck: item.deck,
-            cardCount: item.cardCount,
-            dueCount: item.dueCount,
-            newCount: item.newCount,
-            onTap: () async {
-              await context.push(
-                Routes.deckPath(item.deck.deckId),
-                extra: {
-                  'deck': item.deck,
-                  'cardCount': item.cardCount,
-                  'dueCount': item.dueCount,
-                  'newCount': item.newCount,
-                },
-              );
-              ref.invalidate(deckListProvider);
-            },
-          ),
-        );
+          child: asTable
+              ? DeckTableRow(
+                  deck: item,
+                  index: index,
+                  onTap: () => _openDeck(context, ref, item),
+                )
+              : DeckCard(
+                  deck: item.deck,
+                  cardCount: item.cardCount,
+                  dueCount: item.dueCount,
+                  newCount: item.newCount,
+                  onTap: () => _openDeck(context, ref, item),
+                ),
+        ),
+    ],
+  );
+
+  Future<void> _openDeck(
+    BuildContext context,
+    WidgetRef ref,
+    DeckWithCounts item,
+  ) async {
+    await context.push(
+      Routes.deckPath(item.deck.deckId),
+      extra: {
+        'deck': item.deck,
+        'cardCount': item.cardCount,
+        'dueCount': item.dueCount,
+        'newCount': item.newCount,
       },
     );
+    ref.invalidate(deckListProvider);
   }
 
   Future<void> _handleContextAction(

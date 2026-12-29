@@ -7,6 +7,7 @@ import 'package:lapse/core/routing/route_observer.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
@@ -18,6 +19,7 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
 import 'package:lapse/features/decks/presentation/widgets/card_table.dart';
+import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +127,18 @@ class _FakeCardRepository extends CardRepository {
       if (deckIds.contains(card.deckId) && !deleted.contains(card.cardId)) card,
   ];
 
+  /// How many cards are due, by how many days away.
+  Map<int, int> dueInDays = {};
+
+  @override
+  Future<Map<DateTime, int>> getDueDateCounts() async {
+    final today = StudyDay.of(DateTime.now());
+    return {
+      for (final MapEntry(key: days, value: count) in dueInDays.entries)
+        DateTime(today.year, today.month, today.day + days): count,
+    };
+  }
+
   /// When set, loading a further page waits for it.
   Completer<void>? holdNextPage;
 
@@ -148,6 +162,12 @@ class _FakeCardRepository extends CardRepository {
 
 class _FakeReviewRepository extends ReviewRepository {
   int startedToday = 0;
+  int reviewsToday = 0;
+
+  @override
+  Future<Map<DateTime, int>> countByStudyDay() async => {
+    if (reviewsToday > 0) StudyDay.of(DateTime.now()): reviewsToday,
+  };
 
   @override
   Future<int> countNewCardsStarted({required DateTime since}) async =>
@@ -319,8 +339,8 @@ void main() {
     h.decks.due = 2;
     await _leaveAndReturn(tester);
 
-    expect(find.text('2 due'), findsOneWidget);
-    expect(find.text('3 cards  ·  2 due'), findsOneWidget);
+    expect(find.text('2 cards to study'), findsOneWidget);
+    expect(find.text('2 due'), findsNWidgets(2), reason: 'strip and deck');
   });
 
   testWidgets('coming back to the app refreshes the open deck', (tester) async {
@@ -352,8 +372,8 @@ void main() {
   group('studying from the home screen', () {
     testWidgets('covers every deck', (tester) async {
       final h = await _pumpDeckList(tester);
-      expect(find.text('3 cards  ·  0 due'), findsOneWidget);
       h.decks.due = 4;
+      await _leaveAndReturn(tester);
 
       await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
@@ -366,27 +386,36 @@ void main() {
 
     testWidgets('offers more new cards once caught up', (tester) async {
       final h = await _pumpDeckList(tester, unstarted: 300);
-      h.reviews.startedToday = 20;
+      expect(find.text('20 cards to study'), findsOneWidget);
 
-      await tester.tap(find.text('Study'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Study 20 more'));
-      await tester.pumpAndSettle();
+      h.reviews
+        ..startedToday = 20
+        ..reviewsToday = 25;
+      h.cards.dueInDays = {1: 5, 9: 2};
+      await _leaveAndReturn(tester);
+      expect(find.text("You're done for today"), findsOneWidget);
+      expect(find.text('Next: 5 cards tomorrow'), findsOneWidget);
+      expect(find.text('Study'), findsNothing);
 
+      await tester.tap(find.text('Study 20 more new cards'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('new cards: 20'), findsOneWidget);
     });
 
     testWidgets('counts again on the way back', (tester) async {
       final h = await _pumpDeckList(tester);
       h.decks.due = 4;
+      await _leaveAndReturn(tester);
       await tester.tap(find.text('Study'));
       await tester.pumpAndSettle();
 
       h.decks.due = 1;
+      h.reviews.reviewsToday = 3;
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pumpAndSettle();
 
-      expect(find.text('3 cards  ·  1 due'), findsOneWidget);
+      expect(find.text('1 card to study'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget, reason: 'reviews today');
     });
   });
 
@@ -395,7 +424,7 @@ void main() {
       tester,
     ) async {
       final h = await _pumpDeckList(tester, unstarted: 300);
-      expect(find.text('20 new'), findsOneWidget);
+      expect(find.widgetWithText(DueBadge, '20 new'), findsOneWidget);
 
       h.decks.due = 5;
       h.reviews.startedToday = 12;
@@ -415,7 +444,8 @@ void main() {
       await h.container.read(newCardLimitProvider.notifier).choose(50);
       await tester.pumpAndSettle();
 
-      expect(find.text('50 new'), findsOneWidget);
+      expect(find.widgetWithText(DueBadge, '50 new'), findsOneWidget);
+      expect(find.text('50 cards to study'), findsOneWidget);
     });
 
     testWidgets('past the limit are offered once caught up', (tester) async {
@@ -448,7 +478,8 @@ void main() {
       final h = await _pumpDeckList(tester, unstarted: 7);
       await h.container.read(newCardLimitProvider.notifier).choose(0);
       await tester.pumpAndSettle();
-      expect(find.textContaining('new'), findsNothing);
+      expect(find.byType(DueBadge), findsNothing);
+      expect(find.text('Study 7 more new cards'), findsOneWidget);
 
       await _openDeck(tester);
       await tester.tap(find.text('Study'));
