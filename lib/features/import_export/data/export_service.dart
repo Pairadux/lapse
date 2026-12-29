@@ -3,6 +3,7 @@ import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/decks/domain/deck_paths.dart';
 
 class DeckExportService {
   Future<String> exportDeckWithRepositories(
@@ -19,7 +20,7 @@ class DeckExportService {
   // Deck is the root
   // allDecks is the full list of decks to build the path map for labeling
   String exportDeck(Deck deck, List<Flashcard> cards, List<Deck> allDecks) {
-    final pathMap = buildPathMap(allDecks);
+    final pathMap = deckPaths(allDecks);
     final rootPath = pathMap[deck.deckId] ?? '';
     final prefix = rootPath.contains('::')
         ? rootPath.substring(0, rootPath.lastIndexOf('::') + 2)
@@ -71,24 +72,6 @@ class DeckExportService {
     }
 
     return descendants;
-  }
-
-  Map<String, String> buildPathMap(List<Deck> decks) {
-    final byId = {for (final d in decks) d.deckId: d};
-    final paths = <String, String>{};
-
-    for (final deck in decks) {
-      final segments = <String>[];
-      var current = deck;
-      while (true) {
-        segments.add(current.deckName);
-        final parent = byId[current.parentId];
-        if (parent == null) break;
-        current = parent;
-      }
-      paths[deck.deckId] = segments.reversed.join('::');
-    }
-    return paths;
   }
 
   String writeCsv(
