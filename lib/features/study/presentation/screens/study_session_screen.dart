@@ -11,6 +11,7 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
+import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/study/domain/rating.dart';
@@ -137,11 +138,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   // Desktop dismiss animation — slides card off-screen left on rate.
   late final AnimationController _dismissController;
-  double _dismissOffset = 0;
 
-  // Mobile swipe progress for shadow card animations (0.0–1.0). A notifier, so
-  // a drag doesn't rebuild the card on every frame.
-  final _swipeProgress = ValueNotifier<double>(0);
+  // How far the rated card has gone (0.0–1.0): by swiping on phones, by
+  // [_dismissController] on desktop. A notifier, so that the card itself isn't
+  // rebuilt on every frame: fitting its text takes several layouts.
+  final _dismissProgress = ValueNotifier<double>(0);
 
   bool _isProcessing = false;
 
@@ -192,16 +193,10 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     _newCardAllowance = ref.read(newCardAllowanceProvider);
     _lifecycleListener = AppLifecycleListener(onHide: _uploadRatings);
     _focusNode = FocusNode();
-    _dismissController =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 200),
-        )..addListener(() {
-          final value = _dismissController.value;
-          if (value != _dismissOffset) {
-            setState(() => _dismissOffset = value);
-          }
-        });
+    _dismissController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    )..addListener(() => _dismissProgress.value = _dismissController.value);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncNotifier.pause();
     });
@@ -227,7 +222,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     _lifecycleListener.dispose();
     _focusNode.dispose();
     _dismissController.dispose();
-    _swipeProgress.dispose();
+    _dismissProgress.dispose();
     super.dispose();
   }
 
@@ -279,9 +274,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     HapticFeedback.mediumImpact();
     _dismissController.reset();
     await _dismissController.forward();
-    // _rateCard's setState atomically resets _dismissOffset and swaps to the
-    // next card. No trailing reset() — the guarded listener would ignore it
-    // anyway, and the next _dismissAndRate starts with reset().
+    // _rateCard resets _dismissProgress together with swapping to the next
+    // card. No trailing reset(): the next _dismissAndRate starts with one.
     await _rateCard(rating);
   }
 
@@ -348,8 +342,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       }
       if (_reviewLog.isNotEmpty) _reviewLog.removeLast();
       _startOnQuestion();
-      _dismissOffset = 0;
-      _swipeProgress.value = 0;
+      _dismissProgress.value = 0;
     });
   }
 
@@ -417,8 +410,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         );
         // Reset dismiss offset atomically with card change so the old
         // card never reappears at center between animation and swap.
-        _dismissOffset = 0;
-        _swipeProgress.value = 0;
+        _dismissProgress.value = 0;
         _session = result.session;
         _cards = result.session.cards;
         _ratingCounts[rating] = _ratingCounts[rating]! + 1;
@@ -802,11 +794,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       });
     }
 
-    final remaining = _cards.length - _currentIndex;
-
     // A card seen again gets a new index, and one that takes the place of a
     // deleted card a new ID, so neither turns over from the old answer.
     final cardKey = (_currentIndex, _currentCard.cardId);
+
+    final textSize = _isTouch ? CardTextSize.phone : CardTextSize.desktop;
 
     Widget flipCard = FlipCard(
       key: ValueKey(cardKey),
@@ -815,7 +807,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       front: Stack(
         children: [
           Positioned.fill(
-            child: CardSide(text: _currentCard.front, shrinkToFit: _isTouch),
+            child: CardSide(text: _currentCard.front, textSize: textSize),
           ),
           Positioned(
             left: 0,
@@ -831,7 +823,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ),
         ],
       ),
-      back: CardSide(text: _currentCard.back, shrinkToFit: _isTouch),
+      back: CardSide(text: _currentCard.back, textSize: textSize),
     );
 
     // On touch platforms, wrap with swipe gesture.
@@ -842,7 +834,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         key: ValueKey(('swipe', cardKey)),
         enabled: _answerSeen,
         onRate: _rateCard,
-        onDismissProgress: (progress) => _swipeProgress.value = progress,
+        onDismissProgress: (progress) => _dismissProgress.value = progress,
         child: flipCard,
       );
     }
@@ -851,83 +843,105 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       focusNode: _focusNode,
       autofocus: true,
       onKeyEvent: (_, event) => _handleKeyPress(event),
-      child: Column(
-        children: [
-          Expanded(
-            child: ValueListenableBuilder(
-              valueListenable: _swipeProgress,
-              builder: (context, swipeProgress, topCard) => CardStack(
-                remainingCards: remaining,
-                dismissProgress: _isTouch ? swipeProgress : _dismissOffset,
-                topCard: topCard!,
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final dx =
-                      -constraints.maxWidth *
-                      Curves.easeIn.transform(_dismissOffset);
-                  return Transform.translate(
-                    offset: Offset(dx, 0),
-                    child: Opacity(
-                      opacity: 1.0 - _dismissOffset,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: flipCard,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          if (!_isTouch) ...[
-            const SizedBox(height: Spacing.lg),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-              child: _buildRatingButtons(),
-            ),
-            const SizedBox(height: Spacing.lg),
-          ],
-        ],
+      child: GradientBox(
+        gradient: CardStack.backgroundGradient,
+        child: _isTouch
+            ? Padding(
+                padding: const EdgeInsets.all(Spacing.md),
+                child: _buildCardStack(flipCard),
+              )
+            : _buildDesktopCard(flipCard),
       ),
     );
   }
 
-  Widget _buildRatingButtons() {
-    // Fade from full → dimmed as dismiss animation plays.
-    final baseOpacity = _answerSeen ? 1.0 : 0.3;
-    final opacity = baseOpacity - (_dismissOffset * (baseOpacity - 0.3));
-    return Opacity(
-      opacity: opacity,
-      child: IgnorePointer(
-        ignoring: !_answerSeen || _dismissOffset > 0,
-        child: Row(
-          children: [
-            _RatingButton(
-              label: 'Again',
-              color: AppColors.ratingAgain,
-              onPressed: () => _dismissAndRate(Rating.again),
-            ),
-            const SizedBox(width: Spacing.sm),
-            _RatingButton(
-              label: 'Hard',
-              color: AppColors.ratingHard,
-              onPressed: () => _dismissAndRate(Rating.hard),
-            ),
-            const SizedBox(width: Spacing.sm),
-            _RatingButton(
-              label: 'Good',
-              color: AppColors.ratingGood,
-              onPressed: () => _dismissAndRate(Rating.good),
-            ),
-            const SizedBox(width: Spacing.sm),
-            _RatingButton(
-              label: 'Easy',
-              color: AppColors.ratingEasy,
-              onPressed: () => _dismissAndRate(Rating.easy),
-            ),
-          ],
+  /// A card of a comfortable size in the middle of the window, with the rating
+  /// buttons right below it.
+  Widget _buildDesktopCard(Widget flipCard) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 820),
+        child: Padding(
+          padding: const EdgeInsets.all(Spacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 520),
+                  child: _buildCardStack(flipCard),
+                ),
+              ),
+              const SizedBox(height: Spacing.xxl),
+              _buildRatingButtons(),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCardStack(Widget flipCard) {
+    return ValueListenableBuilder(
+      valueListenable: _dismissProgress,
+      builder: (context, progress, topCard) => CardStack(
+        remainingCards: _cards.length - _currentIndex,
+        dismissProgress: progress,
+        // A swiped card moves itself.
+        topCard: _isTouch ? topCard! : _slideAway(topCard!, progress),
+      ),
+      child: MouseRegion(cursor: SystemMouseCursors.click, child: flipCard),
+    );
+  }
+
+  /// Moves [card] off to the left, fading it out.
+  Widget _slideAway(Widget card, double progress) => FractionalTranslation(
+    translation: Offset(-Curves.easeIn.transform(progress), 0),
+    child: Opacity(opacity: 1 - progress, child: card),
+  );
+
+  Widget _buildRatingButtons() {
+    final baseOpacity = _answerSeen ? 1.0 : 0.3;
+    return ValueListenableBuilder(
+      valueListenable: _dismissProgress,
+      builder: (context, progress, buttons) => Opacity(
+        // Fade from full → dimmed as dismiss animation plays.
+        opacity: baseOpacity - (progress * (baseOpacity - 0.3)),
+        child: IgnorePointer(
+          ignoring: !_answerSeen || progress > 0,
+          child: buttons,
+        ),
+      ),
+      child: Row(
+        children: [
+          _RatingButton(
+            label: 'Again',
+            shortcut: '1',
+            color: AppColors.ratingAgain,
+            onPressed: () => _dismissAndRate(Rating.again),
+          ),
+          const SizedBox(width: Spacing.sm),
+          _RatingButton(
+            label: 'Hard',
+            shortcut: '2',
+            color: AppColors.ratingHard,
+            onPressed: () => _dismissAndRate(Rating.hard),
+          ),
+          const SizedBox(width: Spacing.sm),
+          _RatingButton(
+            label: 'Good',
+            shortcut: '3',
+            color: AppColors.ratingGood,
+            onPressed: () => _dismissAndRate(Rating.good),
+          ),
+          const SizedBox(width: Spacing.sm),
+          _RatingButton(
+            label: 'Easy',
+            shortcut: '4',
+            color: AppColors.ratingEasy,
+            onPressed: () => _dismissAndRate(Rating.easy),
+          ),
+        ],
       ),
     );
   }
@@ -935,7 +949,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Widget _buildSessionComplete() {
     final totalReviewed = _ratingCounts.values.reduce((a, b) => a + b);
 
-    return Padding(
+    final summary = Padding(
       padding: const EdgeInsets.all(Spacing.xl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -964,6 +978,13 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
             ),
           ),
         ],
+      ),
+    );
+    if (_isTouch) return summary;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: summary,
       ),
     );
   }
@@ -1022,11 +1043,15 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
 class _RatingButton extends StatelessWidget {
   final String label;
+
+  /// The key that does the same.
+  final String shortcut;
   final Color color;
   final VoidCallback onPressed;
 
   const _RatingButton({
     required this.label,
+    required this.shortcut,
     required this.color,
     required this.onPressed,
   });
@@ -1039,11 +1064,25 @@ class _RatingButton extends StatelessWidget {
         child: ElevatedButton(
           onPressed: onPressed,
           style: ElevatedButton.styleFrom(
-            backgroundColor: color.withValues(alpha: 0.15),
+            backgroundColor: AppColors.surface,
             foregroundColor: color,
             padding: EdgeInsets.zero,
           ),
-          child: Text(label),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Text(label),
+                const SizedBox(width: Spacing.sm),
+                Text(
+                  shortcut,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

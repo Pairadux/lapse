@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shows [child] with the largest text that keeps it within [maxHeight].
 ///
-/// Tries [maxFontSize] first, then one pixel less at a time down to
-/// [minFontSize]. If even that is too tall, the child is left taller than
-/// [maxHeight], for a scroll view to handle. Each size is a cap, not a scale:
-/// text that is already smaller, such as code, stays as it is. The device's own
-/// text size setting applies on top.
+/// Sizes go from [maxFontSize] down to [minFontSize], a pixel at a time. If even
+/// the smallest is too tall, the child is left taller than
+/// [maxHeight], for a scroll view to handle.
+///
+/// A size above [normalFontSize] enlarges all of the text in proportion. One
+/// below it is a cap, not a scale: text that is already smaller, such as code,
+/// stays as it is. The device's own text size setting applies on top.
 ///
 /// Smaller text wraps differently, so the only way to know what fits is to lay
 /// it out. This does so while it is laid out itself, so no frame ever shows a
@@ -18,6 +20,10 @@ class ShrinkTextToFit extends AbstractLayoutBuilder<double> {
   final double maxHeight;
   final double maxFontSize;
   final double minFontSize;
+
+  /// The font size [child] gives its main text.
+  final double normalFontSize;
+
   final Widget child;
 
   const ShrinkTextToFit({
@@ -25,6 +31,7 @@ class ShrinkTextToFit extends AbstractLayoutBuilder<double> {
     required this.maxHeight,
     required this.maxFontSize,
     required this.minFontSize,
+    required this.normalFontSize,
     required this.child,
   });
 
@@ -34,10 +41,10 @@ class ShrinkTextToFit extends AbstractLayoutBuilder<double> {
         final mediaQuery = MediaQuery.of(context);
         return MediaQuery(
           data: mediaQuery.copyWith(
-            textScaler: _CappedTextScaler(
+            textScaler: _FittedTextScaler(
               mediaQuery.textScaler,
-              cap: fontSize,
-              normalFontSize: maxFontSize,
+              size: fontSize,
+              normalSize: normalFontSize,
             ),
           ),
           child: child,
@@ -89,18 +96,30 @@ class _RenderShrinkTextToFit extends RenderProxyBox
 
   @override
   void performLayout() {
-    _fontSize = _maxFontSize;
-    _layOutChild();
-    while (child!.size.height > _maxHeight && _fontSize > _minFontSize) {
-      _fontSize = math.max(_fontSize - 1, _minFontSize);
-      _layOutChild();
+    if (!_fitsAt(_maxFontSize)) {
+      // Halves the range each time, since every size costs a full layout.
+      var tooLarge = 0;
+      var smallest = (_maxFontSize - _minFontSize).ceil();
+      while (smallest - tooLarge > 1) {
+        final middle = (tooLarge + smallest) ~/ 2;
+        if (_fitsAt(_maxFontSize - middle)) {
+          smallest = middle;
+        } else {
+          tooLarge = middle;
+        }
+      }
+      final chosen = math.max(_maxFontSize - smallest, _minFontSize);
+      if (chosen != _fontSize) _fitsAt(chosen);
     }
     size = child!.size;
   }
 
-  void _layOutChild() {
+  /// Lays the child out at [fontSize], and returns whether it's short enough.
+  bool _fitsAt(double fontSize) {
+    _fontSize = fontSize;
     runLayoutCallback();
     child!.layout(constraints, parentUsesSize: true);
+    return child!.size.height <= _maxHeight;
   }
 
   // The child is only built during layout, so nothing can be known before it.
@@ -115,34 +134,37 @@ class _RenderShrinkTextToFit extends RenderProxyBox
   }
 }
 
-/// Applies [base], the device's text size setting, to text of at most [cap].
+/// Draws text of [normalSize] at [size], then applies [base], the device's text
+/// size setting. See [ShrinkTextToFit] for what happens to other text.
 @immutable
-class _CappedTextScaler extends TextScaler {
+class _FittedTextScaler extends TextScaler {
   final TextScaler base;
-  final double cap;
-  final double normalFontSize;
+  final double size;
+  final double normalSize;
 
-  const _CappedTextScaler(
+  const _FittedTextScaler(
     this.base, {
-    required this.cap,
-    required this.normalFontSize,
+    required this.size,
+    required this.normalSize,
   });
 
   @override
-  double scale(double fontSize) => base.scale(math.min(fontSize, cap));
+  double scale(double fontSize) => base.scale(
+    size > normalSize ? fontSize * size / normalSize : math.min(fontSize, size),
+  );
 
-  /// Must differ between caps: [MediaQueryData] compares this instead of the
+  /// Must differ between sizes: [MediaQueryData] compares this instead of the
   /// scaler, so text wouldn't be rebuilt for the next size otherwise.
   @override
-  double get textScaleFactor => scale(normalFontSize) / normalFontSize;
+  double get textScaleFactor => scale(normalSize) / normalSize;
 
   @override
   bool operator ==(Object other) =>
-      other is _CappedTextScaler &&
+      other is _FittedTextScaler &&
       other.base == base &&
-      other.cap == cap &&
-      other.normalFontSize == normalFontSize;
+      other.size == size &&
+      other.normalSize == normalSize;
 
   @override
-  int get hashCode => Object.hash(base, cap, normalFontSize);
+  int get hashCode => Object.hash(base, size, normalSize);
 }

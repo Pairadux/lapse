@@ -6,20 +6,36 @@ import 'package:lapse/features/study/presentation/widgets/shrink_text_to_fit.dar
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// How large a card's text is drawn. The normal size is 24.
+enum CardTextSize {
+  /// Normal, and smaller if that keeps a long card from scrolling. Phones rate
+  /// cards by swiping, and a card that scrolls needs up and down swipes for
+  /// itself.
+  phone(largest: 24, smallest: 15, maxShare: 1),
+
+  /// Large for a word, less so for a sentence, and normal for anything longer.
+  desktop(largest: 60, smallest: 24, maxShare: 0.25);
+
+  final double largest;
+  final double smallest;
+
+  /// How much of the card's height text may take before it's made smaller.
+  final double maxShare;
+
+  const CardTextSize({
+    required this.largest,
+    required this.smallest,
+    required this.maxShare,
+  });
+}
+
 /// One side of a study card: its Markdown text, centered, scrolling if it's
 /// taller than the card.
-///
-/// With [shrinkToFit], long text is first made smaller so that it fits. Phones
-/// use this, because cards are rated there by swiping, and a card that scrolls
-/// needs up and down swipes for itself.
 class CardSide extends StatelessWidget {
-  /// The smallest size text is shrunk to. The normal size is 24.
-  static const _minFontSize = 15.0;
-
   final String text;
-  final bool shrinkToFit;
+  final CardTextSize textSize;
 
-  const CardSide({super.key, required this.text, required this.shrinkToFit});
+  const CardSide({super.key, required this.text, required this.textSize});
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +46,6 @@ class CardSide extends StatelessWidget {
     return Card(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final body = _buildText(context, textStyle);
           return SingleChildScrollView(
             child: SwipeFromScrollEdge(
               child: ConstrainedBox(
@@ -38,14 +53,15 @@ class CardSide extends StatelessWidget {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(Spacing.xl),
-                    child: shrinkToFit
-                        ? ShrinkTextToFit(
-                            maxHeight: constraints.maxHeight - 2 * Spacing.xl,
-                            maxFontSize: textStyle.fontSize!,
-                            minFontSize: _minFontSize,
-                            child: body,
-                          )
-                        : body,
+                    child: ShrinkTextToFit(
+                      maxHeight:
+                          (constraints.maxHeight - 2 * Spacing.xl) *
+                          textSize.maxShare,
+                      maxFontSize: textSize.largest,
+                      minFontSize: textSize.smallest,
+                      normalFontSize: textStyle.fontSize!,
+                      child: _buildText(context, textStyle),
+                    ),
                   ),
                 ),
               ),
