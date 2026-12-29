@@ -2,6 +2,7 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/wide_window.dart';
 import 'package:lapse/core/widgets/striped_row.dart';
+import 'package:lapse/features/cards/domain/card_tags.dart';
 import 'package:lapse/features/cards/domain/due_label.dart';
 import 'package:lapse/features/cards/domain/due_rule.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -14,7 +15,14 @@ class CardTableHeader extends StatelessWidget {
   /// Whether the rows below can be ticked.
   final bool selecting;
 
-  const CardTableHeader({super.key, required this.selecting});
+  /// Whether the rows below have a [CardTableRow.deckPath].
+  final bool showDeck;
+
+  const CardTableHeader({
+    super.key,
+    required this.selecting,
+    this.showDeck = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +34,12 @@ class CardTableHeader extends StatelessWidget {
       child: _Columns(
         front: Text('Front', style: style),
         back: Text('Back', style: style),
+        origin: showDeck
+            ? (
+                deck: Text('Deck', style: style),
+                tags: Text('Tags', style: style),
+              )
+            : null,
         due: Text('Due', style: style),
         end: selecting ? const SizedBox(width: CardTableRow._endSize) : null,
       ),
@@ -33,7 +47,8 @@ class CardTableHeader extends StatelessWidget {
   }
 }
 
-/// A card in a deck's table: its front, its back, and when it comes up next.
+/// A card in a table: its front, its back, and when it comes up next. With a
+/// [deckPath], also its deck and its tags, if the window has room for them.
 class CardTableRow extends StatelessWidget {
   static const _padding = EdgeInsets.symmetric(
     horizontal: Spacing.md,
@@ -46,6 +61,9 @@ class CardTableRow extends StatelessWidget {
   /// The row's place in the table.
   final int index;
 
+  /// Where the card's deck sits, for a table of cards from several decks.
+  final String? deckPath;
+
   /// Null while no cards are being selected.
   final bool? selected;
   final VoidCallback onTap;
@@ -56,6 +74,7 @@ class CardTableRow extends StatelessWidget {
     required this.index,
     required this.selected,
     required this.onTap,
+    this.deckPath,
   });
 
   @override
@@ -76,10 +95,18 @@ class CardTableRow extends StatelessWidget {
               withoutFurigana(card.back),
               textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
             ),
+            origin: switch (deckPath) {
+              null => null,
+              final path => (
+                deck: _text(path, textTheme.bodySmall),
+                tags: _text(CardTags.join(card.tags), textTheme.bodySmall),
+              ),
+            },
             due: _buildDue(textTheme.bodySmall),
-            end: selected == null
-                ? null
-                : CardRowEnd(selected: selected, size: _endSize),
+            end: switch (selected) {
+              null => null,
+              final selected => CardRowEnd(selected: selected, size: _endSize),
+            },
           ),
         ),
       ),
@@ -113,34 +140,51 @@ EdgeInsets _margin(BuildContext context) => EdgeInsets.symmetric(
 
 /// Lines up the header and the rows.
 class _Columns extends StatelessWidget {
-  /// The due column's width in a narrow window: what its text needs.
-  static const _narrowDueWidth = 68.0;
+  /// The narrowest window with room for a card's deck and tags.
+  static const _minWidthForOrigin = 900.0;
+
+  /// The due column's width where space is short: what its text needs.
+  static const _dueWidth = 68.0;
 
   final Widget front;
   final Widget back;
+
+  /// Left out where there's no room for it.
+  final ({Widget deck, Widget tags})? origin;
   final Widget due;
   final Widget? end;
 
   const _Columns({
     required this.front,
     required this.back,
+    required this.origin,
     required this.due,
     required this.end,
   });
 
   @override
   Widget build(BuildContext context) {
+    final origin = isWindowAtLeast(context, _minWidthForOrigin)
+        ? this.origin
+        : null;
+    const gap = SizedBox(width: Spacing.md);
     return Row(
       children: [
         Expanded(flex: 3, child: front),
-        const SizedBox(width: Spacing.md),
+        gap,
         Expanded(flex: 4, child: back),
-        const SizedBox(width: Spacing.md),
-        if (isWideWindow(context))
+        gap,
+        if (origin != null) ...[
+          Expanded(flex: 2, child: origin.deck),
+          gap,
+          Expanded(flex: 2, child: origin.tags),
+          gap,
+        ],
+        if (origin == null && isWideWindow(context))
           Expanded(child: due)
         else
           SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(_narrowDueWidth),
+            width: MediaQuery.textScalerOf(context).scale(_dueWidth),
             child: due,
           ),
         if (end case final end?) ...[const SizedBox(width: Spacing.sm), end],

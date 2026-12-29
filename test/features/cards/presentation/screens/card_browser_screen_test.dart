@@ -82,6 +82,7 @@ class _FakeDeckRepository extends DeckRepository {
     for (final id in ['d1', 'd2'])
       Deck(
         deckId: id,
+        parentId: id == 'd2' ? 'd1' : null,
         deckName: 'Deck $id',
         createdAt: DateTime(2026),
         updatedAt: DateTime(2026),
@@ -192,6 +193,32 @@ void main() {
     expect(find.text('eat'), findsOneWidget);
     expect(find.text('house'), findsNothing);
     expect(find.text('1 card (All Decks, verb)'), findsOneWidget);
+  });
+
+  testWidgets('a wide window shows where each card is, also after a move', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    final card = seed('eat');
+    repo.rows[card.cardId] = card.copyWith(tags: ['verb', 'n5']);
+    await openAllCards(tester);
+    expect(find.text('Deck d1'), findsOneWidget);
+    expect(find.text('verb, n5'), findsOneWidget);
+
+    await tester.tap(find.text('eat'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deck d2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Move'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Deck d1 › Deck d2'), findsOneWidget);
+    await settleToasts(tester);
   });
 
   testWidgets('shows changes made since it was last open', (tester) async {
