@@ -40,6 +40,10 @@ A strip across the top with today's state, then the decks (P3-04). `Today` (`fea
 
 One list, folders first, no tabs or toggles: sub-decks at the top with folder styling, a "Cards" section divider, and leaf decks show their cards directly. Cards are a table (P3-03): front, back, and when they come up next (`dueLabel`: New, Due, Today, Tomorrow, "Jan 3", "Jan 2028"). Phones have the same three columns, so long cards are cut off there; the owner preferred that to two lines per card. Search results use the same table. Header: breadcrumb plus a stats/study row. Mirrors a file manager.
 
+## All cards layout
+
+The deck page's table (`CardTableRow`) with two more columns, the deck's full path and the tags (P3-05). They need a 900 px window, more with larger text; without them it's the deck page's three columns. The column names stay in view while the cards scroll.
+
 ## Desktop title bar
 
 Custom title bar via `window_manager` + `modern_titlebar_buttons` on Linux and Windows; macOS keeps the native title bar.

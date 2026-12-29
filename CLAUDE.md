@@ -93,6 +93,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - Write counts in UI text with `countLabel(n, 'card')` (`core/utils/count_label.dart`): "1 card", "2 cards".
 - Show formatted card text with `CardMarkdown`, and list, search or compare it through `withoutFurigana` / `isSameCardText` (`features/cards/domain/furigana.dart`), so readings like `食[た]べる` are handled in one place.
 - Ask `DueRule` (`features/cards/domain/due_rule.dart`) whether a card is due, in code and in SQL, and count days with `StudyDay` (`core/utils/study_day.dart`), or `StudyDay.sqlOf` in a query: they change at 4am, not at midnight (P2-13).
+- List cards with `CardTableRow` under a `CardTableHeader` (`features/cards/presentation/widgets/card_table.dart`), and get a deck's full path from `deckPathsProvider` or `deckPaths`, not by walking up its parents: decks can end up inside each other.
 - New cards are counted apart from due ones and capped by the daily limit: ask `NewCardAllowance.leftToday()` each time instead of keeping the number (P2-14).
 - The home screen's `homeProvider` follows `deckListProvider`: invalidate that one after changing decks, cards or reviews. Ask `isWideWindow` (`core/utils/wide_window.dart`) whether there's room for more than a phone's layout, not `isDesktop`: desktop windows can be narrow.
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere.

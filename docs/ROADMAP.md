@@ -141,6 +141,7 @@ From the owner's answers on 2026-12-21, in suggested order.
   - **P3-02 — Study: done** (#258). A card of a fixed largest size with large text, on a gradient that fills the window, and the rating buttons below it. Phones unchanged
   - **P3-03 — Deck page: done** (#259). The cards as a table: front, back, due. On phones too, with the same three columns
   - **P3-04 — Home: done** (#260). A strip across the top with today's state ("You're done for today", when the next cards are due, more new cards), reviews today, streak, new cards waiting, and the forecast; the decks below it as a table: cards started, to study, next review. On phones, a small card without the forecast replaces the counts row; it also offers more new cards, which the draft left out
+- **P3-05 — All cards as a table: in review.** The deck page's table plus a column each for the deck and the tags, in windows from 900 px; narrower ones and phones have the same three columns as the deck page (owner, 2026-12-29, from drafts)
 - On phones, a swiped card whose rating fails to save probably stays off the screen, as it did on desktop until P3-02 (read, not tested; `swipeable_card.dart`)
 - **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
 - Version `1.0.0`: bump it in a PR, then tag the merged commit; the tag builds Linux/macOS/Windows releases and uploads iOS to TestFlight

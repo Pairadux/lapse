@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-29 — All cards is the deck page's table, with the deck and tags (P3-05)
+- **Decision** (owner, 2026-12-29, from drafts): All cards lists cards in the same table as the deck page, plus two columns: the deck's full path (`Japanese › Words`) and the tags. Windows under 900 px, phones above all, leave those two out.
+- **Why:** the old rows had the same problem as the deck page, text on the left and a badge a full screen away. The list mixes decks, and it didn't say which deck a card is in.
+- **Cost:** phones no longer show tags in the list. They can still be filtered by, and are on the card. A second line for them would undo the owner's choice of one line per card (P3-03).
+- **Decks inside each other** get a path that stops where it would repeat. Two devices moving decks before they sync can cause it, and building paths then ran until memory was full. Before this only export and import built them; now All cards does each time it opens.
+
 ## 2026-12-29 — Desktop gets its own layout, in a window of any size (P3-02 to P3-04)
 - **Decision** (owner, 2026-12-29): the study card gets a largest size, the deck page becomes a table, and home gets a strip with today's numbers above a table of decks. Home isn't centered. Phones keep their study screen, and get the table and a small stats card.
 - **Why:** with one deck and nothing due, a wide window was almost black, and a row's two ends were 1,500 px apart.
