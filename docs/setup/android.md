@@ -31,16 +31,16 @@ Or on GitHub: Actions → Android → Run workflow (branch `main`). It takes abo
 ## 3. Install on the phone (send this to the tester)
 1. On the phone, open <https://github.com/Pairadux/lapse/releases/tag/android-test> and download `lapse.apk`.
 2. Open it. Android asks to allow installs from the browser: allow it, go back, tap **Install**. If Play Protect warns about an unknown app, choose **Install anyway**.
-3. Open Lapse → menu → Settings → Account → sign up with an email and password; enter the code from the email. Decks then sync.
+3. Open Lapse → menu → Settings → Account → sign in with the email and password the owner gave you. Decks then sync. (Sign-ups are off for now, so the owner first adds each tester in the Supabase dashboard: Authentication → Users → Create new user, with a password and auto-confirm.)
 4. **Updates:** same link, install the new `lapse.apk` over the old one. Data stays.
 
 ## Troubleshooting
 - **Run fails at "Decide whether to sign and publish"** saying the secrets aren't set: do step 1.
 - **"App not installed" / conflicts with an existing package** on update: the APK was signed with a different key (key lost or regenerated). Sync, uninstall, install the new one.
-- **Sign-up fails** with no code arriving: check the Supabase dashboard → Authentication (new sign-ups allowed, email provider and SMTP working).
+- **Sign-up fails:** expected while sign-ups are off. Once they're open again and no code arrives, check the Supabase dashboard → Authentication (new sign-ups allowed, email provider and SMTP working).
 - **Crashes at launch on Android 12L+:** suspect the desugaring/WindowManager issue in the flutter_local_notifications README ([flutter#110658](https://github.com/flutter/flutter/issues/110658)); the fix there is adding `androidx.window` dependencies in `android/app/build.gradle.kts`.
 - **`Received status code 429`** from Maven Central: GitHub's runner was rate-limited. Rerun the failed job (`gh run rerun <id> --failed`).
 - **Gradle/AGP/JDK errors after a Flutter upgrade:** compare `android/` with what `flutter create` generates for that Flutter version (versions live in the SDK's `packages/flutter_tools/lib/src/android/gradle_utils.dart`); see DECISIONS 2026-12-20.
 
 ## Not yet checked on a device
-Everything above has only been built in CI. First things to try with the tester: install, sign up, sync with another device, a study session, a due reminder, and P1-12 (back navigation after deleting a nested deck).
+Everything above has only been built in CI. First things to try with the tester: install, sign in, sync with another device, a study session, a due reminder, and P1-12 (back navigation after deleting a nested deck).
