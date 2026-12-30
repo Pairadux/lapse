@@ -406,8 +406,10 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     if (_isSessionComplete) _uploadRatings();
   }
 
-  Future<void> _rateCard(Rating rating) async {
-    if (_isProcessing) return;
+  /// Rates the current card and goes on to the next one. Returns false if that
+  /// didn't happen, so a card that has left the screen can come back.
+  Future<bool> _rateCard(Rating rating) async {
+    if (_isProcessing) return false;
     _isProcessing = true;
     try {
       final before = _CardSnapshot.fromCard(_currentCard);
@@ -417,7 +419,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         rating,
       );
       await _save(result);
-      if (!mounted) return;
+      if (!mounted) return true;
 
       final after = _CardSnapshot.fromCard(result.updatedCard);
       final graduated = result.updatedCard.cardState == CardState.review;
@@ -451,12 +453,14 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         _startOnQuestion();
       });
       if (_isSessionComplete) _uploadRatings();
+      return true;
     } catch (e) {
       if (mounted) {
         // The card had already slid away.
         _dismissProgress.value = 0;
         AppSnackBar.show(context, 'Failed to save review: $e');
       }
+      return false;
     } finally {
       _isProcessing = false;
     }
