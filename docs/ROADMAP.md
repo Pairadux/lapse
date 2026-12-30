@@ -137,7 +137,6 @@ Not a priority:
 - Integration tests (`integration_test/`, `just smoke`): make the suite fast (the learning-step check waits a real minute; inject a clock or shorter steps), cover more flows (import/export, deck CRUD, sync with a test project), and decide whether CI runs them (Linux runner needs a virtual display)
 - A sync still running when `SyncServiceNotifier` is disposed throws `UnmountedRefException` (`_doSync`, then again in `_onSyncFailed`), which only a test that tears the app down mid-sync would see; check `ref.mounted` after each `await`. `resume()` had the same problem: fixed (#256)
 - **After Flutter 3.52 is stable** (the weekly `flutter-release-check` workflow fails to flag it): upgrade Flutter, replace `GradientBox` with `DecoratedBox`, delete `GradientBox` and the workflow, and drop its line from CLAUDE.md (P1-16)
-- `android.yml` deletes the `android-test` download before publishing the new one, so a failure in between leaves testers without a link (2026-12-30). Publish first, or replace the file in place
 - `just bump` commits and pushes straight to `main`, past the PR rule; make it open a PR instead, and leave the tag for after the merge (P3-01)
 - Small refactors: cache descendant IDs (#61), drop `RouteAware` from `DeckDetailScreen` (#125), extensible `AppScaffold` (#170), remove `AuthNotifier` (it refreshes a router redirect that always returns null)
 
