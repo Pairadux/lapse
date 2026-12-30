@@ -16,7 +16,7 @@ class CardMarkdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final furigana = _FuriganaBuilder(quoteStyle: styleSheet.blockquote);
-    return MarkdownBody(
+    return _CardBody(
       data: text,
       // Show Enter as a new line, as the editor's text field does.
       softLineBreak: true,
@@ -32,6 +32,31 @@ class CardMarkdown extends StatelessWidget {
       styleSheet: styleSheet,
     );
   }
+}
+
+/// Lines up the paragraphs of centered text in the middle.
+///
+/// `flutter_markdown_plus` centers the lines within a paragraph, but puts the
+/// paragraphs themselves on the left, so a short one starts where the longest
+/// does.
+class _CardBody extends MarkdownBody {
+  const _CardBody({
+    required super.data,
+    super.softLineBreak,
+    super.onTapLink,
+    super.inlineSyntaxes,
+    super.builders,
+    super.styleSheet,
+  });
+
+  @override
+  Widget build(BuildContext context, List<Widget>? children) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: styleSheet?.textAlign == WrapAlignment.center
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
+    children: children ?? const [],
+  );
 }
 
 const _quoteTag = 'blockquote';
