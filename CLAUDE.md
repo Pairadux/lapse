@@ -98,6 +98,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - New cards are counted apart from due ones and capped by the daily limit: ask `NewCardAllowance.leftToday()` each time instead of keeping the number (P2-14).
 - The home screen's `homeProvider` follows `deckListProvider`: invalidate that one after changing decks, cards or reviews. Ask `isWideWindow` (`core/utils/wide_window.dart`) whether there's room for more than a phone's layout, not `isDesktop`: desktop windows can be narrow.
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere.
+- Keep content clear of the phone's bottom bar: `SafeArea(top: false, …)`, or `fabClearance(context)` (`core/utils/fab_clearance.dart`) as the bottom padding of a list under a plus button. A list with its own `padding` gets no such room by itself (P3-08).
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
 - Database column names come from `DatabaseConstants` — never raw strings.
 - Repositories accept an optional `DatabaseHelper` for testability.

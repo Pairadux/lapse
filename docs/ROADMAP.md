@@ -45,7 +45,7 @@ From the 2026-12-17 review. Ordered by priority. File references are as of `d7a2
 | P1-15 | **Linux window icon fails to load.** `main.dart` calls `windowManager.setIcon('assets/icons/icon-other.png')`, but `assets/` isn't bundled (no `assets:` in `pubspec.yaml`), so GTK logs an error and the window has no icon. | The Lapse icon shows on the window and taskbar | done (#208) — icon bundled; `StartupWMClass` added for installed builds. On Wayland only installed builds can show it (window icons set by the app are ignored) |
 | P1-16 | **Study background renders as a hard violet/pink split.** `CardStack`'s `LinearGradient` (bottom-left violet → top-right pink) shows only its two end colors with a sharp diagonal edge in the bottom-left corner (seen on Linux 2026-12-18; pixel samples confirm no blend). `docs/design/ui.md` also says *radial* while the code is linear. | The study background is the intended smooth violet→pink blend | done (#207) — an Impeller bug, fixed upstream in Flutter 3.52; worked around with `GradientBox`; owner kept linear |
 | P1-17 | **Due reminders throw on Linux.** `NotificationService.initialize` passes no Linux settings, so `rescheduleAll()` throws `ArgumentError: Linux settings must be set when targeting Linux platform` — after every study session (unawaited, so only logged) and when toggling reminders in Settings. Found by the smoke test 2026-12-18. The plugin may not support scheduled notifications on Linux at all. | Ending a study session on Linux raises no error; reminders work on Linux or aren't offered there | done (#206) — not offered on Linux; `just smoke` passes end to end |
-| P1-18 | **Android test builds** (owner request 2026-12-20: the owner's brother will test on Android). Android release builds lacked the `INTERNET` permission (no sign-in or sync), the notifications plugin's desugaring and receivers, and real signing; nothing built or published them. | A tester installs a signed APK from the `android-test` pre-release, signs up, syncs, and updates in place | done (#209) — builds are published since 2026-12-29 (steps in `docs/setup/android.md`). Still to check: installing and updating on a phone |
+| P1-18 | **Android test builds** (owner request 2026-12-20: the owner's brother will test on Android). Android release builds lacked the `INTERNET` permission (no sign-in or sync), the notifications plugin's desugaring and receivers, and real signing; nothing built or published them. | A tester installs a signed APK from the `android-test` pre-release, signs up, syncs, and updates in place | done (#209) — builds are published since 2026-12-29 (steps in `docs/setup/android.md`). Installed and used on the brother's phone (owner, 2026-12-30). Still to check: updating in place |
 
 ## Phase 2 — Toward 1.0 (candidates; each needs the owner's OK)
 
@@ -94,17 +94,25 @@ From the owner's answers on 2026-12-21, in suggested order.
 
 ### After 1.0
 
-- **Reverse and cloze cards** via the Note/Card split (#149, `docs/note-card-rework-plan.md`). Not for 1.0, but new work should make it easier: see DECISIONS (2026-12-21) for the ground rules. The plan wipes local data at cutover; it must be rewritten to migrate it.
+In the owner's order (2026-12-30). Any of the first five may start before 1.0 if there's time; none is needed for it.
+
+1. **Syncing settings between devices** (very important; until then each device has its own). Today that's the new-card limit (`newCardLimitProvider`), the furigana brackets, hiding furigana (`hideFuriganaProvider`) and how long a list to copy for an AI (`aiListLengthProvider`); reminder times may be better left per device
+2. **Renaming a tag,** or one level of a nested tag, on every card that has it
+3. **A proper stats screen** (#152), "incredibly bare bones right now". Session summaries could feed it: the table, repository and sync exist, but nothing writes to them, and they'd belong in backups too
+4. **Cloze cards** via the Note/Card split (#149, `docs/note-card-rework-plan.md`). New work should make it easier: see DECISIONS (2026-12-21) for the ground rules. The plan wipes local data at cutover; it must be rewritten to migrate it
+5. **Reminders:** include overdue backlog; reschedule after sync and edits (#175); 1 day / 1 week before cards are due (`NotificationSettings` still stores unused `remindDueToday` / `remindOneDayBefore` / `remindOneWeekBefore` flags — the scheduler never read them). The basic due reminder exists, but hasn't been checked on a phone
+6. **Images on cards:** they need file storage, syncing and backups
+
+Wanted, low priority:
+- Importing Anki decks (`.apkg`)
+- A setting for the study screen's gradient, for example calmer or plain
+- Light theme (the app is dark-only) · reduced motion (#168) · full keyboard navigation (#52)
+
+Not a priority:
+- Reverse cards: the owner studies to understand Japanese, not to produce it. Useful to other learners, and they'd come with the Note/Card split
 - Pausing (suspending) a card
-- Syncing settings between devices (owner, 2026-12-28: wanted eventually; until then each device has its own). Today that's the new-card limit (`newCardLimitProvider`) the furigana brackets, hiding furigana (`hideFuriganaProvider`) and how long a list to copy for an AI (`aiListLengthProvider`); reminder times may be better left per device
-- Renaming a tag, or one level of a nested tag, on every card that has it (owner, 2026-12-27: wanted at some point, not needed now)
-- Importing Anki decks (`.apkg`): not a priority (owner, 2026-12-21)
 - Desired-retention setting (fixed at 90%, FSRS's default)
-- Light theme (the app is dark-only) · reduced motion (#168)
-- A setting for the study screen's gradient, for example calmer or plain (owner, 2026-12-29)
-- Fuller stats: record session summaries (the table, repository and sync exist, but nothing writes to it), and add them to backups; a stats screen with a real home (#152)
-- Due reminders: include overdue backlog; reschedule after sync and edits (#175); reminders 1 day / 1 week before cards are due (`NotificationSettings` still stores unused `remindDueToday` / `remindOneDayBefore` / `remindOneWeekBefore` flags — the scheduler never read them)
-- Full keyboard navigation (#52)
+- On a phone held sideways, Android's button bar or the iPhone's notch can cover the side of lists (read, not tested)
 
 **Dropped:** card text over 300 characters (P1-08; owner, 2026-12-21).
 
@@ -144,6 +152,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 - **P3-05 — All cards as a table: done** (#264), released in 0.8.1 on 2026-12-29. The deck page's table plus a column each for the deck and the tags, in windows from 900 px; narrower ones and phones have the same three columns as the deck page (owner, 2026-12-29, from drafts)
 - **P3-06 — Copy decks for an AI: done** (#267), released in 0.9.0 (owner, 2026-12-29). A **Copy my decks** button on the Import screen copies the ticked decks as text: full paths, tags in use, front and back. It's kept short enough for any chat app, or for paid plans with a switch
 - **P3-07 — Hide furigana until a card is turned over: done,** released in 0.9.0 (owner, 2026-12-29, from drafts). A setting, off by default. `F`, or holding the card on a phone, shows it early, and the answer has the question's Japanese above it with its furigana. Also centers every paragraph of a card, not only the longest
+- **P3-08 — Nothing important under a phone's bottom bar: done** (owner, 2026-12-30, seen on their brother's Android phone). The bar hid the bottom of the study card, and pushed the plus button onto the last row of the decks and cards. The stats chart and a long menu had the same problem. Each screen leaves as much room as the phone says its bar takes, so nothing moves without one. Checked with simulated bars, not yet on a phone
 - On phones, a swiped card whose rating fails to save probably stays off the screen, as it did on desktop until P3-02 (read, not tested; `swipeable_card.dart`)
 - **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
 - Version `1.0.0`: bump it in a PR, then tag the merged commit; the tag builds Linux/macOS/Windows releases and uploads iOS to TestFlight

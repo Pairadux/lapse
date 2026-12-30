@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-29 (0.9.0; ready for a new session) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-30 (P3-08, the phone's bottom bar) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.9.0 is the latest release** (2026-12-29): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.9.0`. It adds copying decks for an AI (P3-06) and hiding furigana (P3-07) to 0.8.1, with no database or server changes. Written before tagging: check `gh release view v0.9.0`.
@@ -12,7 +12,8 @@
 - **Checks on `main`:** analyzer clean and all 673 app tests pass, and `just smoke` passes. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, the deck table, home card and All cards table (P3-03 to P3-05), holding a card to see its furigana (P3-07), P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
-- **Android (P1-18):** the `android-test` pre-release gets a build of each release since 0.8.0 (0.9.0's is made right after its tag; `gh release view android-test` names the commit). Builds are signed with the owner's upload key, which is backed up, so each should install over the last. The owner sent their brother the link and the install steps that day; whether it runs on his phone isn't known yet. The steps for the next build are in `docs/setup/android.md`.
+- **Android (P1-18):** the owner's brother has Lapse on his phone, and the owner tried it there (2026-12-29). Builds are signed with the owner's upload key, which is backed up, so each should install over the last; that's not checked yet. The `android-test` pre-release gets a build of each release (`gh release view android-test` names the commit); steps in `docs/setup/android.md`.
+- **P3-08 needs a new Android build** to reach that phone, with the owner's OK.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (ROADMAP, Engineering).
 - Owner's devices: Linux desktop (Hyprland, Wayland) and iPhone.
 
@@ -21,9 +22,9 @@
 
 ## Next step
 Whatever the owner brings: a problem, a feature, or a question. Otherwise:
-1. **Collect what the owner and their brother notice** in the latest release, and turn it into roadmap items with the owner. The brother has the first Android phone with Lapse on it, so his reports can settle P1-12 and the phone part of "Not checked yet". One open doubt is whether the study screen's gradient is too bright for long sessions; a setting for it is in the roadmap, After 1.0.
+1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
-3. If the owner asks what to build, these are small and useful now: the swiped card that fails to save on phones (ROADMAP, Phase 3), and letting testers change their password in the app. The Engineering list is open too. Each item needs the owner's OK.
+3. If the owner asks what to build, their order is in the roadmap, After 1.0. These are small and useful now: the swiped card that fails to save on phones (ROADMAP, Phase 3), and letting testers change their password in the app. The Engineering list is open too. Each item needs the owner's OK.
 4. The owner may still want to turn on GitHub emails for failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## When a problem is reported
@@ -38,6 +39,7 @@ Whatever the owner brings: a problem, a feature, or a question. Otherwise:
 
 ## Gotchas
 - **The test font is about twice as wide as a real one,** so a row that fits in the app can overflow in a widget test. To check a layout for real, load Inter or Roboto with `FontLoader` and sweep the window widths and text sizes in a throwaway test (done for home on 2026-12-29: 340 to 1,900 px, text up to 2×).
+- **To test a screen on a phone with a bottom bar,** call `usePhoneView(tester, bottomBar: 48)` (`test/support/phone_view.dart`). Lists on a screen with a plus button end with `fabClearance(context)`.
 - **The smoke test lays the app out at 1780 × 1062** (`appSize`), whatever size Hyprland gives its window, so screenshots compare between runs. Before that, a small tile made it miss things below the fold.
 - **To see a screen without opening a window,** render it in a throwaway widget test: set `tester.view.physicalSize`, load real fonts with `FontLoader`, wrap the page in `MaterialUiCompatibilityBridge` (or Markdown headings and code come out dark), and save `RenderRepaintBoundary.toImage()` inside `tester.runAsync`.
 - **Fitting card text costs several layouts** (`ShrinkTextToFit`), so nothing that changes on every frame may rebuild `CardSide`. Movement goes through `_dismissProgress`, a notifier.

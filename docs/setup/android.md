@@ -2,7 +2,7 @@
 
 `.github/workflows/android.yml` builds Lapse on GitHub's Ubuntu runners. A manual run signs the APK with the upload key and publishes it as the rolling **`android-test`** pre-release, so testers always use the same link. Nothing Android is installed on the owner's machine; everything below is the terminal plus a browser. Background and the reasons behind each choice: `docs/design/packaging.md` (Android) and `docs/DECISIONS.md` (P1-18).
 
-**Status:** step 1 done; builds published since 2026-12-29, the latest for 0.9.0. Not known to be installed on a phone yet.
+**Status:** step 1 done; builds published since 2026-12-29, the latest for 0.9.0. Installed on the owner's brother's phone (2026-12-29).
 
 ## 1. Create the upload key (once)
 From the repo root, with `gh` logged in:
@@ -43,4 +43,4 @@ Or on GitHub: Actions → Android → Run workflow (branch `main`). It takes abo
 - **Gradle/AGP/JDK errors after a Flutter upgrade:** compare `android/` with what `flutter create` generates for that Flutter version (versions live in the SDK's `packages/flutter_tools/lib/src/android/gradle_utils.dart`); see DECISIONS 2026-12-20.
 
 ## Not yet checked on a device
-Everything above has only been built in CI. First things to try with the tester: install, sign in, sync with another device, a study session, a due reminder, and P1-12 (back navigation after deleting a nested deck).
+The app runs on one phone. Still to try there: updating in place, sign in, sync with another device, a study session, a due reminder, and P1-12 (back navigation after deleting a nested deck).

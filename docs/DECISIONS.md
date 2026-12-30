@@ -2,6 +2,14 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-30 — Screens make room for the phone's bottom bar instead of hiding it (P3-08)
+- **Decision:** content ends above Android's button bar and the iPhone's home bar, by the amount the phone reports. The study screen's gradient still goes on behind it.
+- **Why not hide the bar** (the owner asked about both): Android brings a hidden bar back with a swipe up from the bottom edge, and swiping up on the study card means Easy.
+
+## 2026-12-30 — What comes after 1.0, in the owner's order
+- **Decision** (owner, 2026-12-30): settings sync, renaming tags, a proper stats screen, cloze cards, reminders, then images. The full list is in the roadmap, After 1.0.
+- **Why cloze and not reverse:** the owner studies to understand Japanese, not to produce it. **Why images later:** they need file storage, syncing and backups.
+
 ## 2026-12-29 — Furigana can stay hidden until a card is turned over (P3-07)
 - **Decision** (owner, 2026-12-29, from drafts): a setting per device, off by default. A question then shows plain kanji; `F` on desktop, or holding the card on a phone, shows its furigana, once for that question. The answer starts with the question's lines that have furigana, in smaller gray text.
 - **Why the line above the answer:** 145 of the owner's 241 cards have furigana on the front and 3 on the back, so without it, turning a card over would never show the reading. Only lines with furigana, because grammar cards ask in English about a line of Japanese, and repeating the question crowds the card. It goes by line, so one that mixes both languages is shown whole.
