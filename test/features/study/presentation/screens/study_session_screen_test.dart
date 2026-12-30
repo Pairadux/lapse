@@ -607,6 +607,33 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a swiped card whose rating fails to save comes back', (
+    tester,
+  ) async {
+    usePhoneView(tester);
+    final h = await _openStudy(tester, [
+      _newCard('one'),
+      _newCard('two'),
+    ], touchLayout: true);
+    final card = find.byType(CardSide);
+    final atRest = tester.getRect(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+
+    h.cardRepo.failsToSave = true;
+    await _swipe(tester, _swipes[Rating.good]!);
+    expect(find.textContaining('Failed to save review'), findsOneWidget);
+    expect(tester.getRect(card), atRest);
+
+    h.cardRepo.failsToSave = false;
+    await _swipe(tester, _swipes[Rating.good]!);
+    expect(h.reviewRepo.added.single.rating, Rating.good);
+    expect(find.text('two', findRichText: true), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('says so when the cards fail to load', (tester) async {
     await _openStudy(tester, [_newCard('one')], failsToLoad: true);
 

@@ -19,7 +19,10 @@ import 'package:lapse/features/study/domain/rating.dart';
 class SwipeableCard extends StatefulWidget {
   final Widget child;
   final bool enabled;
-  final ValueChanged<Rating> onRate;
+
+  /// Called once the card has left the screen. Answers whether the rating was
+  /// saved; if not, the card slides back to be rated again.
+  final Future<bool> Function(Rating) onRate;
   final ValueChanged<double>? onDismissProgress;
 
   const SwipeableCard({
@@ -166,11 +169,12 @@ class _SwipeableCardState extends State<SwipeableCard>
 
     _returnController
       ..reset()
-      ..forward().then((_) {
+      ..forward().then((_) async {
         // Don't reset _dragOffset here — the parent's setState will change
         // _currentIndex, giving this widget a new key. The old state (with
         // the off-screen offset) is disposed; the new one starts at zero.
-        widget.onRate(rating);
+        final saved = await widget.onRate(rating);
+        if (!saved && mounted) _animateReturn();
       });
   }
 
