@@ -6,6 +6,7 @@ import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/utils/fab_clearance.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/widgets/context_menu_region.dart';
@@ -445,7 +446,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
             _buildTableHeader(),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 80),
+                padding: EdgeInsets.only(bottom: fabClearance(context)),
                 itemCount: found.length,
                 itemBuilder: (context, index) =>
                     _buildCardRow(found[index], index),
@@ -542,7 +543,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
             }, childCount: detail.cards.length + (detail.hasMoreCards ? 1 : 0)),
           ),
         ],
-        const SliverPadding(padding: EdgeInsets.only(bottom: 80)),
+        SliverPadding(padding: EdgeInsets.only(bottom: fabClearance(context))),
       ],
     );
   }

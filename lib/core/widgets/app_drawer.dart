@@ -31,7 +31,8 @@ class AppDrawer extends StatelessWidget {
     final theme = Theme.of(context);
     return Drawer(
       child: ListView(
-        padding: EdgeInsets.zero,
+        // The header makes its own room for the status bar.
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           DrawerHeader(
             decoration: BoxDecoration(

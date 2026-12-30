@@ -520,7 +520,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                 if (_showDebugPanel) _buildDebugPanel(),
                 Expanded(
                   child: _isSessionComplete
-                      ? _buildSessionComplete()
+                      ? SafeArea(top: false, child: _buildSessionComplete())
                       : _buildStudyCard(),
                 ),
               ],
@@ -884,12 +884,16 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       onKeyEvent: (_, event) => _handleKeyPress(event),
       child: GradientBox(
         gradient: CardStack.backgroundGradient,
-        child: _isTouch
-            ? Padding(
-                padding: const EdgeInsets.all(Spacing.md),
-                child: _buildCardStack(flipCard),
-              )
-            : _buildDesktopCard(flipCard),
+        // Inside the gradient, which goes on behind the phone's bottom bar.
+        child: SafeArea(
+          top: false,
+          child: _isTouch
+              ? Padding(
+                  padding: const EdgeInsets.all(Spacing.md),
+                  child: _buildCardStack(flipCard),
+                )
+              : _buildDesktopCard(flipCard),
+        ),
       ),
     );
   }

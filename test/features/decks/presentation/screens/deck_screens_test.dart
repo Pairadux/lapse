@@ -19,12 +19,15 @@ import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
+import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
+
+import '../../../../support/phone_view.dart';
 
 final _deck = Deck.create(deckName: 'Spanish');
 final _child = Deck.create(deckName: 'Verbs', parentId: _deck.deckId);
@@ -860,4 +863,48 @@ void main() {
       expect(find.textContaining('card 0'), findsNothing);
     });
   });
+
+  group(
+    'the last row scrolls clear of the plus button above a phone\'s bar',
+    () {
+      Future<void> scrollToEnd(WidgetTester tester, Finder list) async {
+        await tester.drag(list, const Offset(0, -5000));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('on home', (tester) async {
+        usePhoneView(tester, size: const Size(390, 420), bottomBar: 48);
+        await _pumpDeckList(tester);
+        await scrollToEnd(tester, find.byType(ListView));
+
+        expect(
+          tester.getRect(find.byType(DeckCard)).bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byType(FloatingActionButton)).top,
+          ),
+        );
+      });
+
+      testWidgets('in a deck, and in its search results', (tester) async {
+        usePhoneView(tester, bottomBar: 48);
+        await _pumpDeckList(tester, cards: 30);
+        await _openDeck(tester);
+        final button = tester.getRect(find.byType(SpeedDialFab)).top;
+        double lastRow() =>
+            tester.getRect(find.byType(CardTableRow).last).bottom;
+
+        await scrollToEnd(tester, find.byType(CustomScrollView));
+        expect(find.text('card 29'), findsOneWidget);
+        expect(lastRow(), lessThanOrEqualTo(button));
+
+        await tester.tap(find.byTooltip('Search cards'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'card');
+        await tester.pumpAndSettle();
+        await scrollToEnd(tester, find.byType(ListView));
+        expect(find.text('card 29'), findsOneWidget);
+        expect(lastRow(), lessThanOrEqualTo(button));
+      });
+    },
+  );
 }
