@@ -64,6 +64,16 @@
   -->
 
   <releases>
+    <release version="0.9.0" date="2026-12-30">
+      <description>
+        <p>Help with AI-made cards and with learning kanji.</p>
+        <ul>
+          <li>Copy your decks as text, so an AI uses them and does not repeat your cards</li>
+          <li>Hide furigana until you flip a card, with a key to peek</li>
+          <li>Every line of a study card is centered</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.1" date="2026-12-29">
       <description>
         <p>All cards, as a table.</p>
