@@ -24,14 +24,33 @@ jobs:
     # Newer images have rpm 4.20 or later, whose build folders fastforge
     # doesn't know. An older glibc also keeps the packages working on more
     # distributions.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            bundle: x64
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            bundle: arm64
     steps:
       - uses: actions/checkout@v7
 
       - uses: subosito/flutter-action@v2
+        if: matrix.arch == 'x86_64'
         with:
           channel: stable
           cache: true
+
+      # Flutter publishes no SDK archive for arm64 Linux, which is what the
+      # action downloads. The repository fetches the arm64 parts by itself.
+      - name: Install Flutter from its repository
+        if: matrix.arch == 'aarch64'
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: Install Linux build dependencies
         run: |
@@ -40,7 +59,7 @@ jobs:
 
       - name: Install appimagetool
         run: |
-          sudo wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O /usr/local/bin/appimagetool
+          sudo wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.arch }}.AppImage -O /usr/local/bin/appimagetool
           sudo chmod +x /usr/local/bin/appimagetool
 
       - name: Install Fastforge
@@ -62,7 +81,7 @@ jobs:
       - name: Package raw bundle as tar.gz
         run: |
           VERSION="${TAG#v}"
-          tar -czf "dist/lapse-${VERSION}-linux-x86_64.tar.gz" -C build/linux/x64/release bundle
+          tar -czf "dist/lapse-${VERSION}-linux-${{ matrix.arch }}.tar.gz" -C "build/linux/${{ matrix.bundle }}/release" bundle
 
       - name: Rename artifacts
         run: |
@@ -70,18 +89,35 @@ jobs:
           APPIMAGE=$(find dist/ -name "*.AppImage" | head -1)
           DEB=$(find dist/ -name "*.deb" | head -1)
           RPM=$(find dist/ -name "*.rpm" | head -1)
-          cp "$APPIMAGE" "dist/lapse-${VERSION}-linux-x86_64.AppImage"
-          cp "$DEB" "dist/lapse-${VERSION}-linux-x86_64.deb"
-          cp "$RPM" "dist/lapse-${VERSION}-linux-x86_64.rpm"
+          cp "$APPIMAGE" "dist/lapse-${VERSION}-linux-${{ matrix.arch }}.AppImage"
+          cp "$DEB" "dist/lapse-${VERSION}-linux-${{ matrix.arch }}.deb"
+          cp "$RPM" "dist/lapse-${VERSION}-linux-${{ matrix.arch }}.rpm"
+
+      # Kernels on Apple Silicon (Asahi) use 16K pages and refuse a library
+      # aligned for less. This runner's kernel uses 4K, so it wouldn't notice.
+      - name: Check that every library loads with 16K pages
+        if: matrix.arch == 'aarch64'
+        run: |
+          APPIMAGE="$GITHUB_WORKSPACE/dist/lapse-${TAG#v}-linux-aarch64.AppImage"
+          chmod +x "$APPIMAGE"
+          (cd "$RUNNER_TEMP" && "$APPIMAGE" --appimage-extract > /dev/null)
+          bad=0
+          while read -r file; do
+            echo "$file"
+            for align in $(readelf -lW "$file" | awk '$1 == "LOAD" { print $NF }'); do
+              if (( align < 0x4000 )); then echo "  aligned to $align"; bad=1; fi
+            done
+          done < <(find "$RUNNER_TEMP/squashfs-root" -type f \( -name '*.so*' -o -name lapse \))
+          exit "$bad"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-packages
+          name: linux-packages-${{ matrix.arch }}
           path: |
-            dist/lapse-*-linux-x86_64.AppImage
-            dist/lapse-*-linux-x86_64.deb
-            dist/lapse-*-linux-x86_64.rpm
-            dist/lapse-*-linux-x86_64.tar.gz
+            dist/lapse-*-linux-${{ matrix.arch }}.AppImage
+            dist/lapse-*-linux-${{ matrix.arch }}.deb
+            dist/lapse-*-linux-${{ matrix.arch }}.rpm
+            dist/lapse-*-linux-${{ matrix.arch }}.tar.gz
           retention-days: 1
 
   build-macos:
@@ -194,14 +230,17 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: linux-packages
+          pattern: linux-packages-*
+          merge-multiple: true
           path: artifacts/
 
       - name: Compute SHA256
         id: sha
         run: |
-          SHA=$(sha256sum artifacts/lapse-*-linux-x86_64.AppImage | awk '{print $1}')
-          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          for arch in x86_64 aarch64; do
+            SHA=$(sha256sum artifacts/lapse-*-linux-"$arch".AppImage | awk '{print $1}')
+            echo "$arch=$SHA" >> "$GITHUB_OUTPUT"
+          done
 
       - name: Extract version
         id: version
@@ -211,7 +250,8 @@ jobs:
         run: |
           sed \
             -e "s|%%VERSION%%|${{ steps.version.outputs.version }}|g" \
-            -e "s|%%SHA256%%|${{ steps.sha.outputs.sha256 }}|g" \
+            -e "s|%%SHA256_X86_64%%|${{ steps.sha.outputs.x86_64 }}|g" \
+            -e "s|%%SHA256_AARCH64%%|${{ steps.sha.outputs.aarch64 }}|g" \
             .github/aur/PKGBUILD.template > PKGBUILD
 
       - name: Publish to AUR
