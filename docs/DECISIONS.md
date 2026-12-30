@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-30 — Linux releases are built for arm64 too (P3-09)
+- **Decision:** the Linux release job runs twice, on GitHub's x86_64 and arm64 machines, with the same four package formats. The AUR package lists both architectures.
+- **Why:** the owner's laptop is an M2 MacBook Air on Asahi Linux. Fastforge handles arm64 by itself, so every format comes at no extra work.
+- **16K pages:** Asahi's kernel uses 16K memory pages and refuses a library aligned for less, while GitHub's arm64 machine uses 4K and wouldn't notice. The build checks every packaged library instead.
+- **Cost:** a release waits for a fourth build, and Flutter is cloned from its repository there, since it has no SDK download for arm64 Linux.
+
 ## 2026-12-30 — Screens make room for the phone's bottom bar instead of hiding it (P3-08)
 - **Decision:** content ends above Android's button bar and the iPhone's home bar, by the amount the phone reports. The study screen's gradient still goes on behind it.
 - **Why not hide the bar** (the owner asked about both): Android brings a hidden bar back with a swipe up from the bottom edge, and swiping up on the study card means Easy.
