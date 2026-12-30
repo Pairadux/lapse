@@ -2,28 +2,28 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-30 (0.9.1) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2026-12-30 (0.9.1, then P3-10) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.9.1 is the latest release** (2026-12-30): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.9.1`. It adds packages for arm64 Linux (P3-09) and room for a phone's bottom bar (P3-08) to 0.9.0, with no database or server changes. Written before tagging: check `gh release view v0.9.1`.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0 or later: older versions can't sync (`min_app_version` is 0.6.1).
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds two accounts: the owner's, and their brother's, who hadn't signed in yet on 2026-12-29.
 - **The owner studies on the desktop with the installed app** (AUR; Settings → About shows which version), signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
-- **Checks on `main`:** analyzer clean and all 680 app tests pass, and `just smoke` passes. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
+- **Checks on `main`:** analyzer clean and all 681 app tests pass, and `just smoke` passes. The 20 server-rule tests (`just test-db`) last ran on 2026-12-27; no server SQL has changed since. The release build upgraded a copy of the owner's database from v7 to v9 with every row kept.
 - **Not checked yet:** deleting all study data while signed in, against the live server (P2-08); two real devices syncing (P2-02 to P2-05, P2-08's delete reaching the other device, P2-21's tags, P2-14's shared count of new cards, and P2-18's restore reaching the account); and a phone (P2-13's reminders, P2-03's upload when leaving the app, P2-10, swiping on a wrapped code block, the deck table, home card and All cards table (P3-03 to P3-05), holding a card to see its furigana (P3-07), P2-18's share sheet and file picker, and P2-12: kanji shapes such as 直 and 骨, and typing furigana with the Japanese keyboard). The iPhone waits on P1-11: enrollment is stuck, and the owner has contacted Apple support (2026-12-29).
 - **Phase 1 leftovers:** P1-12 (nested-deck back navigation; needs a phone, not reproduced in a widget test) and P1-11 (Apple enrollment).
 - **Android (P1-18):** the owner's brother has Lapse on his phone, and the owner tried it there (2026-12-29). Builds are signed with the owner's upload key, which is backed up, so each should install over the last; that's not checked yet. The `android-test` pre-release holds a build with 0.9.1's app code, though it says 0.9.0 (2026-12-30; `gh release view android-test` names the commit); steps in `docs/setup/android.md`.
 - `flutter-release-check.yml` (Mondays 15:00 UTC) fails once Flutter 3.52 is stable, which emails the owner; then remove `GradientBox` (ROADMAP, Engineering).
-- Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, and an iPhone. The owner ran the arm64 test build on the laptop (2026-12-30); from 0.9.1 on it installs with `yay`. Once signed in there, it's the first chance to check two real devices syncing ("Not checked yet").
+- Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, and an iPhone. The laptop has 0.9.1 from `yay`, signed in, and all cards arrived there (2026-12-30): the first time two real devices share the account. Still to check with it: a review reaching the other device, both ways, and reviews made offline ("Not checked yet").
 
 ## Active work
-- None.
+- None. P3-10 (a swiped card comes back if saving fails) is on `main` but not in 0.9.1; it matters on phones only, so it needs an Android build, with the owner's OK.
 
 ## Next step
 Whatever the owner brings: a problem, a feature, or a question. Otherwise:
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
-3. If the owner asks what to build, their order is in the roadmap, After 1.0. These are small and useful now: the swiped card that fails to save on phones (ROADMAP, Phase 3), and letting testers change their password in the app. The Engineering list is open too. Each item needs the owner's OK.
+3. If the owner asks what to build, their order is in the roadmap, After 1.0. Letting testers change their password in the app is small and useful now. The Engineering list is open too. Each item needs the owner's OK.
 4. The owner may still want to turn on GitHub emails for failed workflow runs (Settings → Notifications → Actions), so the weekly Flutter check can reach them.
 
 ## When a problem is reported
