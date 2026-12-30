@@ -13,6 +13,7 @@ void main() {
     String text, {
     double textScale = 1,
     double width = 400,
+    WrapAlignment textAlign = WrapAlignment.start,
   }) => tester.pumpWidget(
     MaterialApp(
       home: MediaQuery(
@@ -25,6 +26,7 @@ void main() {
                 text: text,
                 styleSheet: MarkdownStyleSheet(
                   p: _normal,
+                  textAlign: textAlign,
                   strong: const TextStyle(fontWeight: FontWeight.bold),
                   blockquote: _quote,
                   blockquoteDecoration: const BoxDecoration(),
@@ -41,6 +43,23 @@ void main() {
 
   TextStyle styleOf(WidgetTester tester, String text) =>
       tester.widget<Text>(find.text(text)).style!;
+
+  testWidgets('centered text has every paragraph in the middle', (
+    tester,
+  ) async {
+    const text = 'は\n\nA longer line\n\n- one\n- item two';
+    double middle(String text) =>
+        tester.getRect(find.text(text, findRichText: true)).center.dx;
+    double left(String text) =>
+        tester.getRect(find.text(text, findRichText: true)).left;
+
+    await pump(tester, text, textAlign: WrapAlignment.center);
+    expect(middle('は'), moreOrLessEquals(middle('A longer line')));
+    expect(left('one'), left('item two'), reason: 'a list stays lined up');
+
+    await pump(tester, text);
+    expect(left('は'), left('A longer line'));
+  });
 
   testWidgets('puts the reading above its kanji, at half the size', (
     tester,
