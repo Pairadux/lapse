@@ -70,7 +70,8 @@ At the end of every work unit — and before a session ends or context runs low:
 - Overwrite `docs/HANDOFF.md`: state, active branch/PR, next step, open questions, gotchas.
 - Update the item's status in `docs/ROADMAP.md`.
 - Append any decision and its reason to `docs/DECISIONS.md`.
-- Commit these on the work branch (`docs: update handoff`) and push, so the state travels with the work. Work-in-progress commits are fine on feature branches.
+- Commit these on the work branch (`docs: update handoff`) and push, so the state travels with the work. Word them so they're still true once the PR is merged. Work-in-progress commits are fine on feature branches.
+- No PRs for docs alone (owner, 2026-12-29): each one costs a CI run and a merge. What's only known afterwards, like a finished release or a build number, goes in the next PR. Before a release PR, ask whether an Android build should follow, so one PR covers both.
 
 ---
 

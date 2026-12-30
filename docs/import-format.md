@@ -5,8 +5,9 @@ Lapse imports cards from **JSON** (the format to ask an AI for) or **CSV** (what
 ## Using the prompt
 
 1. Get the prompt: in Lapse, drawer → **Import** → **Copy AI instructions**, or copy it from below. Paste it into a new chat, then add what you want, for example: *"60 cards on Spanish irregular preterite verbs, deck Spanish::Verbs::Preterite."* To avoid pasting it every time, save it once as the custom instructions of a project or assistant in your AI app. Every chat there then follows it.
-2. Copy the JSON block from the reply (chat apps put a copy button on code blocks). In Lapse: drawer → **Import** → **Paste**, or paste it into the box. A saved `.json` file works too, through **Choose file**.
-3. Pick where the decks go (**Import into**) and check the preview: how many cards, which decks are new, duplicates left out, and anything that can't be imported, with where it is (e.g. *Deck 2, card 5: back is empty*). Nothing is saved until you tap **Import**, and if saving fails partway, nothing is kept.
+2. If you already have cards, tap **Copy my decks** on the same screen, tick the decks that matter, and paste that into the chat too. It's plain text with the full path of each deck, the tags in use, and the front and back of each card, so the AI uses your decks and doesn't repeat your cards. A list too long for most chat apps loses its tags and backs first, then its oldest cards, and both the dialog and the text say so. **Longer list, for paid AI plans** raises that limit from about 6,000 tokens to 100,000.
+3. Copy the JSON block from the reply (chat apps put a copy button on code blocks). In Lapse: drawer → **Import** → **Paste**, or paste it into the box. A saved `.json` file works too, through **Choose file**.
+4. Pick where the decks go (**Import into**; leave it at *Top level* if the AI had your decks, since their paths are complete) and check the preview: how many cards, which decks are new, duplicates left out, and anything that can't be imported, with where it is (e.g. *Deck 2, card 5: back is empty*). Nothing is saved until you tap **Import**, and if saving fails partway, nothing is kept.
 
 ## The prompt
 
