@@ -12,7 +12,7 @@ class DeckExportService {
     DeckRepository deckRepo,
   ) async {
     final allDecks = await deckRepo.getAll();
-    final deckIds = _collectDeckAndDescendants(deck.deckId, allDecks);
+    final deckIds = deckWithDescendants(deck.deckId, allDecks);
     final allCards = await cardRepo.getByDeckIds(deckIds.toList());
     return exportDeck(deck, allCards, allDecks);
   }
@@ -25,7 +25,7 @@ class DeckExportService {
     final prefix = rootPath.contains('::')
         ? rootPath.substring(0, rootPath.lastIndexOf('::') + 2)
         : '';
-    final deckIds = _collectDeckAndDescendants(deck.deckId, allDecks);
+    final deckIds = deckWithDescendants(deck.deckId, allDecks);
 
     final deckCards =
         cards.where((card) => deckIds.contains(card.deckId)).toList()..sort(
@@ -46,32 +46,6 @@ class DeckExportService {
         .toList();
 
     return writeCsv(cardRows, pathMap);
-  }
-
-  Set<String> _collectDeckAndDescendants(String rootDeckId, List<Deck> decks) {
-    final byParent = <String, List<Deck>>{};
-
-    for (final deck in decks) {
-      if (deck.parentId != null) {
-        byParent.putIfAbsent(deck.parentId!, () => []).add(deck);
-      }
-    }
-
-    final descendants = <String>{rootDeckId};
-    final queue = <String>[rootDeckId];
-
-    while (queue.isNotEmpty) {
-      final current = queue.removeLast();
-      final children = byParent[current];
-      if (children == null) continue;
-      for (final child in children) {
-        if (descendants.add(child.deckId)) {
-          queue.add(child.deckId);
-        }
-      }
-    }
-
-    return descendants;
   }
 
   String writeCsv(
