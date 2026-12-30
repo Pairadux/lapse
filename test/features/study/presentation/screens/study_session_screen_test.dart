@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -19,6 +20,8 @@ import 'package:lapse/features/study/presentation/screens/study_session_screen.d
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../support/phone_view.dart';
 
 class _FakeCardRepository extends CardRepository {
   _FakeCardRepository(this._dueCards);
@@ -1140,4 +1143,24 @@ void main() {
       expect(_cardScroll(tester).maxScrollExtent, greaterThan(0));
     });
   });
+
+  for (final bar in [0.0, 34.0, 48.0]) {
+    testWidgets('the card stays above a bottom bar of $bar', (tester) async {
+      usePhoneView(tester, bottomBar: bar);
+      await _openStudy(tester, [_newCard('one')], touchLayout: true);
+      final screen = tester.view.physicalSize.height;
+      final card = find.byType(CardSide);
+      final background = find.ancestor(
+        of: card,
+        matching: find.byType(GradientBox),
+      );
+
+      expect(tester.getRect(card).bottom, screen - bar - Spacing.md);
+      expect(
+        tester.getRect(background).bottom,
+        screen,
+        reason: 'the background goes on behind the bar',
+      );
+    });
+  }
 }

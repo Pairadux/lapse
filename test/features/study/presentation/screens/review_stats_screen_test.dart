@@ -7,6 +7,8 @@ import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/screens/review_stats_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../support/phone_view.dart';
+
 class _FakeCardRepository extends CardRepository {
   _FakeCardRepository(this._dueInDays);
 
@@ -154,5 +156,15 @@ void main() {
 
     expect(find.byType(BarChart), findsNothing);
     expect(find.textContaining('No reviews yet'), findsOneWidget);
+  });
+
+  testWidgets('ends above the phone\'s bottom bar', (tester) async {
+    usePhoneView(tester, bottomBar: 48);
+    await pumpStats(tester, {0: 1, 400: 1});
+
+    expect(
+      tester.getRect(find.text('1 card due after day 30')).bottom,
+      lessThanOrEqualTo(844 - 48),
+    );
   });
 }

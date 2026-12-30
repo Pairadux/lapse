@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/widgets/app_drawer.dart';
 
+import '../../support/phone_view.dart';
+
 void main() {
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -85,5 +87,18 @@ void main() {
 
     expect(find.text('home'), findsOneWidget);
     expect(refreshes, 1);
+  });
+
+  testWidgets('a long menu ends above the phone\'s bottom bar', (tester) async {
+    usePhoneView(tester, size: const Size(844, 390), bottomBar: 48);
+    await pumpOpenDrawer(tester);
+    await tester.drag(find.byType(AppDrawer), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+
+    // Debug builds, and so tests, end the menu with a slider.
+    expect(
+      tester.getRect(find.byType(Slider)).bottom,
+      lessThanOrEqualTo(390 - 48),
+    );
   });
 }

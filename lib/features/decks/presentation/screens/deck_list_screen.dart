@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/utils/fab_clearance.dart';
 import 'package:lapse/core/utils/wide_window.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
@@ -146,7 +147,7 @@ class _HomeContents extends ConsumerWidget {
     required bool asTable,
     Widget? top,
   }) => ListView(
-    padding: const EdgeInsets.only(bottom: Spacing.sm + 80),
+    padding: EdgeInsets.only(bottom: Spacing.sm + fabClearance(context)),
     children: [
       ?top,
       for (final (index, item) in decks.indexed)

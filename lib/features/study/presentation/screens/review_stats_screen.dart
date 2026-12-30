@@ -24,7 +24,8 @@ class ReviewStatsScreen extends ConsumerWidget {
           .when(
             loading: () => const AppLoadingIndicator(),
             error: (e, _) => Center(child: Text('Failed to load stats: $e')),
-            data: (stats) => _buildBody(context, stats),
+            data: (stats) =>
+                SafeArea(top: false, child: _buildBody(context, stats)),
           ),
     );
   }
