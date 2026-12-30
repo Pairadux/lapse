@@ -145,8 +145,9 @@ Future<_Harness> _openStudy(
   bool touchLayout = false,
   int? newCards,
   bool failsToLoad = false,
+  bool hideFurigana = false,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'cards.hide_furigana': hideFurigana});
   final cardRepo = _FakeCardRepository(cards)..failsToLoad = failsToLoad;
   final reviewRepo = _FakeReviewRepository();
   final router = GoRouter(
@@ -742,6 +743,144 @@ void main() {
             .onPressed,
         isNull,
       );
+    });
+  });
+
+  group('hiding furigana', () {
+    final sister = _newCard('妹[いもうと]', back: 'younger sister');
+    final reading = find.text('いもうと');
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is off by default, and adds nothing to the answer', (
+      tester,
+    ) async {
+      await _openStudy(tester, [sister]);
+      expect(reading, findsOneWidget);
+
+      await press(tester, LogicalKeyboardKey.keyF);
+      expect(reading, findsOneWidget);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(reading, findsNothing);
+      expect(find.byType(Divider), findsNothing);
+    });
+
+    testWidgets('turning the card over shows it, on both sides from then on', (
+      tester,
+    ) async {
+      await _openStudy(tester, [
+        _newCard(
+          'What does **の** do?\n\n妹[いもうと]**の**本',
+          back: 'Links two nouns',
+        ),
+      ], hideFurigana: true);
+      expect(reading, findsNothing);
+
+      await press(tester, LogicalKeyboardKey.space);
+      expect(
+        tester.getBottomLeft(reading).dy,
+        lessThan(
+          tester
+              .getTopLeft(find.text('Links two nouns', findRichText: true))
+              .dy,
+        ),
+      );
+      expect(
+        find.textContaining('What does', findRichText: true),
+        findsNothing,
+      );
+
+      await press(tester, LogicalKeyboardKey.space);
+      expect(
+        find.textContaining('What does', findRichText: true),
+        findsOneWidget,
+      );
+      expect(reading, findsOneWidget);
+    });
+
+    testWidgets('F peeks at one question only, and rates nothing', (
+      tester,
+    ) async {
+      final h = await _openStudy(tester, [
+        sister,
+        _newCard('姉[あね]'),
+      ], hideFurigana: true);
+
+      await press(tester, LogicalKeyboardKey.keyF);
+      expect(reading, findsOneWidget);
+      expect(find.text('Tap to reveal'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.digit4);
+      expect(h.reviewRepo.added, isEmpty);
+      await press(tester, LogicalKeyboardKey.keyF);
+      expect(reading, findsNothing);
+
+      await press(tester, LogicalKeyboardKey.keyF);
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+      expect(find.text('姉', findRichText: true), findsOneWidget);
+      expect(find.text('あね'), findsNothing);
+    });
+
+    testWidgets('a card seen again starts hidden again', (tester) async {
+      await _openStudy(tester, [sister, _newCard('two')], hideFurigana: true);
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+
+      await tester.tap(find.byIcon(Icons.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('妹', findRichText: true), findsOneWidget);
+      expect(reading, findsNothing);
+    });
+
+    testWidgets('on a phone, holding the card peeks and swiping still rates', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = _portrait
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final h = await _openStudy(
+        tester,
+        [sister, _newCard('two')],
+        touchLayout: true,
+        hideFurigana: true,
+      );
+
+      await tester.longPress(find.byType(CardSide));
+      await tester.pumpAndSettle();
+      expect(reading, findsOneWidget);
+      expect(find.text('Tap to reveal'), findsOneWidget);
+
+      await tester.tap(find.byType(CardSide));
+      await tester.pumpAndSettle();
+      expect(find.text('younger sister', findRichText: true), findsOneWidget);
+      expect(reading, findsOneWidget);
+      await _swipe(tester, _swipes[Rating.good]!);
+      expect(h.reviewRepo.added.single.rating, Rating.good);
+    });
+
+    testWidgets('on a phone, a long answer shrinks to fit below the reading', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = _portrait
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final answer = List.filled(50, 'word').join(' ');
+      await _openStudy(
+        tester,
+        [_newCard('妹[いもうと]の本', back: answer)],
+        touchLayout: true,
+        hideFurigana: true,
+      );
+      await tester.tap(find.byType(CardSide));
+      await tester.pumpAndSettle();
+
+      expect(reading, findsOneWidget);
+      expect(_textSize(tester, answer), lessThan(24));
+      expect(_cardScroll(tester).maxScrollExtent, 0);
     });
   });
 

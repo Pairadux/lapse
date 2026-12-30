@@ -118,6 +118,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('hiding furigana is off until turned on, and remembered', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    final toggle = find.descendant(
+      of: find
+          .ancestor(
+            of: find.text('Hide furigana until you flip'),
+            matching: find.byType(Row),
+          )
+          .first,
+      matching: find.byType(Switch),
+    );
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('cards.hide_furigana'), isTrue);
+  });
+
   testWidgets('shows only sections with working controls', (tester) async {
     await pumpSettings(tester);
 

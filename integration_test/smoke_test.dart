@@ -204,6 +204,20 @@ void main() {
     ]) {
       expect(find.text(removed), findsNothing, reason: removed);
     }
+    // For the study session at the end.
+    final hideFurigana = find.descendant(
+      of: find
+          .ancestor(
+            of: find.text('Hide furigana until you flip'),
+            matching: find.byType(Row),
+          )
+          .first,
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(hideFurigana);
+    await tester.tap(hideFurigana);
+    await settle(tester);
+    expect(tester.widget<Switch>(hideFurigana).value, isTrue);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await pumpUntil(tester, find.text('Spanish'));
 
@@ -371,27 +385,38 @@ void main() {
     tester.testTextInput.register();
     await tester.tap(find.byTooltip('Edit card'));
     await pumpUntil(tester, find.byType(CardFormScreen));
-    await tester.enterText(find.byType(TextFormField).first, 'Fixed front');
+    await tester.enterText(find.byType(TextFormField).first, 'Fixed 妹[いもうと]');
     await settle(tester);
-    expect(find.text('Fixed front'), findsOneWidget, reason: 'typed');
+    expect(find.text('Fixed 妹[いもうと]'), findsOneWidget, reason: 'typed');
     tester.testTextInput.unregister();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
     await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
-    expect(find.text('Fixed front', findRichText: true), findsOneWidget);
+    expect(find.text('Fixed 妹', findRichText: true), findsOneWidget);
     expect(find.text('Card updated'), findsNothing);
     await shot(tester, '12_study_edited_card');
+
+    // Its furigana is hidden, and shows when the card is held.
+    final reading = find.text('いもうと');
+    expect(reading, findsNothing);
+    await tester.longPress(find.byType(CardSide));
+    await settle(tester);
+    expect(reading, findsOneWidget);
+    await shot(tester, '23_study_furigana_peek');
 
     // Look at the answer, turn the card back, and rate it from the question.
     await tester.tap(find.text('Tap to reveal'));
     await settle(tester);
-    expect(find.text('Fixed front', findRichText: true), findsNothing);
+    expect(find.text('Tap to reveal'), findsNothing);
+    expect(reading, findsOneWidget, reason: 'above the answer');
+    await shot(tester, '24_study_furigana_answer');
     await tester.tap(find.byType(CardSide));
     await settle(tester);
-    expect(find.text('Fixed front', findRichText: true), findsOneWidget);
+    expect(find.text('Tap to reveal'), findsOneWidget);
+    expect(reading, findsOneWidget);
     await shot(tester, '21_study_turned_back');
     await tester.tap(find.text('Easy'));
     await settle(tester, 30);
-    expect(find.text('Fixed front', findRichText: true), findsNothing);
+    expect(reading, findsNothing);
     await tester.tap(find.byIcon(Icons.close));
     await pumpUntil(tester, find.text('End'));
     await tester.tap(find.text('End'));

@@ -13,6 +13,7 @@ import '../../../../core/routing/routes.dart';
 import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/sync/sync_rejection_provider.dart';
 import '../../../../core/sync/sync_service.dart';
+import '../../../../core/routing/page_transitions.dart' show isDesktop;
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -22,6 +23,7 @@ import '../../../auth/application/auth_service.dart';
 import '../../../cards/domain/furigana.dart';
 import '../../../cards/domain/furigana_brackets.dart';
 import '../../../cards/presentation/providers/furigana_brackets_provider.dart';
+import '../../../cards/presentation/providers/hide_furigana_provider.dart';
 import '../../../study/presentation/providers/new_card_limit_provider.dart';
 import '../../../decks/presentation/providers/deck_list_provider.dart';
 import '../../../import_export/presentation/backup_flow.dart';
@@ -1232,6 +1234,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final brackets =
         ref.watch(furiganaBracketsProvider).value ??
         FuriganaBracketsNotifier.defaultBrackets;
+    final hideFurigana =
+        ref.watch(hideFuriganaProvider).value ??
+        HideFuriganaNotifier.defaultValue;
     final newPerDay =
         ref.watch(newCardLimitProvider).value ??
         NewCardLimitNotifier.defaultLimit;
@@ -1262,6 +1267,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               if (choice == null) return;
               ref.read(newCardLimitProvider.notifier).choose(choice);
             },
+          ),
+        ),
+        _SettingsTile(
+          leading: const Icon(
+            Icons.visibility_off_outlined,
+            color: AppColors.textSecondary,
+          ),
+          title: 'Hide furigana until you flip',
+          subtitle: isDesktop
+              ? 'Press F while studying to peek'
+              : 'Press and hold a card while studying to peek',
+          trailing: Switch(
+            value: hideFurigana,
+            onChanged: ref.read(hideFuriganaProvider.notifier).choose,
           ),
         ),
         _SettingsTile(
