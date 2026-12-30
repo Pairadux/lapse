@@ -12,12 +12,14 @@ import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/core/widgets/app_scaffold.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
+import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_paths.dart';
 import 'package:lapse/features/import_export/data/import_service_provider.dart';
 import 'package:lapse/features/import_export/data/user_files.dart';
 import 'package:lapse/features/import_export/domain/ai_import_prompt.dart';
+import 'package:lapse/features/import_export/presentation/widgets/copy_decks_dialog.dart';
 import 'package:lapse/core/utils/count_label.dart';
 
 /// Imports cards from pasted text or a JSON or CSV file. Shows what the
@@ -161,6 +163,35 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
   }
 
+  /// Copies the decks the user picks, with their cards, for an AI to build on.
+  Future<void> _copyDecks() async {
+    try {
+      final (decks, cards) = await (
+        ref.read(deckRepositoryProvider).getAll(),
+        ref.read(cardRepositoryProvider).getAllCards(),
+      ).wait;
+      if (!mounted) return;
+      if (decks.isEmpty) {
+        AppSnackBar.show(context, 'There are no decks to copy yet');
+        return;
+      }
+      final text = await CopyDecksDialog.show(
+        context: context,
+        decks: decks,
+        cards: cards,
+      );
+      if (text == null) return;
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      AppSnackBar.show(
+        context,
+        'Decks copied. Paste them into the chat, after the AI instructions.',
+      );
+    } catch (e) {
+      if (mounted) AppSnackBar.show(context, "Couldn't copy the decks: $e");
+    }
+  }
+
   Future<void> _chooseDestination() async {
     final selected = await DeckPickerDialog.show(
       context: context,
@@ -248,6 +279,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               onPressed: _copyInstructions,
               icon: const Icon(Icons.auto_awesome_outlined),
               label: const Text('Copy AI instructions'),
+            ),
+            TextButton.icon(
+              onPressed: _copyDecks,
+              icon: const Icon(Icons.copy_all_outlined),
+              label: const Text('Copy my decks'),
             ),
           ],
         ),

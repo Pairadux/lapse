@@ -24,6 +24,7 @@ import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart'
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
 import 'package:lapse/features/import_export/data/backup_service.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
+import 'package:lapse/features/import_export/presentation/widgets/copy_decks_dialog.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/main.dart' as app;
@@ -212,6 +213,16 @@ void main() {
     await openDrawer(tester);
     await tester.tap(find.text('Import'));
     await pumpUntil(tester, find.text('Copy AI instructions'));
+
+    // The decks as text for an AI. Cancelled, since Copy would replace what's
+    // on the system clipboard.
+    await tester.tap(find.text('Copy my decks'));
+    await pumpUntil(tester, find.byType(CopyDecksDialog));
+    expect(find.textContaining('215 cards, front and back.'), findsOneWidget);
+    await shot(tester, '05b_copy_decks');
+    await tester.tap(find.text('Cancel'));
+    await pumpUntil(tester, find.byType(CopyDecksDialog), gone: true);
+
     tester.testTextInput.register();
     await tester.enterText(
       find.byType(TextField),

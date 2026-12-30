@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/sync/sync_service.dart';
-import 'package:lapse/features/cards/data/card_repository.dart';
+import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
@@ -13,6 +13,7 @@ import 'package:lapse/features/import_export/data/import_service_provider.dart';
 import 'package:lapse/features/import_export/domain/ai_import_prompt.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 class _FakeDeckRepository extends DeckRepository {
@@ -41,6 +42,11 @@ class _FakeCardRepository extends CardRepository {
 
   @override
   Future<int> countAll() async => cardCount;
+
+  @override
+  Future<List<Flashcard>> getAllCards() async => [
+    for (final cards in cardsByDeck.values) ...cards,
+  ];
 
   @override
   Future<List<Flashcard>> getByDeckId(
@@ -100,11 +106,9 @@ Future<_Harness> _pumpImportScreen(
   addTearDown(tester.view.reset);
 
   final deckRepo = _FakeDeckRepository(decks);
+  final cardRepo = _FakeCardRepository(cardsByDeck, cardCount);
   final harness = _Harness(
-    _RecordingImportService(
-      deckRepo,
-      _FakeCardRepository(cardsByDeck, cardCount),
-    ),
+    _RecordingImportService(deckRepo, cardRepo),
     _FakeSyncServiceNotifier(),
   );
   final router = GoRouter(
@@ -130,6 +134,7 @@ Future<_Harness> _pumpImportScreen(
     ProviderScope(
       overrides: [
         deckRepositoryProvider.overrideWithValue(deckRepo),
+        cardRepositoryProvider.overrideWithValue(cardRepo),
         deckImportServiceProvider.overrideWithValue(harness.service),
         syncServiceProvider.overrideWith(() => harness.sync),
       ],
@@ -161,6 +166,7 @@ void main() {
   final clipboard = <String, Object?>{};
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     clipboard.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -270,6 +276,120 @@ void main() {
     expect(find.text('1 card into 1 deck'), findsOneWidget);
     expect(find.text('New deck: French'), findsOneWidget);
     await _settleToasts(tester);
+  });
+
+  group('copying decks for an AI', () {
+    final japanese = Deck.create(deckName: 'Japanese');
+    final words = Deck.create(deckName: 'Words', parentId: japanese.deckId);
+    final biology = Deck.create(deckName: 'Biology');
+    Flashcard card(Deck deck, String front, String back) =>
+        Flashcard.newCard(deckId: deck.deckId, front: front, back: back);
+
+    Future<void> open(WidgetTester tester) async {
+      await _pumpImportScreen(
+        tester,
+        decks: [japanese, words, biology],
+        cardsByDeck: {
+          words.deckId: [card(words, 'uno', 'one')],
+          biology.deckId: [card(biology, 'cell', 'the unit of life')],
+        },
+      );
+      await tester.tap(find.text('Copy my decks'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(WidgetTester tester, String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('copies the ticked ones, all to start with', (tester) async {
+      await open(tester);
+      expect(find.textContaining('2 cards, front and back.'), findsOneWidget);
+
+      await tap(tester, 'Biology');
+      expect(find.textContaining('1 card, front and back.'), findsOneWidget);
+      await tap(tester, 'Copy');
+
+      expect(clipboard['text'], contains('## Japanese::Words (1 card)'));
+      expect(clipboard['text'], contains('- uno → one'));
+      expect(clipboard['text'], isNot(contains('Biology')));
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a deck takes its sub-decks along', (tester) async {
+      await open(tester);
+
+      await tap(tester, 'Japanese');
+      expect(find.textContaining('1 card, front and back.'), findsOneWidget);
+      await tap(tester, 'Words');
+      expect(find.textContaining('2 cards, front and back.'), findsOneWidget);
+
+      await tap(tester, 'All decks');
+      expect(find.textContaining('2 cards, front and back.'), findsOneWidget);
+      await tap(tester, 'All decks');
+      expect(find.text('Tick the decks to copy.'), findsOneWidget);
+      final copy = find.widgetWithText(FilledButton, 'Copy');
+      expect(tester.widget<FilledButton>(copy).onPressed, isNull);
+      await tap(tester, 'Cancel');
+      expect(clipboard, isEmpty);
+    });
+
+    testWidgets('says when only part of the cards fits, and remembers the '
+        'choice of a longer list', (tester) async {
+      await _pumpImportScreen(
+        tester,
+        decks: [biology],
+        cardsByDeck: {
+          biology.deckId: [
+            for (var i = 0; i < 1000; i++) card(biology, 'a' * 100, 'b'),
+          ],
+        },
+      );
+      await tap(tester, 'Copy my decks');
+      expect(find.textContaining('of 1000 cards'), findsOneWidget);
+      expect(find.textContaining('Tick fewer decks'), findsOneWidget);
+
+      await tap(tester, 'Longer list, for paid AI plans');
+      expect(
+        find.textContaining('1000 cards, front and back.'),
+        findsOneWidget,
+      );
+      await tap(tester, 'Cancel');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('import_export.ai_list_length'), 'long');
+    });
+
+    testWidgets('fits a small phone with large text, and one on its side', (
+      tester,
+    ) async {
+      for (final (size, textScale) in [
+        (const Size(360, 640), 1.6),
+        (const Size(780, 360), 1.0),
+      ]) {
+        await open(tester);
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull, reason: '$size');
+        expect(find.text('Copy').hitTestable(), findsOneWidget);
+        await tap(tester, 'Cancel');
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      }
+    });
+
+    testWidgets('says so when there are none', (tester) async {
+      await _pumpImportScreen(tester);
+      await tester.tap(find.text('Copy my decks'));
+      // The toast appears a few frames later.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('There are no decks to copy yet'), findsOneWidget);
+      await _settleToasts(tester);
+    });
   });
 
   group('account limits', () {
