@@ -96,7 +96,7 @@ From the owner's answers on 2026-12-21, in suggested order.
 
 - **Reverse and cloze cards** via the Note/Card split (#149, `docs/note-card-rework-plan.md`). Not for 1.0, but new work should make it easier: see DECISIONS (2026-12-21) for the ground rules. The plan wipes local data at cutover; it must be rewritten to migrate it.
 - Pausing (suspending) a card
-- Syncing settings between devices (owner, 2026-12-28: wanted eventually; until then each device has its own). Today that's the new-card limit (`newCardLimitProvider`) and the furigana brackets; reminder times may be better left per device
+- Syncing settings between devices (owner, 2026-12-28: wanted eventually; until then each device has its own). Today that's the new-card limit (`newCardLimitProvider`) the furigana brackets, hiding furigana (`hideFuriganaProvider`) and how long a list to copy for an AI (`aiListLengthProvider`); reminder times may be better left per device
 - Renaming a tag, or one level of a nested tag, on every card that has it (owner, 2026-12-27: wanted at some point, not needed now)
 - Importing Anki decks (`.apkg`): not a priority (owner, 2026-12-21)
 - Desired-retention setting (fixed at 90%, FSRS's default)
@@ -142,7 +142,8 @@ From the owner's answers on 2026-12-21, in suggested order.
   - **P3-03 — Deck page: done** (#259). The cards as a table: front, back, due. On phones too, with the same three columns
   - **P3-04 — Home: done** (#260). A strip across the top with today's state ("You're done for today", when the next cards are due, more new cards), reviews today, streak, new cards waiting, and the forecast; the decks below it as a table: cards started, to study, next review. On phones, a small card without the forecast replaces the counts row; it also offers more new cards, which the draft left out
 - **P3-05 — All cards as a table: done** (#264), released in 0.8.1 on 2026-12-29. The deck page's table plus a column each for the deck and the tags, in windows from 900 px; narrower ones and phones have the same three columns as the deck page (owner, 2026-12-29, from drafts)
-- **P3-06 — Copy decks for an AI: done,** not in a release yet (owner, 2026-12-29). A **Copy my decks** button on the Import screen copies the ticked decks as text: full paths, tags in use, front and back. It's kept short enough for any chat app, or for paid plans with a switch
+- **P3-06 — Copy decks for an AI: done** (#267), released in 0.9.0 (owner, 2026-12-29). A **Copy my decks** button on the Import screen copies the ticked decks as text: full paths, tags in use, front and back. It's kept short enough for any chat app, or for paid plans with a switch
+- **P3-07 — Hide furigana until a card is turned over: done,** released in 0.9.0 (owner, 2026-12-29, from drafts). A setting, off by default. `F`, or holding the card on a phone, shows it early, and the answer has the question's Japanese above it with its furigana. Also centers every paragraph of a card, not only the longest
 - On phones, a swiped card whose rating fails to save probably stays off the screen, as it did on desktop until P3-02 (read, not tested; `swipeable_card.dart`)
 - **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
 - Version `1.0.0`: bump it in a PR, then tag the merged commit; the tag builds Linux/macOS/Windows releases and uploads iOS to TestFlight

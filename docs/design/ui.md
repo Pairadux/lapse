@@ -25,6 +25,8 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - The card is at most 820 × 520, in the middle of the window, with the rating buttons right below it, each showing its key (P3-02).
 - Its text is 60 px for a word, smaller for a sentence, and the normal 24 px for anything longer: the largest size that takes at most a quarter of the card's height (`CardTextSize.desktop`). Headings and code grow in proportion. A card too long even at 24 px scrolls.
 
+**Hidden furigana** (Settings → Cards, off by default; P3-07): the question shows plain kanji until it's turned over. `F`, or holding the card on a phone, shows the furigana early, and only for that question. The answer has the question's lines with furigana above it (`CardSide.reading`, `linesWithFurigana`), gray and with a short rule below, at 30 px on desktop and at most 22 px on phones, where it shrinks along with a long answer.
+
 **Progress bar:** the bright part is the cards that are finished, the dim part behind it those rated at least once (`SessionProgressBar`, P2-19).
 
 **Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on "Session Complete!" and after leaving the app and coming back (P2-03).

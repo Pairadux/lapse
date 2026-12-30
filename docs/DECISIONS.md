@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-29 — Furigana can stay hidden until a card is turned over (P3-07)
+- **Decision** (owner, 2026-12-29, from drafts): a setting per device, off by default. A question then shows plain kanji; `F` on desktop, or holding the card on a phone, shows its furigana, once for that question. The answer starts with the question's lines that have furigana, in smaller gray text.
+- **Why the line above the answer:** 145 of the owner's 241 cards have furigana on the front and 3 on the back, so without it, turning a card over would never show the reading. Only lines with furigana, because grammar cards ask in English about a line of Japanese, and repeating the question crowds the card. It goes by line, so one that mixes both languages is shown whole.
+- **Why a peek:** many cards ask about a particle, and not knowing the kanji around it shouldn't cost the card. It doesn't affect the rating; the user judges that.
+- **Turned down:** the line at the top edge of the card, too far from the answer on a phone, and the whole question above the answer.
+
 ## 2026-12-29 — Decks can be copied as text for an AI (P3-06)
 - **Decision** (owner, 2026-12-29): the Import screen gets **Copy my decks**, next to the AI instructions: plain text with each deck's full path, the tags in use, and `front → back` per card. The user ticks which decks. The CSV export stays as it was.
 - **Why not the CSV:** it's a file, covers one deck, leaves out empty decks, and gives a sub-deck's path without its parents, so an AI could put cards in the wrong place.
