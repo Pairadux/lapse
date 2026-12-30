@@ -4,20 +4,22 @@ pkgname=lapse-appimage
 pkgver=%%VERSION%%
 pkgrel=1
 pkgdesc='A spaced repetition flashcard app built with Flutter'
-arch=('x86_64')
+arch=('x86_64' 'aarch64')
 url='https://github.com/Pairadux/lapse'
 license=('GPL-3.0-or-later')
 depends=('fuse2')
 provides=('lapse')
 conflicts=('lapse')
 options=(!strip !debug)
-source=("${pkgname}-${pkgver}.AppImage::https://github.com/Pairadux/lapse/releases/download/v${pkgver}/lapse-${pkgver}-linux-x86_64.AppImage"
-        "lapse.desktop::https://raw.githubusercontent.com/Pairadux/lapse/v${pkgver}/linux/packaging/co.lapseapp.Lapse.desktop"
+source=("lapse.desktop::https://raw.githubusercontent.com/Pairadux/lapse/v${pkgver}/linux/packaging/co.lapseapp.Lapse.desktop"
         "lapse.png::https://raw.githubusercontent.com/Pairadux/lapse/v${pkgver}/assets/icons/icon-other.png")
+source_x86_64=("${pkgname}-${pkgver}.AppImage::https://github.com/Pairadux/lapse/releases/download/v${pkgver}/lapse-${pkgver}-linux-x86_64.AppImage")
+source_aarch64=("${pkgname}-${pkgver}.AppImage::https://github.com/Pairadux/lapse/releases/download/v${pkgver}/lapse-${pkgver}-linux-aarch64.AppImage")
 noextract=("${pkgname}-${pkgver}.AppImage")
-sha256sums=('%%SHA256%%'
-            'SKIP'
+sha256sums=('SKIP'
             'SKIP')
+sha256sums_x86_64=('%%SHA256_X86_64%%')
+sha256sums_aarch64=('%%SHA256_AARCH64%%')
 
 package() {
     install -Dm755 "${srcdir}/${pkgname}-${pkgver}.AppImage" "${pkgdir}/opt/lapse/lapse.AppImage"
