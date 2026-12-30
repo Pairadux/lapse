@@ -64,6 +64,16 @@
   -->
 
   <releases>
+    <release version="0.9.1" date="2026-12-30">
+      <description>
+        <p>For arm64 Linux, and for phones with a bar at the bottom.</p>
+        <ul>
+          <li>Packages for arm64 Linux, such as Asahi Linux on Apple Silicon</li>
+          <li>On phones, the bar at the bottom no longer covers part of a study card</li>
+          <li>On phones, the plus button no longer covers the last deck or card</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-30">
       <description>
         <p>Help with AI-made cards and with learning kanji.</p>
