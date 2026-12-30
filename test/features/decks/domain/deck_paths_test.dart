@@ -39,4 +39,42 @@ void main() {
 
     expect(deckPaths(decks), {'A': 'B::A', 'B': 'A::B'});
   });
+
+  test('a tree lists each deck right before its sub-decks', () {
+    // A space sorts before a colon, which would split Spanish from its own.
+    final decks = [
+      deck('Spanish food'),
+      deck('Verbs', parent: 'Spanish'),
+      deck('Biology'),
+      deck('Spanish'),
+    ];
+
+    expect(
+      [for (final entry in deckTree(decks)) (entry.path, entry.depth)],
+      [
+        ('Biology', 0),
+        ('Spanish', 0),
+        ('Spanish::Verbs', 1),
+        ('Spanish food', 0),
+      ],
+    );
+  });
+
+  test('finds the decks inside a deck, also if they contain each other', () {
+    final decks = [
+      deck('Spanish'),
+      deck('Verbs', parent: 'Spanish'),
+      deck('Irregular', parent: 'Verbs'),
+      deck('A', parent: 'B'),
+      deck('B', parent: 'A'),
+    ];
+
+    expect(deckWithDescendants('Spanish', decks), {
+      'Spanish',
+      'Verbs',
+      'Irregular',
+    });
+    expect(deckWithDescendants('Verbs', decks), {'Verbs', 'Irregular'});
+    expect(deckWithDescendants('A', decks), {'A', 'B'});
+  });
 }
