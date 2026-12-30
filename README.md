@@ -78,7 +78,7 @@ On the phone, open the [`android-test` pre-release](https://github.com/Pairadux/
 
 ### Linux (Other)
 
-Download the latest `.AppImage` from [GitHub Releases](https://github.com/Pairadux/lapse/releases), make it executable, and run it:
+Download the latest `.AppImage` for your processor (`x86_64` or `aarch64`) from [GitHub Releases](https://github.com/Pairadux/lapse/releases), make it executable, and run it:
 
 ```bash
 chmod +x lapse-*.AppImage
