@@ -2,6 +2,13 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2026-12-29 — Decks can be copied as text for an AI (P3-06)
+- **Decision** (owner, 2026-12-29): the Import screen gets **Copy my decks**, next to the AI instructions: plain text with each deck's full path, the tags in use, and `front → back` per card. The user ticks which decks. The CSV export stays as it was.
+- **Why not the CSV:** it's a file, covers one deck, leaves out empty decks, and gives a sub-deck's path without its parents, so an AI could put cards in the wrong place.
+- **Length:** the owner wants it never to be more than the AI can take. The limit is about 6,000 tokens, since ChatGPT's free plan takes about 12 pages in one message; the switch for paid plans raises it to 100,000, half of what Claude's hold, and is remembered per device. A switch rather than a number, since few people know what to enter.
+- **What goes first:** tags and backs, then the oldest cards. Import finds duplicates by their front, so the fronts matter most. The text says what's missing, or the AI would take it for everything.
+- **Tokens are estimated:** a quarter per ASCII character and one for any other, so Japanese counts as longer. Each AI counts differently, and a real tokenizer would be a new dependency for one of them.
+
 ## 2026-12-29 — All cards is the deck page's table, with the deck and tags (P3-05)
 - **Decision** (owner, 2026-12-29, from drafts): All cards lists cards in the same table as the deck page, plus two columns: the deck's full path (`Japanese › Words`) and the tags. Windows under 900 px, phones above all, leave those two out.
 - **Why:** the old rows had the same problem as the deck page, text on the left and a badge a full screen away. The list mixes decks, and it didn't say which deck a card is in.
