@@ -11,10 +11,10 @@ enum CardTextSize {
   /// Normal, and smaller if that keeps a long card from scrolling. Phones rate
   /// cards by swiping, and a card that scrolls needs up and down swipes for
   /// itself.
-  phone(largest: 24, smallest: 15, maxShare: 1),
+  phone(largest: 24, smallest: 15, maxShare: 1, reading: 22),
 
   /// Large for a word, less so for a sentence, and normal for anything longer.
-  desktop(largest: 60, smallest: 24, maxShare: 0.25);
+  desktop(largest: 60, smallest: 24, maxShare: 0.25, reading: 30);
 
   final double largest;
   final double smallest;
@@ -22,10 +22,14 @@ enum CardTextSize {
   /// How much of the card's height text may take before it's made smaller.
   final double maxShare;
 
+  /// The size of a [CardSide.reading].
+  final double reading;
+
   const CardTextSize({
     required this.largest,
     required this.smallest,
     required this.maxShare,
+    required this.reading,
   });
 }
 
@@ -35,13 +39,43 @@ class CardSide extends StatelessWidget {
   final String text;
   final CardTextSize textSize;
 
-  const CardSide({super.key, required this.text, required this.textSize});
+  /// The question's Japanese with its furigana, for above an answer whose
+  /// question didn't show it.
+  final String? reading;
+
+  const CardSide({
+    super.key,
+    required this.text,
+    required this.textSize,
+    this.reading,
+  });
 
   @override
   Widget build(BuildContext context) {
     final textStyle = Theme.of(
       context,
     ).textTheme.headlineSmall!.copyWith(fontWeight: FontWeight.normal);
+
+    final markdown = _buildText(context, text, textStyle);
+    final reading = switch (this.reading) {
+      null => const <Widget>[],
+      final reading => [
+        _buildText(
+          context,
+          reading,
+          textStyle.copyWith(
+            fontSize: textSize.reading,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: Spacing.lg),
+        const SizedBox(width: 160, child: Divider()),
+        const SizedBox(height: Spacing.lg),
+      ],
+    };
+    // Where the text may fill the card, the reading has to fit along with it.
+    // Elsewhere it keeps its size, and doesn't make the answer smaller.
+    final fitsReading = textSize.maxShare == 1;
 
     return Card(
       child: LayoutBuilder(
@@ -53,14 +87,23 @@ class CardSide extends StatelessWidget {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(Spacing.xl),
-                    child: ShrinkTextToFit(
-                      maxHeight:
-                          (constraints.maxHeight - 2 * Spacing.xl) *
-                          textSize.maxShare,
-                      maxFontSize: textSize.largest,
-                      minFontSize: textSize.smallest,
-                      normalFontSize: textStyle.fontSize!,
-                      child: _buildText(context, textStyle),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!fitsReading) ...reading,
+                        ShrinkTextToFit(
+                          maxHeight:
+                              (constraints.maxHeight - 2 * Spacing.xl) *
+                              textSize.maxShare,
+                          maxFontSize: textSize.largest,
+                          minFontSize: textSize.smallest,
+                          normalFontSize: textStyle.fontSize!,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [if (fitsReading) ...reading, markdown],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -72,7 +115,7 @@ class CardSide extends StatelessWidget {
     );
   }
 
-  Widget _buildText(BuildContext context, TextStyle textStyle) {
+  Widget _buildText(BuildContext context, String text, TextStyle textStyle) {
     return CardMarkdown(
       text: text,
       styleSheet: appMarkdownStyleSheet(context).copyWith(

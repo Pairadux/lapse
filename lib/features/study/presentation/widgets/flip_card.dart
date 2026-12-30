@@ -17,6 +17,9 @@ class FlipCard extends StatefulWidget {
   final Widget back;
   final bool isFlipped;
   final VoidCallback onFlip;
+
+  /// Called when the card is pressed and held. Null while that does nothing.
+  final VoidCallback? onHold;
   final Duration duration;
 
   const FlipCard({
@@ -25,6 +28,7 @@ class FlipCard extends StatefulWidget {
     required this.back,
     required this.isFlipped,
     required this.onFlip,
+    this.onHold,
     this.duration = const Duration(milliseconds: 250),
   });
 
@@ -71,6 +75,13 @@ class _FlipCardState extends State<FlipCard>
       onTap: () {
         HapticFeedback.lightImpact();
         widget.onFlip();
+      },
+      onLongPress: switch (widget.onHold) {
+        null => null,
+        final onHold => () {
+          HapticFeedback.lightImpact();
+          onHold();
+        },
       },
       child: AnimatedBuilder(
         animation: _animation,

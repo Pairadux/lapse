@@ -33,6 +33,15 @@ void main() {
     }
   });
 
+  test('linesWithFurigana leaves out lines without any', () {
+    expect(
+      linesWithFurigana('What does **の** do here?\n\n友達[ともだち]**の**本[ほん]です。'),
+      '友達[ともだち]**の**本[ほん]です。',
+    );
+    expect(linesWithFurigana('水[みず]\nand\n火[ひ]'), '水[みず]\n火[ひ]');
+    expect(linesWithFurigana('水\n[a link](https://example.com)'), isNull);
+  });
+
   group('isSameCardText', () {
     test('ignores furigana that only one side has', () {
       expect(isSameCardText('食[た]べる', '食べる'), isTrue);

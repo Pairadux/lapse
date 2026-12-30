@@ -48,6 +48,15 @@ String withoutFurigana(String text) => text.contains('[')
     ? text.replaceAllMapped(_furigana, (match) => match[1]!)
     : text;
 
+/// The lines of [text] that have furigana, or null if there are none.
+///
+/// A question often asks in English about a line of Japanese; this leaves out
+/// the English.
+String? linesWithFurigana(String text) {
+  final lines = text.split('\n').where(_furigana.hasMatch);
+  return lines.isEmpty ? null : lines.join('\n');
+}
+
 /// Whether [a] and [b] are the same text, ignoring furigana that only one of
 /// them has.
 ///

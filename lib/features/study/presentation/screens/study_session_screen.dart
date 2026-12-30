@@ -14,6 +14,8 @@ import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
+import 'package:lapse/features/cards/domain/furigana.dart';
+import 'package:lapse/features/cards/presentation/providers/hide_furigana_provider.dart';
 import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/application/new_card_allowance.dart';
@@ -162,6 +164,13 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   /// Whether the current card has been turned over. From then on it can be
   /// rated, whichever side is up.
   bool _answerSeen = false;
+
+  /// Whether questions come without their furigana, as chosen in Settings.
+  bool _hideFurigana = HideFuriganaNotifier.defaultValue;
+
+  /// Whether the current question shows its furigana anyway: after a peek, or
+  /// once the answer, which has it too, was seen.
+  bool _furiganaShown = false;
   final Map<Rating, int> _ratingCounts = {
     Rating.again: 0,
     Rating.hard: 0,
@@ -228,6 +237,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   Future<void> _loadCards() async {
     try {
+      final hideFurigana = await ref.read(hideFuriganaProvider.future);
       final newCards = widget.newCards ?? await _newCardAllowance.leftToday();
       final allCards = await _cardRepo.getDueCards(
         widget.deckIds,
@@ -242,6 +252,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           );
           _cards = _session.cards;
           _initialCardCount = _cards.length;
+          _hideFurigana = hideFurigana;
           _isLoading = false;
         });
       }
@@ -257,15 +268,26 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   void _flipCard() {
     if (_isProcessing || _dismissController.isAnimating) return;
     setState(() {
+      if (_showingAnswer) _furiganaShown = true;
       _showingAnswer = !_showingAnswer;
       _answerSeen = true;
     });
   }
 
+  /// Whether there's hidden furigana to look at before turning the card over.
+  bool get _canPeek =>
+      _hideFurigana &&
+      !_answerSeen &&
+      linesWithFurigana(_currentCard.front) != null;
+
+  /// Shows the question's furigana, or hides it again.
+  void _peek() => setState(() => _furiganaShown = !_furiganaShown);
+
   /// Puts the question up for a card that comes next, or comes back.
   void _startOnQuestion() {
     _showingAnswer = false;
     _answerSeen = false;
+    _furiganaShown = false;
   }
 
   /// Desktop only: animate card off-screen left, then perform the rating.
@@ -769,6 +791,10 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       _flipCard();
       return KeyEventResult.handled;
     }
+    if (event.logicalKey == LogicalKeyboardKey.keyF && _canPeek) {
+      _peek();
+      return KeyEventResult.handled;
+    }
     if (_answerSeen) {
       if (event.logicalKey == LogicalKeyboardKey.digit1) {
         _dismissAndRate(Rating.again);
@@ -801,15 +827,22 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     final cardKey = (_currentIndex, _currentCard.cardId);
 
     final textSize = _isTouch ? CardTextSize.phone : CardTextSize.desktop;
+    final question = _currentCard.front;
 
     Widget flipCard = FlipCard(
       key: ValueKey(cardKey),
       isFlipped: _showingAnswer,
       onFlip: _flipCard,
+      onHold: _canPeek ? _peek : null,
       front: Stack(
         children: [
           Positioned.fill(
-            child: CardSide(text: _currentCard.front, textSize: textSize),
+            child: CardSide(
+              text: _hideFurigana && !_furiganaShown
+                  ? withoutFurigana(question)
+                  : question,
+              textSize: textSize,
+            ),
           ),
           Positioned(
             left: 0,
@@ -825,7 +858,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           ),
         ],
       ),
-      back: CardSide(text: _currentCard.back, textSize: textSize),
+      back: CardSide(
+        text: _currentCard.back,
+        textSize: textSize,
+        reading: _hideFurigana ? linesWithFurigana(question) : null,
+      ),
     );
 
     // On touch platforms, wrap with swipe gesture.
