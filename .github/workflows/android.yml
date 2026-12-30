@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write # gh release create/delete on manual runs
+  contents: write # replacing the android-test download on manual runs
 
 jobs:
   android:
@@ -99,13 +99,23 @@ jobs:
         if: steps.mode.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+        # Replaces the download in place, so a failure leaves testers the old
+        # one. The tag moves first, since GitHub can refuse that: it does if
+        # main's workflow files changed after this commit.
         run: |
-          gh release delete android-test --yes --cleanup-tag || true
-          gh release create android-test lapse.apk \
-            --prerelease \
-            --target "$GITHUB_SHA" \
+          gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/android-test" \
+            -f sha="$GITHUB_SHA" -F force=true
+
+          mv lapse.apk lapse-new.apk
+          gh release upload android-test lapse-new.apk --clobber
+          gh release delete-asset android-test lapse.apk --yes || true
+          new=$(gh release view android-test --json assets \
+            --jq '.assets[] | select(.name == "lapse-new.apk").apiUrl')
+          gh api --silent -X PATCH "$new" -f name=lapse.apk
+
+          gh release edit android-test \
             --title "Android test build ${{ github.run_number }}" \
-            --notes "Test build of \`${GITHUB_SHA::7}\` for Android.
+            --notes "Test build of \`${GITHUB_SHA::7}\` for Android, made on $(date -u +%F).
 
           **Install:** open this page on the phone, download \`lapse.apk\`, open it, and allow installs from your browser when Android asks.
           **Update:** install the newer \`lapse.apk\` over the old one; your data stays."

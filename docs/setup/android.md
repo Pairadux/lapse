@@ -25,7 +25,7 @@ gh run watch "$(gh run list --workflow android.yml --limit 1 --json databaseId -
 Or on GitHub: Actions → Android → Run workflow (branch `main`). It takes about 8 minutes.
 
 - The **Show the signing certificate** step should print `CN=Lapse` (the upload key, not Android's debug key).
-- The [`android-test` pre-release](https://github.com/Pairadux/lapse/releases/tag/android-test) then holds a fresh `lapse.apk`; the old one is replaced. The version code is the run number, so each build installs over the last.
+- The [`android-test` pre-release](https://github.com/Pairadux/lapse/releases/tag/android-test) then holds a fresh `lapse.apk`. It's replaced in place, so if publishing fails, testers still find the old one. The page keeps its first publishing date; the title and text name the build, its commit and its date. The version code is the run number, so each build installs over the last.
 - An agent can do this step; only step 1 needs the owner.
 
 ## 3. Install on the phone (send this to the tester)
@@ -41,6 +41,9 @@ Or on GitHub: Actions → Android → Run workflow (branch `main`). It takes abo
 - **Crashes at launch on Android 12L+:** suspect the desugaring/WindowManager issue in the flutter_local_notifications README ([flutter#110658](https://github.com/flutter/flutter/issues/110658)); the fix there is adding `androidx.window` dependencies in `android/app/build.gradle.kts`.
 - **`Received status code 429`** from Maven Central: GitHub's runner was rate-limited. Rerun the failed job (`gh run rerun <id> --failed`).
 - **Gradle/AGP/JDK errors after a Flutter upgrade:** compare `android/` with what `flutter create` generates for that Flutter version (versions live in the SDK's `packages/flutter_tools/lib/src/android/gradle_utils.dart`); see DECISIONS 2026-12-20.
+
+- **Publishing fails with a 403:** `main`'s workflow files changed while the build ran. Start a new build from `main`.
+- **Publishing fails with a 404 or 422:** the `android-test` pre-release or its tag is gone. Create it once with any file (`gh release create android-test <file> --prerelease --title "Android test build"`), then run the workflow again.
 
 ## Not yet checked on a device
 The app runs on one phone. Still to try there: updating in place, sign in, sync with another device, a study session, a due reminder, and P1-12 (back navigation after deleting a nested deck).
