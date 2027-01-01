@@ -1,6 +1,6 @@
 # UI Design Notes
 
-What's planned next is in [`look.md`](look.md).
+The idea behind the look, and what was turned down, is in [`look.md`](look.md).
 
 Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
@@ -62,6 +62,17 @@ A strip across the top with today's state, then the decks (P3-04). `Today` (`fea
 - **From 1,280 px** it's one row, below that two, and the forecast needs 760 px. Below 600 px, phones above all, it looks like part of the top bar (same color, edge to edge), has no forecast, and scrolls away with the decks (`SliverBarExtension`, which also fills the gap when an iPhone's list is pulled down). So the bar on home keeps its color when something scrolls under it. These widths grow with the system's text size (`isWindowAtLeast`).
 - **A deck's icon** (`DeckIcon`, P3-13) is a small stack: solid while nothing is due, and drifting apart and fading as more of its started cards come due (`DeckWithCounts.fadedShare`). With all of them due it exactly fills the icon, and its top card is as faint as a solid stack's third. A deck without started cards is a dashed outline. Decks with sub-decks look the same: to the owner, they're decks like any other. The badge with the counts stays next to it, so the icon is never the only sign. FSRS's retrievability isn't used: it stays near 90% for cards studied on time, so it would hardly show.
 - **Decks** are a table (`DeckTableRow`): cards started, to study, next review. Phones keep `DeckCard`. Sub-decks on a deck's page are `DeckCard`s everywhere.
+
+## Card editor
+
+You write on the card itself (P3-16, `CardFormScreen`). The side you're in shows the text as typed, and the other one shows it as it will look (`CardSideField`), so there's no preview button. Leaving a side is enough to see it formatted: click or tap anywhere else.
+- **Side by side** from 840 px, Material's width for two panes, and at most 1,040 px together, its width for content. Each side then has the shape of the study card (`CardSide.largestSize`). Narrower, they're above each other and share the height. Text is 28 px, and 24 px on phones, as when studying there; formatted text shrinks down to 15 px to fit.
+- **With a phone's keyboard open,** the side being written takes the room there is, and the other folds to one line (48 px) that can be tapped. The format buttons and both save buttons stay above the keyboard. Where less than 400 px are left, the tags and the count of added cards hide while you write. On an even lower screen, such as a phone held sideways, everything scrolls. Tapping outside the card closes the keyboard.
+- **Format buttons** (`FormatBar`, `CardFormat`): bold, italic and code go around the selected text, and list makes each selected line an item. Furigana puts the brackets from Settings after the selected kanji, with the cursor inside; if the selected text is kana, it becomes the reading. They act on the side that was written in last. Tab skips them.
+- **Tags:** one row that scrolls sideways on phones and wraps on desktop, with three suggestions after the field, so the field stays in its place while they change.
+- **Errors** appear below each side from the first try to save, and go as soon as they're fixed. The first side with a problem gets the cursor. Within the last 60 characters, the side says how many are left.
+- **After "Save & Add Another",** a picture of the card shrinks onto a small stack next to "3 cards added" (`AddedCards`, 300 ms), while the next card can be written already. With reduced motion, only the count changes.
+- **The card type button** at the right of the top bar is a placeholder: only Basic can be picked, and nothing is stored (`CardTypeButton`).
 
 ## Deck detail layout
 
