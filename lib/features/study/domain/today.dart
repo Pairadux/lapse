@@ -31,14 +31,18 @@ class Today {
     required this.forecast,
   });
 
-  int get _toStudy => dueCount + newCount;
+  int get toStudy => dueCount + newCount;
 
   /// Whether nothing is left to study, though there are cards.
-  bool get isDone => cardCount > 0 && _toStudy == 0;
+  bool get isDone => cardCount > 0 && toStudy == 0;
 
   String get headline {
     if (cardCount == 0) return 'No cards yet';
-    if (_toStudy > 0) return '${countLabel(_toStudy, 'card')} to study';
+    if (dueCount > 0) {
+      return '${countLabel(dueCount, 'card')} ${dueCount == 1 ? 'is' : 'are'} '
+          'fading';
+    }
+    if (newCount > 0) return '${countLabel(newCount, 'new card')} to learn';
     return activity.reviewsToday > 0
         ? "You're done for today"
         : 'Nothing to study today';
@@ -47,11 +51,10 @@ class Today {
   /// Null when there's nothing to add to [headline].
   String? get detail {
     if (cardCount == 0) return 'Add some to start studying';
-    if (_toStudy > 0) {
-      return [
-        if (dueCount > 0) '$dueCount due',
-        if (newCount > 0) '$newCount new',
-      ].join(', ');
+    if (toStudy > 0) {
+      return dueCount > 0 && newCount > 0
+          ? 'Plus ${countLabel(newCount, 'new one')}'
+          : null;
     }
     final next = forecast.next;
     if (next == null) return null;
@@ -62,6 +65,7 @@ class Today {
       1 => 'tomorrow',
       _ => '${isFarOff(next.day) ? 'in' : 'on'} $date',
     };
-    return 'Next: ${countLabel(next.count, 'card')} $when';
+    return '${countLabel(next.count, 'card')} '
+        '${next.count == 1 ? 'comes' : 'come'} back $when';
   }
 }
