@@ -41,7 +41,6 @@ class DeckIcon extends StatelessWidget {
         child: switch (deck.fadedShare) {
           null => DashedOutline(
             size: EchoStack.cardSizeOf(cardWidth),
-            radius: EchoStack.radiusOf(cardWidth),
             color: AppColors.textTertiary,
           ),
           final faded => EchoStack(

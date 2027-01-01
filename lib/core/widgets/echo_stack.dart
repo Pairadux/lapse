@@ -9,12 +9,15 @@ class EchoStack extends StatelessWidget {
   /// How solid each card is, as a share of the one above it.
   static const defaultFade = .62;
 
-  /// A card's height and its corner radius, as shares of its width.
-  static const _heightShare = 4 / 3;
+  /// A card's long side and its corner radius, as shares of its short side.
+  static const _longShare = 4 / 3;
   static const _radiusShare = .18;
 
   /// Of one card. The cards behind it make the stack larger.
   final double cardWidth;
+
+  /// Whether the cards lie on their side.
+  final bool isSideways;
 
   /// How many cards there are, with the top one.
   final int count;
@@ -33,6 +36,7 @@ class EchoStack extends StatelessWidget {
   const EchoStack({
     super.key,
     required this.cardWidth,
+    this.isSideways = false,
     required this.count,
     required this.step,
     required this.fill,
@@ -47,35 +51,37 @@ class EchoStack extends StatelessWidget {
     double side, {
     required int count,
     required double stepShare,
-  }) => side / (_heightShare + stepShare * (count - 1));
+  }) => side / (_longShare + stepShare * (count - 1));
 
-  static Size cardSizeOf(double width) => Size(width, width * _heightShare);
+  static Size cardSizeOf(double width, {bool isSideways = false}) =>
+      Size(width, isSideways ? width / _longShare : width * _longShare);
 
-  static double radiusOf(double width) => width * _radiusShare;
+  static double radiusOf(Size card) => card.shortestSide * _radiusShare;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _EchoPainter(
-      card: RRect.fromRectAndRadius(
-        Offset.zero & cardSizeOf(cardWidth),
-        Radius.circular(radiusOf(cardWidth)),
+  Widget build(BuildContext context) {
+    final cardSize = cardSizeOf(cardWidth, isSideways: isSideways);
+    final depth = step * (count - 1);
+    return CustomPaint(
+      painter: _EchoPainter(
+        card: RRect.fromRectAndRadius(
+          Offset.zero & cardSize,
+          Radius.circular(radiusOf(cardSize)),
+        ),
+        step: step,
+        fills: [
+          for (var i = 0; i < count; i++) fill.scale(opacity * pow(fade, i)),
+        ],
       ),
-      step: step,
-      fills: [
-        for (var i = 0; i < count; i++) fill.scale(opacity * pow(fade, i)),
-      ],
-    ),
-    child: Padding(
-      padding: EdgeInsets.only(
-        right: step * (count - 1),
-        bottom: step * (count - 1),
+      child: Padding(
+        padding: EdgeInsets.only(right: depth, bottom: depth),
+        child: SizedBox.fromSize(
+          size: cardSize,
+          child: Center(child: child),
+        ),
       ),
-      child: SizedBox.fromSize(
-        size: cardSizeOf(cardWidth),
-        child: Center(child: child),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _EchoPainter extends CustomPainter {

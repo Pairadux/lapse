@@ -18,6 +18,7 @@ import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/domain/furigana.dart';
 import 'package:lapse/features/cards/presentation/providers/hide_furigana_provider.dart';
 import 'package:lapse/features/study/domain/rating.dart';
+import 'package:lapse/features/study/domain/session_recap.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/application/new_card_allowance.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
@@ -30,10 +31,11 @@ import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
+import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
-import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/core/utils/study_day.dart';
 
 /// Snapshot of FSRS-relevant card fields for debug comparison.
 class _CardSnapshot {
@@ -84,20 +86,17 @@ class _ReviewLogEntry {
 class _LastRating {
   final StudySessionResult result;
   final StudySession previousSession;
-  final Rating rating;
   final bool graduated;
 
   const _LastRating({
     required this.result,
     required this.previousSession,
-    required this.rating,
     required this.graduated,
   });
 
   _LastRating withPreviousSession(StudySession session) => _LastRating(
     result: result,
     previousSession: session,
-    rating: rating,
     graduated: graduated,
   );
 }
@@ -148,6 +147,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   // rebuilt on every frame: fitting its text takes several layouts.
   final _dismissProgress = ValueNotifier<double>(0);
 
+  /// How wide the card and what's around it get, with the space at the sides.
+  static const _maxContentWidth = 820.0;
+
   bool _isProcessing = false;
 
   /// Set once an exit starts, so a double tap on Done or End can't pop twice.
@@ -173,12 +175,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   /// Whether the current question shows its furigana anyway: after a peek, or
   /// once the answer, which has it too, was seen.
   bool _furiganaShown = false;
-  final Map<Rating, int> _ratingCounts = {
-    Rating.again: 0,
-    Rating.hard: 0,
-    Rating.good: 0,
-    Rating.easy: 0,
-  };
   final Set<String> _graduatedCardIds = {};
 
   // Debug panel state
@@ -360,7 +356,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       _session = last.previousSession;
       _cards = last.previousSession.cards;
       _currentIndex--;
-      _ratingCounts[last.rating] = _ratingCounts[last.rating]! - 1;
       if (last.graduated) {
         _graduatedCardIds.remove(last.result.updatedCard.cardId);
       }
@@ -431,7 +426,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         _lastRating = _LastRating(
           result: result,
           previousSession: previousSession,
-          rating: rating,
           graduated: graduated,
         );
         // Reset dismiss offset atomically with card change so the old
@@ -439,7 +433,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         _dismissProgress.value = 0;
         _session = result.session;
         _cards = result.session.cards;
-        _ratingCounts[rating] = _ratingCounts[rating]! + 1;
         if (graduated) {
           _graduatedCardIds.add(result.updatedCard.cardId);
         }
@@ -526,7 +519,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                 if (_showDebugPanel) _buildDebugPanel(),
                 Expanded(
                   child: _isSessionComplete
-                      ? SafeArea(top: false, child: _buildSessionComplete())
+                      ? _buildSummary()
                       : _buildStudyCard(),
                 ),
               ],
@@ -904,7 +897,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Widget _buildDesktopCard(Widget flipCard) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
         child: Padding(
           padding: const EdgeInsets.all(Spacing.lg),
           child: Column(
@@ -973,62 +966,36 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     );
   }
 
-  Widget _buildSessionComplete() {
-    final totalReviewed = _ratingCounts.values.reduce((a, b) => a + b);
-
-    final summary = Padding(
-      padding: const EdgeInsets.all(Spacing.xl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.celebration_outlined, size: 64, color: AppColors.primary),
-          const SizedBox(height: Spacing.lg),
-          Text(
-            'Session Complete!',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: Spacing.sm),
-          Text(
-            'You reviewed ${countLabel(totalReviewed, 'card')}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: Spacing.xxl),
-          _buildStatsGrid(),
-          const SizedBox(height: Spacing.xxl),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _finishAndPop,
-              child: const Text('Done'),
+  /// The summary, as wide as the card and its buttons were. It scrolls if it
+  /// doesn't fit.
+  Widget _buildSummary() => GradientBox(
+    gradient: AppGradients.study,
+    child: SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                child: Padding(
+                  padding: const EdgeInsets.all(Spacing.lg),
+                  child: SessionSummary(
+                    recap: SessionRecap(
+                      _cards.isEmpty ? const [] : _session.completedReviews,
+                      today: StudyDay.of(DateTime.now()),
+                    ),
+                    onDone: _finishAndPop,
+                  ),
+                ),
+              ),
             ),
           ),
-        ],
+        ),
       ),
-    );
-    if (_isTouch) return summary;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: summary,
-      ),
-    );
-  }
-
-  Widget _buildStatsGrid() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        for (final rating in Rating.values)
-          _StatItem(
-            label: rating.label,
-            count: _ratingCounts[rating]!,
-            color: rating.color,
-          ),
-      ],
-    );
-  }
+    ),
+  );
 
   Future<bool> _confirmEndSession() async {
     final shouldExit = await showDialog<bool>(
@@ -1107,38 +1074,4 @@ class _DiffRow {
   final String before;
   final String after;
   const _DiffRow(this.label, this.before, this.after);
-}
-
-class _StatItem extends StatelessWidget {
-  final String label;
-  final int count;
-  final Color color;
-
-  const _StatItem({
-    required this.label,
-    required this.count,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          '$count',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: Spacing.xs),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-        ),
-      ],
-    );
-  }
 }

@@ -19,6 +19,7 @@ import 'package:lapse/features/study/domain/review.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
+import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/phone_view.dart';
@@ -340,7 +341,7 @@ void main() {
     final h = await _openStudy(tester, [_newCard('one')]);
     // Easy graduates a new card, so the session completes.
     await _flipAndRate(tester, LogicalKeyboardKey.digit4);
-    expect(find.text('Session Complete!'), findsOneWidget);
+    expect(find.byType(SessionSummary), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -409,7 +410,7 @@ void main() {
     final h = await _openStudy(tester, [_newCard('one')]);
     await _flipAndRate(tester, LogicalKeyboardKey.digit4);
 
-    expect(find.text('Session Complete!'), findsOneWidget);
+    expect(find.byType(SessionSummary), findsOneWidget);
     expect(h.uploads, [h.reviewRepo.added.single.reviewId]);
   });
 
@@ -763,7 +764,7 @@ void main() {
 
       await deleteCard(tester);
 
-      expect(find.text('Session Complete!'), findsOneWidget);
+      expect(find.byType(SessionSummary), findsOneWidget);
       expect(h.uploads, [null]);
       expect(
         tester
@@ -920,11 +921,31 @@ void main() {
     expect(find.text('line one\nline two', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('the summary counts one card in the singular', (tester) async {
+  testWidgets('the summary counts cards apart from ratings', (tester) async {
+    await _openStudy(tester, [_newCard('one'), _newCard('two')]);
+    await _flipAndRate(tester, LogicalKeyboardKey.digit1);
+    for (var i = 0; i < 2; i++) {
+      await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+    }
+
+    expect(find.textContaining('2 cards'), findsWidgets);
+    expect(find.textContaining('3 times'), findsOneWidget);
+  });
+
+  testWidgets('the summary goes back to the last card with an undo', (
+    tester,
+  ) async {
     await _openStudy(tester, [_newCard('one')]);
     await _flipAndRate(tester, LogicalKeyboardKey.digit4);
 
-    expect(find.text('You reviewed 1 card'), findsOneWidget);
+    await tester.tap(find.byTooltip('Undo last rating'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionSummary), findsNothing);
+    expect(find.text('Tap to reveal'), findsOneWidget);
+
+    await _flipAndRate(tester, LogicalKeyboardKey.digit4);
+    expect(find.byType(SessionSummary), findsOneWidget);
+    expect(find.textContaining('times'), findsNothing, reason: 'rated once');
   });
 
   group('on a phone', () {
