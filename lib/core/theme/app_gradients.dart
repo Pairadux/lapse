@@ -12,4 +12,11 @@ abstract class AppGradients {
     end: Alignment.topRight,
     colors: [Color(0xFF6C49BE), Color(0xFFBB598D)],
   );
+
+  /// The top card of a stack, brighter than the cards behind it.
+  static const topCard = LinearGradient(
+    begin: Alignment.bottomLeft,
+    end: Alignment.topRight,
+    colors: [Color(0xFF7C4FE0), Color(0xFFD9619F)],
+  );
 }

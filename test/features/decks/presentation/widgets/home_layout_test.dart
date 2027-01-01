@@ -1,7 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
+import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/study_day.dart';
+import 'package:lapse/core/widgets/echo_stack.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_table.dart';
@@ -14,23 +18,31 @@ import 'package:lapse/features/study/presentation/widgets/due_forecast_chart.dar
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  // At its real width: the test font is twice as wide.
+  setUpAll(
+    () => (FontLoader(
+      'Archivo',
+    )..addFont(rootBundle.load('assets/fonts/Archivo-ExtraBold.ttf'))).load(),
+  );
+
   final day = StudyDay.of(DateTime.now());
   DateTime inDays(int days) =>
       DateTime(day.year, day.month, day.day + days, 12);
 
-  Today today({int due = 0, int extra = 20}) => Today(
-    cardCount: 5000,
-    dueCount: due,
-    newCount: 0,
-    newWaiting: 4000,
-    extraNewCards: extra,
-    activity: StudyActivity(
-      {for (var i = 0; i < 60; i++) StudyDay.of(inDays(-i)): 200},
-      today: day,
-      historyLimit: 10000,
-    ),
-    forecast: DueForecast({StudyDay.of(inDays(1)): 5}, today: day),
-  );
+  Today today({int cards = 5000, int due = 0, int fresh = 0, int extra = 20}) =>
+      Today(
+        cardCount: cards,
+        dueCount: due,
+        newCount: fresh,
+        newWaiting: 4000,
+        extraNewCards: extra,
+        activity: StudyActivity(
+          {for (var i = 0; i < 60; i++) StudyDay.of(inDays(-i)): 200},
+          today: day,
+          historyLimit: 10000,
+        ),
+        forecast: DueForecast({StudyDay.of(inDays(1)): 5}, today: day),
+      );
 
   Future<void> pump(
     WidgetTester tester,
@@ -59,7 +71,7 @@ void main() {
   );
 
   group('the strip', () {
-    // The test font is twice as wide as real ones, so this leaves out the widths
+    // Other text is in the test font, twice as wide, so this leaves out the widths
     // right above a change of layout.
     for (final width in [360.0, 390.0, 640.0, 884.0, 1780.0]) {
       for (final textScale in [1.0, 1.5]) {
@@ -77,6 +89,59 @@ void main() {
         });
       }
     }
+
+    testWidgets('stacks up today\'s cards, and closes up once done', (
+      tester,
+    ) async {
+      for (final width in [390.0, 1780.0]) {
+        for (final (today, onTop, cardsBehind) in [
+          (today(due: 13, fresh: 20), '33', 4),
+          (today(due: 3), '3', 2),
+          (today(fresh: 1), '1', 0),
+          (today(cards: 0), '0', 0),
+        ]) {
+          await pump(tester, strip(today), width: width);
+          final stack = find.byType(EchoStack);
+          expect(
+            find.descendant(of: stack, matching: find.text(onTop)),
+            findsOneWidget,
+          );
+          expect(
+            tester.widget<EchoStack>(stack).echoes,
+            hasLength(cardsBehind),
+          );
+        }
+        final openWidth = tester.getSize(find.byType(EchoStack)).width;
+
+        await pump(tester, strip(today()), width: width);
+        final stack = find.byType(EchoStack);
+        expect(
+          find.descendant(of: stack, matching: find.byIcon(Icons.check)),
+          findsOneWidget,
+        );
+        expect(tester.widget<EchoStack>(stack).echoes, hasLength(3));
+        expect(tester.getSize(stack).width, openWidth + 3 * 4);
+      }
+    });
+
+    testWidgets('reaches from edge to edge on phones, with a wide button', (
+      tester,
+    ) async {
+      await pump(tester, strip(today(due: 3)), width: 390);
+      final background = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color == AppColors.surface,
+      );
+      expect(tester.getRect(background).left, 0);
+      expect(tester.getRect(background).width, 390);
+      expect(tester.getRect(background).top, 0);
+      expect(
+        tester.getSize(find.byType(FilledButton)).width,
+        390 - 2 * Spacing.lg,
+      );
+    });
 
     testWidgets('leaves the forecast out on phones', (tester) async {
       await pump(tester, strip(today()), width: 390);

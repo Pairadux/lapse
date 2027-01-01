@@ -37,6 +37,9 @@ class DeckListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        // Today looks like part of the bar, so the bar can't change its color
+        // once the decks scroll under it.
+        scrolledUnderElevation: 0,
         leading: Builder(
           builder: (ctx) => IconButton(
             icon: const Icon(Icons.menu),
