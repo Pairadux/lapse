@@ -4,6 +4,7 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/core/utils/reduced_motion.dart';
 import 'package:lapse/core/utils/wide_window.dart';
 import 'package:lapse/core/widgets/balanced_text.dart';
 import 'package:lapse/core/widgets/dashed_outline.dart';
@@ -44,7 +45,7 @@ class _SessionSummaryState extends State<SessionSummary>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_controller.isDismissed) return;
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _reduceMotion = prefersReducedMotion(context);
     _controller
       ..duration = _reduceMotion ? Durations.short3 : _dealTime
       ..forward();
