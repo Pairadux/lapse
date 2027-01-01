@@ -10,6 +10,10 @@ Append-only log, newest first. Each entry: date, the decision, and why. Never re
 - **Wording** is warm where the user starts, finishes or has nothing yet. Errors, deleting and searching stay plain.
 - **Turned down:** a color and symbol per deck for now, a mascot, points, confetti, and praise such as "Unstoppable!".
 
+## 2027-01-01 — The card editor gets a placeholder for card types (P3-16)
+- **Decision** (owner, 2027-01-01): the new editor has a card type button in its top bar before any type but Basic exists. The others are gray and can't be picked.
+- **Why:** the owner wants to see where it goes and how it looks before the types are built. It's an exception to the rule that placeholders are removed rather than kept as "coming soon" (P1-07), so it goes as soon as types work or the plan changes.
+
 ## 2027-01-01 — Practice instead of a quiz mode
 - **Decision** (owner, 2027-01-01): a tester's quiz mode becomes Practice, later: the normal card screen over cards from one deck, which saves nothing to the schedule and ends with a score.
 - **Why not count the answers:** they'd change a schedule built from reviews at the right time. **Why no multiple choice:** recognizing an answer is easier than recalling it, and wrong options from the same deck only suit vocabulary.
