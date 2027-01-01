@@ -27,6 +27,7 @@ import 'package:lapse/features/import_export/presentation/screens/import_screen.
 import 'package:lapse/features/import_export/presentation/widgets/copy_decks_dialog.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
+import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
 import 'package:lapse/main.dart' as app;
 
 const shotDir = String.fromEnvironment('SHOT_DIR');
@@ -302,6 +303,19 @@ void main() {
     await shot(tester, '22_stats_after_study');
     await tester.pageBack();
     await pumpUntil(tester, find.text('Bulk Cards (200)'));
+
+    // Finish a session: the deck has a single card.
+    await tester.tap(find.text('X'));
+    await pumpUntil(tester, find.byType(DeckDetailScreen));
+    await tester.tap(find.text('Study'));
+    await pumpUntil(tester, find.text('Tap to reveal'));
+    await rate(tester, 'Easy');
+    await pumpUntil(tester, find.byType(SessionSummary));
+    await shot(tester, '25_session_summary');
+    await tester.tap(find.text('Done'));
+    await pumpUntil(tester, find.byType(StudySessionScreen), gone: true);
+    await tester.pageBack();
+    await pumpUntil(tester, find.byType(DeckDetailScreen), gone: true);
 
     // Search a deck for a card that its page hasn't loaded yet.
     await tester.tap(find.text('Bulk Cards (200)'));
