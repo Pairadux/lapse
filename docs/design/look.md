@@ -1,6 +1,6 @@
 # The look
 
-What the app should look like after P3-14 to P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
+What the app should look like after P3-15 and P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
 
 **The drafts** are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. An agent in the owner's account can read its source with the artifact tools. All sizes below come from it, in logical pixels, for a 1320 × 788 window and a 390 × 823 phone. They're starting points, not numbers to copy: what has to match is how it looks. **Every size, color and timing in the app needs a reason** (owner, 2027-01-01): the type scale, the spacing grid, the logo's proportions, Material's own values, or what it has to fit. Work out the rule behind a draft's number and build that; where there's none, ask whether it should be there.
 
@@ -23,26 +23,9 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 - **Card with a number on it:** a brighter version, `AppGradients.card`, `#7C4FE0` to `#D9619F`.
 - Paint large areas through `GradientBox` until Flutter 3.52 (CLAUDE.md).
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
-- **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), used by home and the deck icons. It follows the app icon: a 3:4 card with corners of 18% of its width, and each card 62% as solid as the one above, without showing through. That replaces the lists of opacities from the drafts. The summary's cards are wide instead of tall, so it needs their shape as a parameter. `DashedOutline` (`core/widgets/dashed_outline.dart`) draws a card that isn't there.
+- **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), used by home, the deck icons and the session summary. It follows the app icon: a 3:4 card with corners of 18% of its width, and each card 62% as solid as the one above, without showing through. That replaces the lists of opacities from the drafts. `DashedOutline` (`core/widgets/dashed_outline.dart`) draws a card that isn't there.
 - **Archivo** is `AppTheme.headline`; `ui.md` says where it's used.
 - **Reduced motion:** where `MediaQuery.disableAnimations` is set, each animation below becomes a plain fade of 150 ms, or nothing.
-
-## P3-14 — Session summary (decided)
-
-One stack per rating, in its rating color, with the exact number and the rating's name on the top card. On the study gradient, in the order Again, Hard, Good, Easy.
-- Desktop: top card 158 × 108, each card behind it 8 further right and down. Number in Archivo at 38, name at 14, both in `#17121F`.
-- **Cards behind the top one:** `min(4, n - 1, ceil(n / largest * 4))`. So 400 Agains take no more room than 4 (the owner asked), and a single rating shows a single card.
-- A rating that wasn't used is a dashed slot with a 0. Numbers from 1,000 get a comma.
-- The stacks drop in, 90 ms apart, in about half a second altogether, however many ratings there were.
-
-**On phones (decided):** two by two, with top cards of 142 × 96, a step of 6, and the number at 36. The owner found four in a row too tight, above all with three digits.
-
-**Text:**
-- "8 cards are safe for over a week" if any card's next date is more than 7 days away. Otherwise "You went through 25 cards".
-- Below it: "You rated 25 cards 64 times. 9 come back tomorrow."
-- **This fixes a bug:** "You reviewed 64 cards" counts ratings. The number of different cards is `_seenCount`.
-
-**Don't lose:** undo works on the summary (P2-03), so its button must stay, though the drafts don't show a top bar there.
 
 ## P3-15 — Into a session and back (decided)
 

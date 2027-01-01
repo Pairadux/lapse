@@ -91,7 +91,7 @@ At the end of every work unit — and before a session ends or context runs low:
 ## Code style
 
 - Follow existing patterns: `AppScaffold`, `DeckCard`, `EmptyStateWidget`, `AppLoadingIndicator`, `ConfirmDialog`.
-- Write counts in UI text with `countLabel(n, 'card')` (`core/utils/count_label.dart`): "1 card", "2 cards".
+- Write counts in UI text with `countLabel(n, 'card')` (`core/utils/count_label.dart`): "1 card", "2 cards", and when something comes back with `returnLabel` (`core/utils/day_label.dart`): "tomorrow", "on Jan 3".
 - Show formatted card text with `CardMarkdown`, and list, search or compare it through `withoutFurigana` / `isSameCardText` (`features/cards/domain/furigana.dart`), so readings like `食[た]べる` are handled in one place.
 - Ask `DueRule` (`features/cards/domain/due_rule.dart`) whether a card is due, in code and in SQL, and count days with `StudyDay` (`core/utils/study_day.dart`), or `StudyDay.sqlOf` in a query: they change at 4am, not at midnight (P2-13).
 - List cards with `CardTableRow` under a `CardTableHeader` (`features/cards/presentation/widgets/card_table.dart`), and get a deck's full path from `deckPathsProvider` or `deckPaths`, not by walking up its parents: decks can end up inside each other.
@@ -99,7 +99,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - The home screen's `homeProvider` follows `deckListProvider`: invalidate that one after changing decks, cards or reviews. Ask `isWideWindow` (`core/utils/wide_window.dart`) whether there's room for more than a phone's layout, not `isDesktop`: desktop windows can be narrow.
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere. `AppTheme.headline` (Archivo) is for the app's own headlines and big numbers only, never for cards, deck names, buttons, lists or settings; `AppGradients` marks where studying starts or ends.
 - Every visual value needs a reason: the type scale, `Spacing`, the logo's proportions, Material's own values, or what it has to fit. Drafts show how it should look, not numbers to copy, and nothing is hacked together to match them (owner, 2027-01-01).
-- Draw a stack of cards with `EchoStack` (`core/widgets/echo_stack.dart`), a deck's icon with `DeckIcon`, and start studying with `StudyButton`.
+- Draw a stack of cards with `EchoStack` (`core/widgets/echo_stack.dart`), a deck's icon with `DeckIcon`, and start studying with `StudyButton`. Get a rating's name and color from `RatingStyle` (`features/study/presentation/rating_style.dart`).
 - Keep content clear of the phone's bottom bar: `SafeArea(top: false, …)`, or `fabClearance(context)` (`core/utils/fab_clearance.dart`) as the bottom padding of a list under a plus button. A list with its own `padding` gets no such room by itself (P3-08).
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
 - Database column names come from `DatabaseConstants` — never raw strings.
@@ -155,7 +155,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/DECISIONS.md` | Why things are the way they are (append-only) |
 | `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
 | `docs/design/ui.md` | Study session visuals, home and deck page layout, desktop title bar |
-| `docs/design/look.md` | The new look (P3-14 to P3-16): every choice, size and timing, until it's built |
+| `docs/design/look.md` | The new look (P3-15 and P3-16): every choice, size and timing, until it's built |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/import-format.md` | The JSON and CSV import formats, and the prompt that makes an AI write importable decks |
