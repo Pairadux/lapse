@@ -90,7 +90,7 @@ pub-get:
 outdated:
     flutter pub outdated
 
-# Draw every app icon and splash image from assets/icons/*.svg (needs resvg)
+# Draw the app icons, splash images and wordmark from their SVG files (needs resvg)
 icons:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -103,6 +103,7 @@ icons:
     draw icon-other 192 "$splash.png"
     draw icon-other 384 "$splash@2x.png"
     draw icon-other 576 "$splash@3x.png"
+    resvg --width 1280 assets/LapseLogo.svg assets/LapseLogo.png
     dart run flutter_launcher_icons
 
 # Push pending Supabase migrations to the linked project (asks to confirm)

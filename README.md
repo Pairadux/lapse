@@ -1,5 +1,6 @@
 <div align="center">
-  <img src="./assets/LapseLogo.png" alt="Lapse - Forget Less. Remember More">
+  <img src="./assets/LapseLogo.png" alt="Lapse" width="480">
+  <p><b>Forget Less, Remember More</b></p>
 </div>
 
 > **New accounts are turned off while Lapse is being tested.**
