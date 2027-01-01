@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/app_gradients.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
@@ -887,7 +888,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       autofocus: true,
       onKeyEvent: (_, event) => _handleKeyPress(event),
       child: GradientBox(
-        gradient: CardStack.backgroundGradient,
+        gradient: AppGradients.study,
         // Inside the gradient, which goes on behind the phone's bottom bar.
         child: SafeArea(
           top: false,

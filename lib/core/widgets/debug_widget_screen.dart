@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../../features/study/presentation/widgets/card_stack.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_gradients.dart';
 import '../theme/spacing.dart';
 import 'app_scaffold.dart';
 import 'empty_state_widget.dart';
@@ -302,7 +302,7 @@ class _StudyBackgroundSamples extends StatelessWidget {
         SizedBox.fromSize(
           size: size,
           child: GradientBox(
-            gradient: CardStack.backgroundGradient,
+            gradient: AppGradients.study,
             child: withCard
                 ? Padding(
                     padding: const EdgeInsets.all(Spacing.md),

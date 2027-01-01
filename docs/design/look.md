@@ -19,7 +19,7 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 
 ## Shared pieces
 
-- **Study gradient:** `CardStack.backgroundGradient` over the app's background. That comes out as `#6C49BE` bottom-left to `#BB598D` top-right.
+- **Study gradient:** `AppGradients.study`, `#6C49BE` bottom-left to `#BB598D` top-right.
 - **Top card of a stack:** a brighter version, `#7C4FE0` to `#D9619F`.
 - Paint both through `GradientBox` until Flutter 3.52 (CLAUDE.md).
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
