@@ -8,25 +8,27 @@ import 'package:lapse/features/cards/domain/furigana.dart';
 enum FuriganaBrackets {
   /// Half-width ones count too: they look alike, and keyboards differ in which
   /// they give.
-  round('[（(]', '[）)]', label: '（ ）', example: '食（た）べる'),
-  corner('「', '」', label: '「 」', example: '食「た」べる'),
-  square(r'\[', r'\]', label: '[ ] only', example: '食[た]べる');
+  round('[（(]', '[）)]', typed: ('（', '）'), label: '（ ）'),
+  corner('「', '」', typed: ('「', '」'), label: '「 」'),
+  square(r'\[', r'\]', typed: ('[', ']'), label: '[ ] only');
 
   /// Regular expressions for each bracket.
   final String _open;
   final String _close;
 
+  /// The opening and the closing bracket that a button types.
+  final (String, String) typed;
   final String label;
-
-  /// How to type た above 食.
-  final String example;
 
   const FuriganaBrackets(
     this._open,
     this._close, {
+    required this.typed,
     required this.label,
-    required this.example,
   });
+
+  /// How to type た above 食.
+  String get example => '食${typed.$1}た${typed.$2}べる';
 
   /// [text] with the readings typed in these brackets in `[ ]` instead.
   ///

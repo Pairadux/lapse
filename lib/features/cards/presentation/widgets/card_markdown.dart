@@ -1,4 +1,6 @@
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/markdown_style.dart';
 import 'package:lapse/features/cards/domain/japanese_markdown.dart';
 import 'package:lapse/features/cards/presentation/widgets/furigana_text.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -32,6 +34,31 @@ class CardMarkdown extends StatelessWidget {
       styleSheet: styleSheet,
     );
   }
+}
+
+/// A card's text the way a side of the card shows it: centered, with its main
+/// text in [style].
+class CenteredCardMarkdown extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const CenteredCardMarkdown({
+    super.key,
+    required this.text,
+    required this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) => CardMarkdown(
+    text: text,
+    styleSheet: appMarkdownStyleSheet(context).copyWith(
+      p: style,
+      strong: style.copyWith(fontWeight: FontWeight.bold),
+      textAlign: WrapAlignment.center,
+      listBullet: style,
+      blockquote: style.copyWith(color: AppColors.textSecondary),
+    ),
+  );
 }
 
 /// Lines up the paragraphs of centered text in the middle.

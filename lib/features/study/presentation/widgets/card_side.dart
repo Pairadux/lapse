@@ -1,5 +1,4 @@
 import 'package:lapse/core/theme/app_colors.dart';
-import 'package:lapse/core/theme/markdown_style.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/cards/presentation/widgets/card_markdown.dart';
 import 'package:lapse/features/study/presentation/widgets/shrink_text_to_fit.dart';
@@ -36,6 +35,9 @@ enum CardTextSize {
 /// One side of a study card: its Markdown text, centered, scrolling if it's
 /// taller than the card.
 class CardSide extends StatelessWidget {
+  /// The most a card takes up in a large window.
+  static const largestSize = Size(788, 520);
+
   final String text;
   final CardTextSize textSize;
 
@@ -56,14 +58,13 @@ class CardSide extends StatelessWidget {
       context,
     ).textTheme.headlineSmall!.copyWith(fontWeight: FontWeight.normal);
 
-    final markdown = _buildText(context, text, textStyle);
+    final markdown = CenteredCardMarkdown(text: text, style: textStyle);
     final reading = switch (this.reading) {
       null => const <Widget>[],
       final reading => [
-        _buildText(
-          context,
-          reading,
-          textStyle.copyWith(
+        CenteredCardMarkdown(
+          text: reading,
+          style: textStyle.copyWith(
             fontSize: textSize.reading,
             color: AppColors.textSecondary,
           ),
@@ -111,19 +112,6 @@ class CardSide extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildText(BuildContext context, String text, TextStyle textStyle) {
-    return CardMarkdown(
-      text: text,
-      styleSheet: appMarkdownStyleSheet(context).copyWith(
-        p: textStyle,
-        strong: textStyle.copyWith(fontWeight: FontWeight.bold),
-        textAlign: WrapAlignment.center,
-        listBullet: textStyle,
-        blockquote: textStyle.copyWith(color: AppColors.textSecondary),
       ),
     );
   }

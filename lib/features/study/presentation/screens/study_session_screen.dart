@@ -177,7 +177,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   final _dismissProgress = ValueNotifier<double>(0);
 
   /// How wide the card and what's around it get, with the space at the sides.
-  static const _maxContentWidth = 820.0;
+  static final _maxContentWidth = CardSide.largestSize.width + 2 * Spacing.lg;
 
   bool _isProcessing = false;
 
@@ -993,7 +993,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Widget _buildDesktopCard() {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+        constraints: BoxConstraints(maxWidth: _maxContentWidth),
         child: Padding(
           padding: const EdgeInsets.all(Spacing.lg),
           child: Column(
@@ -1001,7 +1001,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
             children: [
               Flexible(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 520),
+                  constraints: BoxConstraints(
+                    maxHeight: CardSide.largestSize.height,
+                  ),
                   child: _buildCardStack(),
                 ),
               ),
@@ -1081,7 +1083,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                constraints: BoxConstraints(maxWidth: _maxContentWidth),
                 child: Padding(
                   padding: const EdgeInsets.all(Spacing.lg),
                   child: SessionSummary(
