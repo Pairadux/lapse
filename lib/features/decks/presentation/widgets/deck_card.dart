@@ -27,7 +27,10 @@ class DeckCard extends StatelessWidget {
           padding: const EdgeInsets.all(Spacing.cardPadding),
           child: Row(
             children: [
-              DeckIcon(deck: deck, size: isWideWindow(context) ? 56 : 48),
+              DeckIcon(
+                fadedShare: deck.fadedShare,
+                size: isWideWindow(context) ? 56 : 48,
+              ),
               const SizedBox(width: Spacing.lg),
               Expanded(child: _buildContent(context)),
               if (deck.dueCount > 0 || deck.newCount > 0)

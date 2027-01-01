@@ -29,7 +29,7 @@ void main() {
   Future<void> pump(WidgetTester tester, DeckWithCounts deck) =>
       tester.pumpWidget(
         MaterialApp(
-          home: Center(child: DeckIcon(deck: deck, size: 44)),
+          home: Center(child: DeckIcon(fadedShare: deck.fadedShare, size: 44)),
         ),
       );
 

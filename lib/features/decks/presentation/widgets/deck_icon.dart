@@ -22,10 +22,12 @@ class DeckIcon extends StatelessWidget {
   /// of a solid stack.
   static const _fadedOpacity = EchoStack.defaultFade * EchoStack.defaultFade;
 
-  final DeckWithCounts deck;
+  /// The share of the started cards that are due, or null if none were
+  /// started, as in [DeckWithCounts.fadedShare].
+  final double? fadedShare;
   final double size;
 
-  const DeckIcon({super.key, required this.deck, required this.size});
+  const DeckIcon({super.key, required this.fadedShare, required this.size});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class DeckIcon extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: Center(
-        child: switch (deck.fadedShare) {
+        child: switch (fadedShare) {
           null => DashedOutline(
             size: EchoStack.cardSizeOf(cardWidth),
             color: AppColors.textTertiary,

@@ -63,7 +63,7 @@ class DeckTableRow extends StatelessWidget {
         child: _Columns(
           name: Row(
             children: [
-              DeckIcon(deck: deck, size: 44),
+              DeckIcon(fadedShare: deck.fadedShare, size: 44),
               const SizedBox(width: Spacing.lg),
               Expanded(
                 child: Text(
