@@ -1,6 +1,6 @@
 # The look
 
-What the app should look like after P3-12 to P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
+What the app should look like after P3-13 to P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
 
 **The drafts** are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. An agent in the owner's account can read its source with the artifact tools. All sizes below come from it, in logical pixels, for a 1320 × 788 window and a 390 × 823 phone. They're starting points: what has to match is how it looks.
 
@@ -20,47 +20,12 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 ## Shared pieces
 
 - **Study gradient:** `AppGradients.study`, `#6C49BE` bottom-left to `#BB598D` top-right.
-- **Top card of a stack:** a brighter version, `#7C4FE0` to `#D9619F`.
+- **Top card of a stack:** a brighter version, `AppGradients.topCard`, `#7C4FE0` to `#D9619F`.
 - Paint both through `GradientBox` until Flutter 3.52 (CLAUDE.md).
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
-- Build the stack as one widget. Home, the summary and the deck icons differ only in size, step, color and content.
+- **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), on home since P3-12. The summary and the deck icons differ only in size, step, color and content: give it a color when they need one.
+- **Archivo** is `AppTheme.headline`; `ui.md` says where it's used.
 - **Reduced motion:** where `MediaQuery.disableAnimations` is set, each animation below becomes a plain fade of 150 ms, or nothing.
-
-## P3-12 — Home, heading font and wording (decided)
-
-**Today's stack** replaces the icon in front of the headline in `TodayStrip`:
-
-| | Desktop | Phone |
-|---|---|---|
-| Top card | 78 × 104, radius 12 | 62 × 82, radius 12 |
-| Cards to study | 4 behind, each 9 further right and down, opacity .5 / .3 / .18 / .1 | same |
-| Done | 3 behind, each 4 further, opacity .75 / .55 / .38 | same |
-| On the top card | how many cards there are to study, at 47% of the card's width (38% from three digits) | same |
-| On the top card when done | a check, half the card's width | same |
-
-- The Study button is a pill with the study gradient. "Study 20 more new cards" stays outlined.
-- The rest of the strip (reviews today, streak, new cards waiting, forecast) stays as it is.
-- **On phones, Today is part of the top bar:** the same surface color, edge to edge, with no border, margin or gap. It scrolls away with the decks. Top to bottom: the stack with the headline, the three numbers, then a Study button over the full width.
-
-**Archivo** at weight 800 is for the app's own headlines and big numbers only: the strip's headline and numbers, the number on a stack, the titles "Decks" and "New Card", and the summary's headline. **Never** for cards, deck names (also not as a page title), buttons, lists or settings.
-- Ship the font with the app. It's under the SIL Open Font License, so add its license to the app's licenses too.
-- It has no Japanese, so keep the fallback from `AppTheme._withJapaneseShapes`.
-- The app asks for Roboto but doesn't ship it. Body text then differs per device: on Linux it's whatever Flutter finds first. That's not part of this item, but tell the owner if it looks wrong next to Archivo.
-
-**Wording** (`Today.headline` and `Today.detail`):
-
-| When | Headline | Below it |
-|---|---|---|
-| Due and new cards | 13 cards are fading | Plus 20 new ones |
-| Only due cards | 13 cards are fading | nothing |
-| Only new cards | 20 new cards to learn | nothing |
-| Done | You're done for today | 9 cards come back tomorrow |
-| No decks (`EmptyDeckState`) | Nothing to remember yet | Make a deck, or import one |
-
-- The owner picked "You're done for today" and asked to drop the "Next:" in front of the line below it. The other dates work the same way: "1 card comes back on Jan 3", "2 cards come back later today".
-- Mind the singular: "1 card is fading", "Plus 1 new one".
-- Errors, deleting, searching and settings stay plain.
-- `today_test.dart`, `deck_screens_test.dart` and the smoke test check the current text.
 
 ## P3-13 — Decks that fade (decided)
 

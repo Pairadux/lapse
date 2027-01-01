@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — Details of the new home screen (P3-12)
+- **The stack shows a card behind the top one only if there's another to study,** up to the four in the draft. With one card left, four echoes would say there's more. The summary's stacks follow the same rule (P3-14).
+- **"Nothing to study today" stays** for a day with nothing due and no reviews. The drafts didn't cover it, and "You're done for today" would praise a day without studying.
+- **Archivo is the official static file,** not the variable font: one weight is all the app uses, at 190 KB instead of 660 KB.
+
 ## 2027-01-01 — The look: memories fade, studying makes them solid (P3-11 to P3-16)
 - **Decision** (owner, 2027-01-01, from two rounds of drafts): the logo's fading echoes become the app's visual idea. Stacks of cards stand for what there is to study, they drift apart as cards come due, and they close up after studying. The gradient marks where studying starts or ends; lists, forms and settings stay plain.
 - **How much a deck has faded** is the share of its started cards that are due. An estimate of memory (FSRS's retrievability) stays near 90% for cards studied on time, so it would hardly show, and the counts are loaded already.
