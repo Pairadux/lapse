@@ -339,5 +339,22 @@ void main() {
       expect(session.unseen, 2);
       expect(service.removeCard(session, 'b').unseen, 1);
     });
+
+    test("a deleted card's ratings no longer count", () {
+      var session = service.startSession('deck-1', [card('a'), card('b')]);
+      for (final rating in [Rating.again, Rating.easy]) {
+        session = service
+            .rateCard(session, session.currentCard!, rating)
+            .session;
+      }
+
+      expect(
+        service
+            .removeCard(session, 'a')
+            .completedReviews
+            .map((review) => review.cardId),
+        ['b'],
+      );
+    });
   });
 }

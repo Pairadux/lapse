@@ -18,3 +18,12 @@ String dayLabel(DateTime day, {required DateTime today}) {
   if (days == 1) return 'Tomorrow';
   return isFarOff(days) ? '$month ${day.year}' : '$month ${day.day}';
 }
+
+/// When something that's [days] after [today], a study day, comes back, to go
+/// after a verb: `later today`, `tomorrow`, `on Jan 3` or `in Jan 2028`.
+String returnLabel(int days, {required DateTime today}) {
+  if (days <= 0) return 'later today';
+  if (days == 1) return 'tomorrow';
+  final day = DateTime(today.year, today.month, today.day + days);
+  return '${isFarOff(days) ? 'in' : 'on'} ${dayLabel(day, today: today)}';
+}
