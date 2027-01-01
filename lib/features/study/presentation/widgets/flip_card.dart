@@ -3,13 +3,14 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-/// How a card lies that has turned over by [share], from 0 to 1, along [axis].
-/// Show its front up to one half, and its back from there on.
-Matrix4 cardTurn(double share, {required Axis axis}) {
+/// How a card lies that has turned over by [share], from 0 to 1, along [axis],
+/// seen from [distance] away. Show its front up to one half, and its back from
+/// there on.
+Matrix4 cardTurn(double share, {required Axis axis, double distance = 1000}) {
   // Front: rotates 0 → π/2 (disappears at edge).
   // Back: rotates -π/2 → 0 (appears from edge, un-mirrored).
   final angle = (share < 0.5 ? share : share - 1) * math.pi;
-  final transform = Matrix4.identity()..setEntry(3, 2, 0.001);
+  final transform = Matrix4.identity()..setEntry(3, 2, 1 / distance);
   return switch (axis) {
     Axis.vertical => transform..rotateX(angle),
     Axis.horizontal => transform..rotateY(angle),

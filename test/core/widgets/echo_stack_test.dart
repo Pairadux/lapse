@@ -38,6 +38,29 @@ void main() {
     expect(alphaAt(75, 50), closeTo(255 * fade * fade, 1));
   });
 
+  testWidgets('keeps its size while its top card is away', (tester) async {
+    Future<Size> sizeWith({required bool topCard}) async {
+      await tester.pumpWidget(
+        Center(
+          child: EchoStack(
+            cardWidth: 60,
+            count: 2,
+            hasTopCard: topCard,
+            step: 10,
+            fill: const LinearGradient(
+              colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
+            ),
+            child: const Text('3', textDirection: TextDirection.ltr),
+          ),
+        ),
+      );
+      expect(find.text('3'), topCard ? findsOneWidget : findsNothing);
+      return tester.getSize(find.byType(EchoStack));
+    }
+
+    expect(await sizeWith(topCard: false), await sizeWith(topCard: true));
+  });
+
   testWidgets('a card that has yet to drop leaves the ones below to see', (
     tester,
   ) async {

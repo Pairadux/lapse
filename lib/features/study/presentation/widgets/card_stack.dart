@@ -24,11 +24,16 @@ class CardStack extends StatelessWidget {
   /// Until then, each shadow card moves into the place of the one above it.
   final double dismissProgress;
 
+  /// How far the shadow cards have slid out from under the top card, from 0 to
+  /// 1. At 0 they aren't there.
+  final double spread;
+
   const CardStack({
     super.key,
     required this.topCard,
     required this.remainingCards,
     this.dismissProgress = 0.0,
+    this.spread = 1,
   });
 
   @override
@@ -40,8 +45,9 @@ class CardStack extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            for (var i = min(remainingCards - 1, lowest); i > 0; i--)
-              if (i < lowest || dismissProgress > 0) _buildShadow(size, i),
+            if (spread > 0)
+              for (var i = min(remainingCards - 1, lowest); i > 0; i--)
+                if (i < lowest || dismissProgress > 0) _buildShadow(size, i),
             // Top card at origin. Key ensures Flutter preserves the subtree
             // (including FlipCard state) when shadow cards are added/removed
             // and the child index shifts.
@@ -61,7 +67,7 @@ class CardStack extends StatelessWidget {
 
   /// The shadow card that has [cardsAbove] others on it.
   Widget _buildShadow(Size size, int cardsAbove) {
-    final depth = cardsAbove - dismissProgress;
+    final depth = (cardsAbove - dismissProgress) * spread;
     final shadow = size * (1 - _shrink * depth);
     return Positioned(
       top: size.height - shadow.height + _step * depth,
