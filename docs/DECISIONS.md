@@ -5,6 +5,7 @@ Append-only log, newest first. Each entry: date, the decision, and why. Never re
 ## 2027-01-01 — Details of the session summary (P3-14)
 - **The cards have one flat color each,** the rating's. The draft mixed in a little violet, which had no reason behind it.
 - **The numbers come from the session's reviews** (`SessionRecap`), not from counters kept next to them. Undo then needs nothing of its own, and a card deleted while studying no longer counts.
+- **The cards drop one by one, as in the draft.** The first version moved whole stacks, with a curve that covered 62% of the way in a tenth of the time, and the owner missed the effect right away (2027-01-01). When something in a draft moves, compare its curve and what moves with the draft's before simplifying, and say so if it changes.
 - **A session without any rating says "No cards rated":** the cards failed to load, or all were deleted. The drafts didn't cover it.
 
 ## 2027-01-01 — Visual values come from a rule, not from copying a draft
