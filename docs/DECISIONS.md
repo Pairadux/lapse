@@ -2,6 +2,13 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — Details of the card editor (P3-16)
+- **The furigana button adds brackets after the kanji,** instead of around the selected text as in the draft: `（食）` isn't a reading. Selected kana does get wrapped, as it's what was typed for one.
+- **The settings button left the editor's top bar,** as in the draft. The card type button takes its place at the right end, and the brackets are still set in Settings.
+- **The hint hides while you're in an empty side.** The cursor would stand in the middle of it.
+- **The next card can be written while the last one still flies to the count,** which the draft waited for. It's a picture of the card, so the fields are free at once.
+- **A failed save says so.** Before, an error while writing the card to the database was never shown.
+
 ## 2027-01-01 — Details of the flight into a session (P3-15)
 - **Each page draws the flight that lands on it,** not Flutter's `Hero`. A `Hero` ties a flight to the page transition, with one length and one curve, and drops taps meanwhile. Here the card lands after the pages have faded, turning it over in flight counts, and the way back starts only once the stacks have met.
 - **The check card comes up through the fading summary** instead of appearing on top of it. In the draft it popped up at full strength over the last of the stacks. Home also shows 0.2 s sooner than in the draft.

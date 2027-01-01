@@ -1,17 +1,15 @@
 # The look
 
-What the app should look like after P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
+The idea behind how the app looks, as the owner decided it on 2027-01-01, and what was turned down. All of it is built (P3-11 to P3-17); [`ui.md`](ui.md) says how each screen works. Read this before changing how something looks.
 
-**The drafts** are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. An agent in the owner's account can read its source with the artifact tools. All sizes below come from it, in logical pixels, for a 1320 × 788 window and a 390 × 823 phone. They're starting points, not numbers to copy: what has to match is how it looks. **Every size, color and timing in the app needs a reason** (owner, 2027-01-01): the type scale, the spacing grid, the logo's proportions, Material's own values, or what it has to fit. Work out the rule behind a draft's number and build that; where there's none, ask whether it should be there.
-
-The owner has decided everything here. Nothing is left to ask before building.
+**Every size, color and timing needs a reason** (owner): the type scale, the spacing grid, the logo's proportions, Material's own values, or what it has to fit. The drafts are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. They show how it should look, not numbers to copy.
 
 ## The idea
 
 Memories fade, and studying makes them solid again. The logo's fading echoes stand for that, so a **stack of cards** is the app's one visual idea:
 - Cards behind the top one show that there's more.
 - The stack drifts apart as cards come due, and closes up after studying.
-- The violet-to-pink gradient marks where studying starts or ends. Lists, forms and settings stay plain.
+- The violet-to-pink gradient marks where studying starts or ends. Lists and settings stay plain. In the card editor, the button that creates a card has it too.
 
 **It must never get in the way of using the app** (owner). Counts stay in words next to every picture, nothing moves without being asked to, and no animation makes the user wait.
 
@@ -25,28 +23,7 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
 - **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), used by home, the deck icons and the session summary. It follows the app icon: a 3:4 card with corners of 18% of its width, and each card 62% as solid as the one above, without showing through. That replaces the lists of opacities from the drafts. `DashedOutline` (`core/widgets/dashed_outline.dart`) draws a card that isn't there.
 - **Archivo** is `AppTheme.headline`; `ui.md` says where it's used.
-- **Reduced motion:** ask `prefersReducedMotion` (`core/utils/reduced_motion.dart`). Each animation below then becomes a plain fade of 150 ms, or nothing.
-
-## P3-16 — Card editor (decided)
-
-Write on the card itself. Front and back look like cards. The side being edited shows the text as typed, and the other shows it formatted, with furigana, so there's no preview button.
-- **Desktop:** two cards of 496 × 330 next to each other, centered in at most 1016 px. Text centered, 30 px. "Front" and "Back" small in the top left corner, and a violet edge around the one being edited. Empty sides say "Write the question" and "Write the answer".
-- **Formatting buttons** below: bold, italic, code, list, furigana. They wrap the selected text. Furigana uses the brackets from Settings. Headings and quotes still work when typed.
-- **Tags** as chips in one row, with a few suggestions and a field to add one.
-- **Buttons:** bottom right, "Save & Add Another" outlined and "Create" with the study gradient, each showing its shortcut (Shift Enter, Alt Enter). On phones, side by side over the full width.
-- After "Save & Add Another", the card shrinks towards a counter on the left ("3 cards added", with a small solid stack), and the front is ready for the next.
-- The character count shows only near the limit ("12 left").
-
-**On phones with the keyboard open** (the owner's one concern, and happy with the draft): the side being written stays large (186 px high) and the other folds to one line (50 px) that can be tapped. Formatting buttons and both save buttons stay above the keyboard. On small phones the tags hide while typing. Check it on a real phone, with the Japanese keyboard too, which adds a row of suggestions.
-
-**A card type selector, as a placeholder** (owner, 2027-01-01: "temporary, non usable", to see where it goes before the types exist):
-- A button at the right end of the top bar, so the keyboard can't cover it. It shows the current type's icon and a small arrow, and on desktop also the type's name.
-- It opens a menu, each type with its own icon, name and a short line: **Basic** (`style`, "A front and a back"), **Cloze** (`short_text`, "A sentence with blanks to fill in"), **Both ways** (`swap_horiz`, "Asked from either side"), **Image** (`image`, "A picture on the card"). Picking a type puts its icon on the button.
-- Until a type works, it's gray, says "Later" and can't be picked, or someone would think they'd saved a cloze card.
-- **Releases show it too,** not only debug builds: the owner wants it there for testing, as it will be there eventually.
-- It stores nothing. Real types come with the Note/Card split (`docs/note-card-rework-plan.md`).
-
-**Keep everything the editor does now:** required and too-long checks (the drafts don't show where errors go; below the card is the natural place), the question about duplicates, editing and deleting a card, tags that stay for the next card, focus going back to the front, the count when leaving, leaving text alone while a Japanese keyboard is still converting it, and opening from the study screen without a "Card updated" message (`confirmSave`).
+- **Reduced motion:** ask `prefersReducedMotion` (`core/utils/reduced_motion.dart`). Every animation then becomes a plain fade of 150 ms, or nothing.
 
 ## P3-17 — Wordmark (built)
 
