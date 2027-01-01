@@ -1,32 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
-import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/core/utils/count_label.dart';
 import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 
 class DeckCard extends StatelessWidget {
-  final Deck deck;
-  final bool hasChildren;
+  final DeckWithCounts deck;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-  final int cardCount;
-  final int dueCount;
-  final int newCount;
 
-  const DeckCard({
-    super.key,
-    required this.deck,
-    required this.onTap,
-    this.hasChildren = false,
-    this.onLongPress,
-    this.cardCount = 0,
-    this.dueCount = 0,
-    this.newCount = 0,
-  });
-
-  int get _cardCount => cardCount;
-  int get _dueCount => dueCount;
+  const DeckCard({super.key, required this.deck, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +20,6 @@ class DeckCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
         child: Padding(
           padding: const EdgeInsets.all(Spacing.cardPadding),
@@ -46,8 +28,8 @@ class DeckCard extends StatelessWidget {
               _buildIcon(),
               const SizedBox(width: Spacing.lg),
               Expanded(child: _buildContent(context)),
-              if (_dueCount > 0 || newCount > 0)
-                DueBadge(dueCount: _dueCount, newCount: newCount),
+              if (deck.dueCount > 0 || deck.newCount > 0)
+                DueBadge(dueCount: deck.dueCount, newCount: deck.newCount),
               const SizedBox(width: Spacing.sm),
               const Icon(Icons.chevron_right, color: AppColors.textTertiary),
             ],
@@ -62,14 +44,12 @@ class DeckCard extends StatelessWidget {
       width: Spacing.iconContainerSize,
       height: Spacing.iconContainerSize,
       decoration: BoxDecoration(
-        color: hasChildren
-            ? AppColors.primaryDark.withValues(alpha: 0.2)
-            : AppColors.surfaceElevated,
+        color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
       ),
-      child: Icon(
-        hasChildren ? Icons.folder : Icons.style,
-        color: hasChildren ? AppColors.primary : AppColors.textSecondary,
+      child: const Icon(
+        Icons.style,
+        color: AppColors.textSecondary,
         size: Spacing.iconSize,
       ),
     );
@@ -80,14 +60,14 @@ class DeckCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          deck.deckName,
+          deck.deck.deckName,
           style: Theme.of(context).textTheme.titleMedium,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: Spacing.xs),
         Text(
-          countLabel(_cardCount, 'card'),
+          countLabel(deck.cardCount, 'card'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
+import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,9 +10,13 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: DeckCard(
-              deck: Deck.create(deckName: 'Spanish'),
+              deck: DeckWithCounts(
+                deck: Deck.create(deckName: 'Spanish'),
+                cardCount: cardCount,
+                dueCount: 0,
+                newCount: 0,
+              ),
               onTap: () {},
-              cardCount: cardCount,
             ),
           ),
         ),
