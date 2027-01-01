@@ -403,7 +403,7 @@ void main() {
     await settle(tester);
     expect(find.text('Fixed 妹[いもうと]'), findsOneWidget, reason: 'typed');
     tester.testTextInput.unregister();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+    await tester.tap(find.text('Save'));
     await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
     expect(find.text('Fixed 妹', findRichText: true), findsOneWidget);
     expect(find.text('Card updated'), findsNothing);
@@ -435,6 +435,34 @@ void main() {
     await pumpUntil(tester, find.text('End'));
     await tester.tap(find.text('End'));
     await pumpUntil(tester, find.byType(StudySessionScreen), gone: true);
+    await tester.pump();
+
+    // Write a new card, with a button for its furigana. The side you leave is
+    // formatted, and the card flies off to be counted. Not in "Spanish": its
+    // row was pressed and held above, and in tests it ignores taps after that.
+    await tester.tap(find.text('Programming'));
+    await pumpUntil(tester, find.byType(DeckDetailScreen));
+    tester.testTextInput.register();
+    await tester.tap(find.byType(FloatingActionButton).last);
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.style_outlined));
+    await pumpUntil(tester, find.byType(CardFormScreen));
+    final sides = find.byType(TextFormField);
+    await tester.enterText(sides.first, '姉');
+    await tester.tap(find.byTooltip('Furigana'));
+    await settle(tester);
+    expect(find.text('姉（）'), findsOneWidget);
+    await tester.enterText(sides.first, '姉（あね）');
+    await tester.enterText(sides.at(1), 'older sister');
+    await settle(tester);
+    expect(find.text('あね'), findsOneWidget);
+    await shot(tester, '25_new_card');
+    await tester.tap(find.text('Save & Add Another'));
+    await pumpUntil(tester, find.text('1 card added'));
+    await shot(tester, '26_card_added');
+    tester.testTextInput.unregister();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await pumpUntil(tester, find.byType(CardFormScreen), gone: true);
     await tester.pump();
   });
 }
