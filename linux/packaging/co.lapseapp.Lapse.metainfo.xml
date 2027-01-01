@@ -64,6 +64,19 @@
   -->
 
   <releases>
+    <release version="0.10.0" date="2027-01-01">
+      <description>
+        <p>A new look, built around stacks of cards.</p>
+        <ul>
+          <li>Home shows today's cards as a stack, and deck icons fade as their cards come due</li>
+          <li>The top card flies into a study session as the first question, and back home at the end</li>
+          <li>The end of a session shows a stack for each rating, and when the cards come back</li>
+          <li>You write on the card itself in the editor, with buttons for formatting and furigana</li>
+          <li>A redrawn app icon and headlines in a font of their own</li>
+          <li>On phones, a swiped card comes back if its rating can't be saved</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-30">
       <description>
         <p>For arm64 Linux, and for phones with a bar at the bottom.</p>
