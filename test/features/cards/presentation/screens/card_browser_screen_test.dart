@@ -164,7 +164,7 @@ void main() {
 
   Future<void> saveFront(WidgetTester tester, String front) async {
     await tester.enterText(find.byType(TextFormField).first, front);
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     await settleToasts(tester);
   }
@@ -357,7 +357,7 @@ void main() {
 
     repo.rows[card.cardId] = card.copyWith(isDeleted: true);
     await tester.enterText(find.byType(TextFormField).first, 'new text');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+    await tester.tap(find.text('Save'));
     // The toast appears a few frames after the save.
     for (var i = 0; i < 3; i++) {
       await tester.pump(const Duration(milliseconds: 200));

@@ -41,6 +41,11 @@ final _furigana = RegExp(furiganaPattern);
 RegExp readingBetween(String open, String close) =>
     RegExp('$_base$open($_kana)$close');
 
+final _reading = RegExp('^$_kana\$');
+
+/// Whether [text] could be a word's reading: nothing but kana.
+bool isReading(String text) => _reading.hasMatch(text);
+
 /// [text] as it reads without its furigana: `食[た]べる` becomes `食べる`.
 ///
 /// Anything that lists, searches or compares card text goes through this.

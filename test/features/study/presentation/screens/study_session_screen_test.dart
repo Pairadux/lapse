@@ -655,7 +655,7 @@ void main() {
     Future<void> editField(WidgetTester tester, int field, String text) async {
       await openEditor(tester);
       await tester.enterText(find.byType(TextFormField).at(field), text);
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
     }
 
