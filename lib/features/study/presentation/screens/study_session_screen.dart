@@ -25,6 +25,7 @@ import 'package:lapse/features/study/application/study_session_service.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/study/domain/study_session.dart';
+import 'package:lapse/features/study/presentation/rating_style.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
@@ -603,12 +604,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   }
 
   Widget _buildReviewEntry(_ReviewLogEntry entry) {
-    final ratingColor = switch (entry.rating) {
-      Rating.again => AppColors.ratingAgain,
-      Rating.hard => AppColors.ratingHard,
-      Rating.good => AppColors.ratingGood,
-      Rating.easy => AppColors.ratingEasy,
-    };
+    final ratingColor = entry.rating.color;
 
     return Container(
       margin: const EdgeInsets.only(bottom: Spacing.xs),
@@ -962,33 +958,16 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       ),
       child: Row(
         children: [
-          _RatingButton(
-            label: 'Again',
-            shortcut: '1',
-            color: AppColors.ratingAgain,
-            onPressed: () => _dismissAndRate(Rating.again),
-          ),
-          const SizedBox(width: Spacing.sm),
-          _RatingButton(
-            label: 'Hard',
-            shortcut: '2',
-            color: AppColors.ratingHard,
-            onPressed: () => _dismissAndRate(Rating.hard),
-          ),
-          const SizedBox(width: Spacing.sm),
-          _RatingButton(
-            label: 'Good',
-            shortcut: '3',
-            color: AppColors.ratingGood,
-            onPressed: () => _dismissAndRate(Rating.good),
-          ),
-          const SizedBox(width: Spacing.sm),
-          _RatingButton(
-            label: 'Easy',
-            shortcut: '4',
-            color: AppColors.ratingEasy,
-            onPressed: () => _dismissAndRate(Rating.easy),
-          ),
+          for (final rating in Rating.values) ...[
+            if (rating != Rating.values.first)
+              const SizedBox(width: Spacing.sm),
+            _RatingButton(
+              label: rating.label,
+              shortcut: '${rating.value}',
+              color: rating.color,
+              onPressed: () => _dismissAndRate(rating),
+            ),
+          ],
         ],
       ),
     );
@@ -1041,26 +1020,12 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _StatItem(
-          label: 'Again',
-          count: _ratingCounts[Rating.again]!,
-          color: AppColors.ratingAgain,
-        ),
-        _StatItem(
-          label: 'Hard',
-          count: _ratingCounts[Rating.hard]!,
-          color: AppColors.ratingHard,
-        ),
-        _StatItem(
-          label: 'Good',
-          count: _ratingCounts[Rating.good]!,
-          color: AppColors.ratingGood,
-        ),
-        _StatItem(
-          label: 'Easy',
-          count: _ratingCounts[Rating.easy]!,
-          color: AppColors.ratingEasy,
-        ),
+        for (final rating in Rating.values)
+          _StatItem(
+            label: rating.label,
+            count: _ratingCounts[rating]!,
+            color: rating.color,
+          ),
       ],
     );
   }
