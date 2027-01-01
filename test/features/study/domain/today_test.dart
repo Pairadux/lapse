@@ -30,25 +30,28 @@ void main() {
     }, today: day),
   );
 
-  test('counts what is left to study', () {
-    final both = today(due: 41, fresh: 10);
-    expect(both.isDone, isFalse);
-    expect(
-      (both.headline, both.detail),
-      ('51 cards to study', '41 due, 10 new'),
-    );
-
-    final one = today(fresh: 1);
-    expect((one.headline, one.detail), ('1 card to study', '1 new'));
+  test('says what is left to study', () {
+    for (final (due, fresh, headline, detail) in [
+      (13, 20, '13 cards are fading', 'Plus 20 new ones'),
+      (1, 1, '1 card is fading', 'Plus 1 new one'),
+      (13, 0, '13 cards are fading', null),
+      (0, 20, '20 new cards to learn', null),
+      (0, 1, '1 new card to learn', null),
+    ]) {
+      final left = today(due: due, fresh: fresh);
+      expect(left.isDone, isFalse);
+      expect(left.toStudy, due + fresh);
+      expect((left.headline, left.detail), (headline, detail));
+    }
   });
 
   test('says when the next cards come up', () {
     for (final (dueInDays, detail) in [
-      ({1: 5, 9: 2}, 'Next: 5 cards tomorrow'),
-      ({5: 1}, 'Next: 1 card on Jan 3'),
-      ({400: 2}, 'Next: 2 cards in Feb 2028'),
+      ({1: 5, 9: 2}, '5 cards come back tomorrow'),
+      ({5: 1}, '1 card comes back on Jan 3'),
+      ({400: 2}, '2 cards come back in Feb 2028'),
       // Learning cards that still have minutes to go.
-      ({0: 2, 1: 5}, 'Next: 2 cards later today'),
+      ({0: 2, 1: 5}, '2 cards come back later today'),
       (<int, int>{}, null),
     ]) {
       final done = today(dueInDays: dueInDays);

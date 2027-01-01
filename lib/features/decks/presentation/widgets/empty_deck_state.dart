@@ -15,10 +15,10 @@ class EmptyDeckState extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyStateWidget(
       icon: isSubfolder ? Icons.folder_open : Icons.style_outlined,
-      title: isSubfolder ? 'No decks here yet' : 'No decks yet',
+      title: isSubfolder ? 'No decks here yet' : 'Nothing to remember yet',
       subtitle: isSubfolder
           ? 'Create a deck or subfolder to organize your cards'
-          : 'Create your first deck to start studying',
+          : 'Make a deck, or import one',
       actionLabel: 'Create Deck',
       onAction: onCreateDeck,
     );

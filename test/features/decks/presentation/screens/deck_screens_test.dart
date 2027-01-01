@@ -342,8 +342,8 @@ void main() {
     h.decks.due = 2;
     await _leaveAndReturn(tester);
 
-    expect(find.text('2 cards to study'), findsOneWidget);
-    expect(find.text('2 due'), findsNWidgets(2), reason: 'strip and deck');
+    expect(find.text('2 cards are fading'), findsOneWidget);
+    expect(find.text('2 due'), findsOneWidget, reason: 'the deck');
   });
 
   testWidgets('coming back to the app refreshes the open deck', (tester) async {
@@ -389,7 +389,7 @@ void main() {
 
     testWidgets('offers more new cards once caught up', (tester) async {
       final h = await _pumpDeckList(tester, unstarted: 300);
-      expect(find.text('20 cards to study'), findsOneWidget);
+      expect(find.text('20 new cards to learn'), findsOneWidget);
 
       h.reviews
         ..startedToday = 20
@@ -397,7 +397,7 @@ void main() {
       h.cards.dueInDays = {1: 5, 9: 2};
       await _leaveAndReturn(tester);
       expect(find.text("You're done for today"), findsOneWidget);
-      expect(find.text('Next: 5 cards tomorrow'), findsOneWidget);
+      expect(find.text('5 cards come back tomorrow'), findsOneWidget);
       expect(find.text('Study'), findsNothing);
 
       await tester.tap(find.text('Study 20 more new cards'));
@@ -417,7 +417,7 @@ void main() {
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pumpAndSettle();
 
-      expect(find.text('1 card to study'), findsOneWidget);
+      expect(find.text('1 card is fading'), findsOneWidget);
       expect(find.text('3'), findsOneWidget, reason: 'reviews today');
     });
   });
@@ -448,7 +448,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(DueBadge, '50 new'), findsOneWidget);
-      expect(find.text('50 cards to study'), findsOneWidget);
+      expect(find.text('50 new cards to learn'), findsOneWidget);
     });
 
     testWidgets('past the limit are offered once caught up', (tester) async {
