@@ -3,6 +3,8 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
 import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/core/utils/wide_window.dart';
+import 'package:lapse/features/decks/presentation/widgets/deck_icon.dart';
 import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 
 class DeckCard extends StatelessWidget {
@@ -25,7 +27,7 @@ class DeckCard extends StatelessWidget {
           padding: const EdgeInsets.all(Spacing.cardPadding),
           child: Row(
             children: [
-              _buildIcon(),
+              DeckIcon(deck: deck, size: isWideWindow(context) ? 56 : 48),
               const SizedBox(width: Spacing.lg),
               Expanded(child: _buildContent(context)),
               if (deck.dueCount > 0 || deck.newCount > 0)
@@ -35,22 +37,6 @@ class DeckCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildIcon() {
-    return Container(
-      width: Spacing.iconContainerSize,
-      height: Spacing.iconContainerSize,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(Spacing.radiusMd),
-      ),
-      child: const Icon(
-        Icons.style,
-        color: AppColors.textSecondary,
-        size: Spacing.iconSize,
       ),
     );
   }

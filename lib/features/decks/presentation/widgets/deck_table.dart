@@ -4,6 +4,7 @@ import 'package:lapse/core/utils/day_label.dart';
 import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/core/widgets/striped_row.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
+import 'package:lapse/features/decks/presentation/widgets/deck_icon.dart';
 import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,19 +63,7 @@ class DeckTableRow extends StatelessWidget {
         child: _Columns(
           name: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                ),
-                child: const Icon(
-                  Icons.style,
-                  size: 20,
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              DeckIcon(deck: deck, size: 44),
               const SizedBox(width: Spacing.lg),
               Expanded(
                 child: Text(

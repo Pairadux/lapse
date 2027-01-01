@@ -28,6 +28,10 @@ class DeckWithCounts extends Equatable {
 
   int get startedCount => cardCount - unstartedCount;
 
+  /// The share of the started cards that are due, from 0 to 1, or null if none
+  /// were started.
+  double? get fadedShare => startedCount == 0 ? null : dueCount / startedCount;
+
   /// The same deck with at most [max] new cards.
   DeckWithCounts limitNew(int max) => DeckWithCounts(
     deck: deck,
