@@ -1,6 +1,7 @@
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/count_label.dart';
+import 'package:lapse/features/study/presentation/widgets/study_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// How many cards there are and how many to study today, with a Study button.
@@ -56,11 +57,7 @@ class StudySummaryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Spacing.sm),
-          FilledButton.tonalIcon(
-            onPressed: onStudy,
-            icon: const Icon(Icons.play_arrow, size: 18),
-            label: const Text('Study'),
-          ),
+          StudyButton(onPressed: onStudy),
         ],
       ),
     );
