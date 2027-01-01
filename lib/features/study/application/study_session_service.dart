@@ -75,7 +75,8 @@ class StudySessionService {
         ],
       );
 
-  /// Drops a deleted card from what's left of [session].
+  /// Drops a deleted card from what's left of [session], and its ratings, so
+  /// the summary doesn't count it.
   StudySession removeCard(StudySession session, String cardId) {
     final upcoming = [
       for (final card in session.cards.skip(session.currentIndex))
@@ -85,6 +86,10 @@ class StudySessionService {
       cards: [
         ...session.cards.take(session.currentIndex),
         ..._orderUpcoming(upcoming, _now()),
+      ],
+      completedReviews: [
+        for (final review in session.completedReviews)
+          if (review.cardId != cardId) review,
       ],
     );
   }

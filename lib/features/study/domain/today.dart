@@ -58,14 +58,8 @@ class Today {
     }
     final next = forecast.next;
     if (next == null) return null;
-    final date = dayLabel(forecast.dateOf(next.day), today: forecast.today);
-    final when = switch (next.day) {
-      // Learning cards, which come back after minutes.
-      0 => 'later today',
-      1 => 'tomorrow',
-      _ => '${isFarOff(next.day) ? 'in' : 'on'} $date',
-    };
     return '${countLabel(next.count, 'card')} '
-        '${next.count == 1 ? 'comes' : 'come'} back $when';
+        '${next.count == 1 ? 'comes' : 'come'} back '
+        '${returnLabel(next.day, today: forecast.today)}';
   }
 }
