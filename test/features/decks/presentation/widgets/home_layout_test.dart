@@ -1,7 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/study_day.dart';
@@ -124,19 +123,8 @@ void main() {
       }
     });
 
-    testWidgets('reaches from edge to edge on phones, with a wide button', (
-      tester,
-    ) async {
+    testWidgets('has a button over the full width on phones', (tester) async {
       await pump(tester, strip(today(due: 3)), width: 390);
-      final background = find.byWidgetPredicate(
-        (widget) =>
-            widget is DecoratedBox &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration as BoxDecoration).color == AppColors.surface,
-      );
-      expect(tester.getRect(background).left, 0);
-      expect(tester.getRect(background).width, 390);
-      expect(tester.getRect(background).top, 0);
       expect(
         tester.getSize(find.byType(FilledButton)).width,
         390 - 2 * Spacing.lg,

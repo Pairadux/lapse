@@ -96,20 +96,14 @@ class TodayStrip extends StatelessWidget {
     ],
   );
 
-  /// Looks like part of the top bar, and scrolls away with the decks. Without
-  /// the forecast, so the decks stay in view.
-  Widget _buildForPhone(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: Spacing.sm),
+  /// Without the forecast, so the decks stay in view, and without a background:
+  /// the list it's in makes it look like part of the top bar.
+  Widget _buildForPhone(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(
       Spacing.lg,
       Spacing.md,
       Spacing.lg,
       Spacing.lg,
-    ),
-    decoration: const BoxDecoration(
-      color: AppColors.surface,
-      // Fills the gap to the top bar when an iPhone's list is pulled down.
-      boxShadow: [BoxShadow(color: AppColors.surface, offset: Offset(0, -200))],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
