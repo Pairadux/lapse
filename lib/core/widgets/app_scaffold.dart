@@ -5,6 +5,9 @@ import 'app_drawer.dart';
 
 class AppScaffold extends StatelessWidget {
   final String title;
+
+  /// Merged into the top bar's own style.
+  final TextStyle? titleStyle;
   final Widget body;
   final Widget? floatingActionButton;
   final List<Widget>? actions;
@@ -16,6 +19,7 @@ class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
     required this.title,
+    this.titleStyle,
     required this.body,
     this.floatingActionButton,
     this.actions,
@@ -29,7 +33,7 @@ class AppScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(title, style: titleStyle),
         leading: showBackButton
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),

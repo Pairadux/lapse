@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toastification/toastification.dart';
@@ -21,8 +23,17 @@ import 'features/study/data/review_repository.dart';
 /// `pubspec.yaml` so it ships in the bundle.
 const windowIconAsset = 'assets/icons/icon-other.png';
 
+/// Adds the license of the font the app ships with to the license page, which
+/// lists only those of packages by itself.
+void addFontLicense() => LicenseRegistry.addLicense(() async* {
+  yield LicenseEntryWithLineBreaks([
+    'Archivo',
+  ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+});
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  addFontLicense();
 
   if (isDesktop) {
     sqfliteFfiInit();

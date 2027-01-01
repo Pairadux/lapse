@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/markdown_style.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_scaffold.dart';
@@ -286,6 +287,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       },
       child: AppScaffold(
         title: widget.isEditing ? 'Edit Card' : 'New Card',
+        titleStyle: AppTheme.headline,
         showBackButton: true,
         onBack: _goBack,
         actions: [
