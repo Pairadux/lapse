@@ -5,17 +5,6 @@ import 'package:lapse/core/theme/spacing.dart';
 /// Renders 1-2 "shadow" cards behind the [topCard] to create a stacked-deck
 /// illusion.
 class CardStack extends StatelessWidget {
-  /// What the stack lies on. Sweeps from primary violet (bottom-left) to
-  /// secondary pink (top-right) — matching the Lapse logo palette.
-  static const backgroundGradient = LinearGradient(
-    begin: Alignment.bottomLeft,
-    end: Alignment.topRight,
-    colors: [
-      Color(0xBF8B5CF6), // primary violet
-      Color(0xBFF472B6), // secondary pink
-    ],
-  );
-
   final Widget topCard;
   final int remainingCards;
 
