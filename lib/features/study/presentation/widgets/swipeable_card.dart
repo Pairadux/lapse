@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/features/study/domain/rating.dart';
+import 'package:lapse/features/study/presentation/rating_style.dart';
 
 /// Wraps a child widget with pan-gesture swipe-to-rate on touch devices.
 ///
@@ -98,21 +99,9 @@ class _SwipeableCardState extends State<SwipeableCard>
     return (_dragOffset.distance / threshold).clamp(0.0, 1.0);
   }
 
-  Color get _ratingColor => switch (_currentRating) {
-    Rating.again => AppColors.ratingAgain,
-    Rating.hard => AppColors.ratingHard,
-    Rating.good => AppColors.ratingGood,
-    Rating.easy => AppColors.ratingEasy,
-    null => Colors.transparent,
-  };
+  Color get _ratingColor => _currentRating?.color ?? Colors.transparent;
 
-  String get _ratingLabel => switch (_currentRating) {
-    Rating.again => 'Again',
-    Rating.hard => 'Hard',
-    Rating.good => 'Good',
-    Rating.easy => 'Easy',
-    null => '',
-  };
+  String get _ratingLabel => _currentRating?.label ?? '';
 
   void _reportDismissProgress() {
     widget.onDismissProgress?.call(_commitProgress);
