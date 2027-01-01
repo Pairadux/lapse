@@ -1,3 +1,5 @@
+import 'dart:ui' show AccessibilityFeatures;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lapse/core/theme/app_theme.dart';
@@ -37,7 +39,7 @@ void main() {
     SessionRecap recap, {
     Size size = const Size(1320, 788),
     double textScale = 1,
-    bool reduceMotion = false,
+    AccessibilityFeatures accessibility = const FakeAccessibilityFeatures(),
     VoidCallback? onDone,
   }) async {
     tester.view
@@ -45,9 +47,7 @@ void main() {
       ..devicePixelRatio = 1;
     tester.platformDispatcher
       ..textScaleFactorTestValue = textScale
-      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
-        disableAnimations: reduceMotion,
-      );
+      ..accessibilityFeaturesTestValue = accessibility;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
@@ -177,12 +177,18 @@ void main() {
     expect(dropsOf('Easy'), everyElement(1));
   });
 
-  testWidgets('nothing drops with reduced motion', (tester) async {
-    await pump(tester, recap([1, 0, 4, 0]), reduceMotion: true);
-    final top = tester.getTopLeft(find.text('Again')).dy;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-    expect(tester.getTopLeft(find.text('Again')).dy, top);
-    expect(tester.hasRunningAnimations, isFalse);
-  });
+  for (final (system, accessibility) in const [
+    ('Android and Linux', FakeAccessibilityFeatures(disableAnimations: true)),
+    ('iPhones', FakeAccessibilityFeatures(reduceMotion: true)),
+  ]) {
+    testWidgets('nothing drops with reduced motion on $system', (tester) async {
+      await pump(tester, recap([1, 0, 4, 0]), accessibility: accessibility);
+      final top = tester.getTopLeft(find.text('Again')).dy;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(tester.getTopLeft(find.text('Again')).dy, top);
+      await tester.pump(const Duration(milliseconds: 76));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  }
 }
