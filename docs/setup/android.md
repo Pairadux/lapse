@@ -2,7 +2,7 @@
 
 `.github/workflows/android.yml` builds Lapse on GitHub's Ubuntu runners. A manual run signs the APK with the upload key and publishes it as the rolling **`android-test`** pre-release, so testers always use the same link. Nothing Android is installed on the owner's machine; everything below is the terminal plus a browser. Background and the reasons behind each choice: `docs/design/packaging.md` (Android) and `docs/DECISIONS.md` (P1-18).
 
-**Status:** step 1 done; builds published since 2026-12-29, the latest with 0.9.1's app code. Installed on the owner's brother's phone (2026-12-29).
+**Status:** step 1 done; builds published since 2026-12-29; `gh release view android-test` names the latest one's commit. Installed on the owner's brother's phone (2026-12-29).
 
 ## 1. Create the upload key (once)
 From the repo root, with `gh` logged in:
