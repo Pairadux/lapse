@@ -7,9 +7,11 @@ import 'package:lapse/core/routing/route_observer.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
+import 'package:lapse/core/widgets/sliver_bar_extension.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -332,22 +334,62 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
   });
 
-  testWidgets('home keeps the top bar\'s color when the decks scroll', (
-    tester,
-  ) async {
-    usePhoneView(tester, size: const Size(390, 300));
-    await _pumpDeckList(tester);
-    Material bar() => tester.widget<Material>(
+  group("today looks like part of a phone's top bar", () {
+    Rect background(WidgetTester tester) => tester.getRect(
       find
-          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .descendant(
+            of: find.byType(SliverBarExtension),
+            matching: find.byType(ColoredBox),
+          )
           .first,
     );
-    final color = bar().color;
 
-    await tester.drag(find.byType(ListView), const Offset(0, -100));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(TodayStrip)).dy, lessThan(0));
-    expect((bar().color, bar().elevation), (color, 0));
+    testWidgets('with the bar keeping its color as the decks scroll', (
+      tester,
+    ) async {
+      usePhoneView(tester, size: const Size(390, 300));
+      await _pumpDeckList(tester);
+      Material bar() => tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final color = bar().color;
+      expect(color, AppColors.surface);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(TodayStrip)).dy, lessThan(0));
+      expect((bar().color, bar().elevation), (color, 0));
+    });
+
+    testWidgets('without a gap, however far the list is pulled down', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      await _pumpDeckList(tester);
+      final barBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+      final strip = tester.getSize(find.byType(TodayStrip));
+      expect(
+        background(tester),
+        Rect.fromLTWH(0, barBottom, 390, strip.height),
+      );
+
+      final finger = await tester.startGesture(const Offset(200, 400));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(0, 60));
+        await tester.pump();
+        final top = tester.getTopLeft(find.byType(TodayStrip)).dy;
+        expect(top, greaterThan(barBottom));
+        expect(background(tester).top, moreOrLessEquals(barBottom));
+        expect(background(tester).bottom, top + strip.height);
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });
 
   testWidgets('home shows no sync icon while sync is fine', (tester) async {
@@ -895,7 +937,7 @@ void main() {
       testWidgets('on home', (tester) async {
         usePhoneView(tester, size: const Size(390, 420), bottomBar: 48);
         await _pumpDeckList(tester);
-        await scrollToEnd(tester, find.byType(ListView));
+        await scrollToEnd(tester, find.byType(CustomScrollView));
 
         expect(
           tester.getRect(find.byType(DeckCard)).bottom,

@@ -11,6 +11,7 @@ import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
 import 'package:lapse/core/widgets/context_menu_region.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
+import 'package:lapse/core/widgets/sliver_bar_extension.dart';
 import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/decks/data/deck_repository_provider.dart';
@@ -150,26 +151,35 @@ class _HomeContents extends ConsumerWidget {
     List<DeckWithCounts> decks, {
     required bool asTable,
     Widget? top,
-  }) => ListView(
-    padding: EdgeInsets.only(bottom: Spacing.sm + fabClearance(context)),
-    children: [
-      ?top,
-      for (final (index, item) in decks.indexed)
-        ContextMenuRegion(
-          menuItems: deckMenuItems,
-          onAction: (action) =>
-              _handleContextAction(context, ref, item.deck, action),
-          child: asTable
-              ? DeckTableRow(
-                  deck: item,
-                  index: index,
-                  onTap: () => _openDeck(context, ref, item),
-                )
-              : DeckCard(
-                  deck: item,
-                  onTap: () => _openDeck(context, ref, item),
-                ),
+  }) => CustomScrollView(
+    slivers: [
+      if (top != null) SliverBarExtension(color: AppColors.surface, child: top),
+      SliverPadding(
+        padding: EdgeInsets.only(
+          top: top == null ? 0 : Spacing.sm,
+          bottom: Spacing.sm + fabClearance(context),
         ),
+        sliver: SliverList.list(
+          children: [
+            for (final (index, item) in decks.indexed)
+              ContextMenuRegion(
+                menuItems: deckMenuItems,
+                onAction: (action) =>
+                    _handleContextAction(context, ref, item.deck, action),
+                child: asTable
+                    ? DeckTableRow(
+                        deck: item,
+                        index: index,
+                        onTap: () => _openDeck(context, ref, item),
+                      )
+                    : DeckCard(
+                        deck: item,
+                        onTap: () => _openDeck(context, ref, item),
+                      ),
+              ),
+          ],
+        ),
+      ),
     ],
   );
 
