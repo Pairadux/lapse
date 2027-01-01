@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_gradients.dart';
 import 'package:lapse/core/theme/app_theme.dart';
@@ -16,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 /// studied, and in a wide window what's coming up.
 class TodayStrip extends StatelessWidget {
   /// The window widths from which the forecast fits next to the numbers, and
-  /// from which everything fits in one row.
+  /// from which everything fits in one row, as in the window the app opens with.
   static const _forecastWidth = 760.0;
   static const _oneRowWidth = 1280.0;
 
@@ -131,12 +129,7 @@ class TodayStrip extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                today.headline,
-                style: textTheme.titleLarge
-                    ?.merge(AppTheme.headline)
-                    .copyWith(fontSize: isWideWindow(context) ? 23 : 20),
-              ),
+              Text(today.headline, style: _headlineStyle(context)),
               if (today.detail case final detail?)
                 Text(
                   detail,
@@ -198,6 +191,15 @@ class TodayStrip extends StatelessWidget {
       SizedBox(height: 96, child: DueForecastBars(forecast: today.forecast));
 }
 
+/// Of the headline and the numbers.
+TextStyle? _headlineStyle(BuildContext context) {
+  final textTheme = Theme.of(context).textTheme;
+  return (isWideWindow(context)
+          ? textTheme.headlineSmall
+          : textTheme.titleLarge)
+      ?.merge(AppTheme.headline);
+}
+
 /// Today's cards as a stack, with how many there are to study on top, or a
 /// check once they're done. The stack is then closed up.
 class _TodayStack extends StatelessWidget {
@@ -205,46 +207,43 @@ class _TodayStack extends StatelessWidget {
 
   const _TodayStack(this.today);
 
-  /// The top card, and one behind it for each of [opacities].
-  static List<Gradient> _cards(Iterable<double> opacities) => [
-    AppGradients.topCard,
-    for (final opacity in opacities) AppGradients.study.scale(opacity),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final size = isWideWindow(context)
-        ? const Size(78, 104)
-        : const Size(62, 82);
+    final cardWidth = isWideWindow(context) ? 78.0 : 60.0;
+    // The check and the number are at most half as large as the card is wide.
+    final contentSize = cardWidth / 2;
     if (today.isDone) {
       return EchoStack(
-        cardSize: size,
-        step: 4,
-        cards: _cards(const [.75, .55, .38]),
+        cardWidth: cardWidth,
+        count: 4,
+        // Half as far apart as with cards to study, and half as faded.
+        step: Spacing.xs,
+        fade: (1 + EchoStack.defaultFade) / 2,
+        fill: AppGradients.card,
         child: Icon(
           Icons.check,
-          size: size.width / 2,
+          size: contentSize,
           color: AppColors.textOnPrimary,
         ),
       );
     }
-
-    final count = '${today.toStudy}';
     return EchoStack(
-      cardSize: size,
-      step: 9,
+      cardWidth: cardWidth,
       // A card behind the top one means there's another to study.
-      cards: _cards(const [.5, .3, .18, .1].take(max(0, today.toStudy - 1))),
+      count: today.toStudy.clamp(1, 5),
+      step: Spacing.sm,
+      fill: AppGradients.card,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: size.width * .1),
+        // Long numbers shrink to keep this much room on each side.
+        padding: EdgeInsets.symmetric(horizontal: cardWidth * .15),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            count,
+            '${today.toStudy}',
             // The card keeps its size, so the number does too.
             textScaler: TextScaler.noScaling,
             style: AppTheme.headline.copyWith(
-              fontSize: size.width * (count.length < 3 ? .47 : .38),
+              fontSize: contentSize,
               height: 1,
               color: AppColors.textOnPrimary,
             ),
@@ -269,12 +268,9 @@ class _Stat extends StatelessWidget {
       children: [
         Text(
           value,
-          style:
-              (isWideWindow(context)
-                      ? textTheme.headlineSmall
-                      : textTheme.titleLarge)
-                  ?.merge(AppTheme.headline)
-                  .copyWith(color: AppColors.primaryLight),
+          style: _headlineStyle(
+            context,
+          )?.copyWith(color: AppColors.primaryLight),
         ),
         Text(label, style: textTheme.bodySmall),
       ],

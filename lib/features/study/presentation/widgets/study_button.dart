@@ -45,9 +45,10 @@ class StudyButton extends StatelessWidget {
     label: const Text('Study', style: TextStyle(fontWeight: FontWeight.w600)),
   );
 
+  /// As on Material's own filled buttons.
   static double _highlight(Set<WidgetState> states) {
-    if (states.contains(WidgetState.pressed)) return .16;
-    if (states.contains(WidgetState.focused)) return .12;
-    return states.contains(WidgetState.hovered) ? .08 : 0;
+    if (states.contains(WidgetState.pressed)) return .1;
+    if (states.contains(WidgetState.hovered)) return .08;
+    return states.contains(WidgetState.focused) ? .1 : 0;
   }
 }

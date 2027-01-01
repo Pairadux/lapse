@@ -33,7 +33,7 @@ void main() {
         ),
       );
 
-  testWidgets('drifts apart as cards come due, within its size', (
+  testWidgets('drifts apart as cards come due, until it fills its size', (
     tester,
   ) async {
     var lastStep = 0.0;
@@ -44,10 +44,13 @@ void main() {
       expect(step, greaterThan(lastStep), reason: '$due due');
       lastStep = step;
 
-      final size = tester.getSize(stack);
-      expect(size.longestSide, lessThanOrEqualTo(44));
       expect(tester.getSize(find.byType(DeckIcon)), const Size(44, 44));
     }
+    expect(
+      tester.getSize(find.byType(EchoStack)).height,
+      moreOrLessEquals(44),
+      reason: 'fills the icon once every card is due',
+    );
   });
 
   testWidgets('is an outline until a card is started', (tester) async {

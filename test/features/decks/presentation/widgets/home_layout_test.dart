@@ -105,10 +105,7 @@ void main() {
             find.descendant(of: stack, matching: find.text(onTop)),
             findsOneWidget,
           );
-          expect(
-            tester.widget<EchoStack>(stack).cards,
-            hasLength(1 + cardsBehind),
-          );
+          expect(tester.widget<EchoStack>(stack).count, 1 + cardsBehind);
         }
         final openWidth = tester.getSize(find.byType(EchoStack)).width;
 
@@ -118,7 +115,7 @@ void main() {
           find.descendant(of: stack, matching: find.byIcon(Icons.check)),
           findsOneWidget,
         );
-        expect(tester.widget<EchoStack>(stack).cards, hasLength(1 + 3));
+        expect(tester.widget<EchoStack>(stack).count, 1 + 3);
         expect(tester.getSize(stack).width, openWidth + 3 * 4);
       }
     });
