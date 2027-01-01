@@ -31,11 +31,18 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 **Progress bar:** the bright part is the cards that are finished, the dim part behind it those rated at least once (`SessionProgressBar`, P2-19).
 
-**Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on "Session Complete!" and after leaving the app and coming back (P2-03).
+**Summary** (`SessionSummary`, P3-14): one stack per rating in its color, on the study gradient, in the order of the rating buttons. `SessionRecap` holds the numbers and the wording.
+- The number is exact (4,000 with a comma), and more cards behind the top one mean a larger share of the session: `min(n - 1, ceil(n / largest × 4))`. So 400 Agains take no more room than 4, and a single rating is a single card. A rating that wasn't given is a dashed slot with a 0.
+- The stacks share the width of the study card and its buttons (820 px at most, with its padding), and two by two on phones: the owner found four in a row too tight there. A card is a stack's card on its side, 4:3. The number is a quarter as large as the card is wide: the most that leaves "4,000" the same 15% on each side as on home. All four are the same size, so a small number doesn't look bigger.
+- Text on the colors is the app's background color, and white in an empty slot, as faded white is too faint on the pink side. Done is white, because violet hardly shows on the gradient, and as wide as two stacks.
+- **Text:** "8 cards are safe for over a week" if any card's next date is more than 7 days away, otherwise "You went through 25 cards". Below it: "You rated 25 cards 64 times. 9 come back tomorrow."
+- The stacks drop in from one stack higher, in half a second altogether (Material's `long2`, with its curve for things that come in): they start one after the other during the first half, and each takes as long as the other half. With reduced motion they only fade in, for 150 ms. Done and undo work meanwhile.
+
+**Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on the summary and after leaving the app and coming back (P2-03).
 
 ## Headlines
 
-Archivo at weight 800 (`AppTheme.headline`) is for the app's own headlines and big numbers only: the strip's headline and numbers, the number on a stack, the titles "Decks", "New Card" and "Edit Card", and the summary's headline once P3-14 is built. Never for cards, deck names (also not as a page title), buttons, lists or settings (owner, 2027-01-01). It ships with the app, and its license is on the license page (`addFontLicense`).
+Archivo at weight 800 (`AppTheme.headline`) is for the app's own headlines and big numbers only: the strip's headline and numbers, the number on a stack, the titles "Decks", "New Card" and "Edit Card", and the summary's headline and numbers. Never for cards, deck names (also not as a page title), buttons, lists or settings (owner, 2027-01-01). It ships with the app, and its license is on the license page (`addFontLicense`).
 
 ## Home layout
 
