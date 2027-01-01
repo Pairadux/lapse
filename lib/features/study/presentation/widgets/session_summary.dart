@@ -30,6 +30,13 @@ class _SessionSummaryState extends State<SessionSummary>
   /// The space between two stacks, and under the first row of them on phones.
   static const _gap = Spacing.lg;
 
+  /// The stacks are dealt at an even pace: a card every [_pace], and when a
+  /// full stack's last card starts to drop, so does the next stack's first.
+  static const _pace = Duration(milliseconds: 25);
+  static const _dropTime = Durations.medium2;
+  static final _dealTime =
+      _pace * (Rating.values.length * _RatingStack.maxBehind) + _dropTime;
+
   late final _controller = AnimationController(vsync: this);
   bool _reduceMotion = false;
 
@@ -39,7 +46,7 @@ class _SessionSummaryState extends State<SessionSummary>
     if (!_controller.isDismissed) return;
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
     _controller
-      ..duration = _reduceMotion ? Durations.short3 : Durations.long2
+      ..duration = _reduceMotion ? Durations.short3 : _dealTime
       ..forward();
   }
 
@@ -72,7 +79,10 @@ class _SessionSummaryState extends State<SessionSummary>
         ],
         space,
         if (recap.cardCount > 0) ...[
-          ..._buildStacks(perRow: isWide ? 4 : 2),
+          FadeTransition(
+            opacity: _reduceMotion ? _controller : kAlwaysCompleteAnimation,
+            child: Column(children: _buildStacks(perRow: isWide ? 4 : 2)),
+          ),
           space,
         ],
         // As wide as two stacks.
@@ -106,13 +116,13 @@ class _SessionSummaryState extends State<SessionSummary>
             for (var i = start; i < start + perRow; i++) ...[
               if (i > start) const SizedBox(width: _gap),
               Expanded(
-                child: _dropIn(
-                  i,
-                  _RatingStack(
-                    rating: ratings[i],
-                    count: counts[ratings[i]]!,
-                    largestCount: counts.values.reduce(max),
-                  ),
+                child: _RatingStack(
+                  rating: ratings[i],
+                  count: counts[ratings[i]]!,
+                  largestCount: counts.values.reduce(max),
+                  dropOf: _reduceMotion
+                      ? null
+                      : (card) => _dropOf(i * _RatingStack.maxBehind + card),
                 ),
               ),
             ],
@@ -122,25 +132,18 @@ class _SessionSummaryState extends State<SessionSummary>
     ];
   }
 
-  /// Lets [stack] drop into place. They start one after the other during the
-  /// first half, and each takes the other half.
-  Widget _dropIn(int index, Widget stack) {
-    if (_reduceMotion) {
-      return FadeTransition(opacity: _controller, child: stack);
-    }
-    final start = index / (Rating.values.length - 1) / 2;
-    final progress = _controller.drive(
+  /// The drop of the card that's dealt after [cardsBefore] others.
+  Animation<double> _dropOf(int cardsBefore) {
+    double share(Duration time) =>
+        time.inMicroseconds / _dealTime.inMicroseconds;
+    final start = share(_pace * cardsBefore);
+    return _controller.drive(
       CurveTween(
-        curve: Interval(start, start + .5, curve: Easing.emphasizedDecelerate),
-      ),
-    );
-    return FadeTransition(
-      opacity: progress,
-      child: SlideTransition(
-        position: progress.drive(
-          Tween(begin: const Offset(0, -1), end: Offset.zero),
+        curve: Interval(
+          start,
+          min(1, start + share(_dropTime)),
+          curve: Curves.easeOutCubic,
         ),
-        child: stack,
       ),
     );
   }
@@ -149,7 +152,7 @@ class _SessionSummaryState extends State<SessionSummary>
 /// How often a rating was given, as a stack in its color. More cards behind the
 /// top one mean a larger share of the session.
 class _RatingStack extends StatelessWidget {
-  static const _maxBehind = 4;
+  static const maxBehind = 4;
   static const _step = Spacing.sm;
 
   final Rating rating;
@@ -158,16 +161,21 @@ class _RatingStack extends StatelessWidget {
   /// Of the rating given most often.
   final int largestCount;
 
+  /// The drop of each of this stack's cards, by how many of them come before
+  /// it: the lowest card is the first. Null if they're in place already.
+  final Animation<double> Function(int cardsBefore)? dropOf;
+
   const _RatingStack({
     required this.rating,
     required this.count,
     required this.largestCount,
+    required this.dropOf,
   });
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      const depth = _step * _maxBehind;
+      const depth = _step * maxBehind;
       final cardWidth = constraints.maxWidth - depth;
       final size = EchoStack.cardSizeOf(cardWidth, isSideways: true);
       return SizedBox(
@@ -175,29 +183,39 @@ class _RatingStack extends StatelessWidget {
         child: Align(
           alignment: Alignment.topLeft,
           child: count == 0
-              ? DashedOutline(
-                  size: size,
-                  color: AppColors.textPrimary.withValues(
-                    alpha: EchoStack.defaultFade,
-                  ),
-                  child: _buildLabel(context, cardWidth, AppColors.textPrimary),
-                )
-              : EchoStack(
-                  cardWidth: cardWidth,
-                  isSideways: true,
-                  count: 1 + _behind,
-                  step: _step,
-                  fill: LinearGradient(colors: [rating.color, rating.color]),
-                  child: _buildLabel(context, cardWidth, AppColors.background),
-                ),
+              ? _buildSlot(context, size)
+              : _buildStack(context, cardWidth),
         ),
       );
     },
   );
 
-  /// At most [_maxBehind], however often the rating was given, and never more
+  /// No card drops here, so it only appears when the first one would.
+  Widget _buildSlot(BuildContext context, Size size) => FadeTransition(
+    opacity: dropOf?.call(0) ?? kAlwaysCompleteAnimation,
+    child: DashedOutline(
+      size: size,
+      color: AppColors.textPrimary.withValues(alpha: EchoStack.defaultFade),
+      child: _buildLabel(context, size.width, AppColors.textPrimary),
+    ),
+  );
+
+  Widget _buildStack(BuildContext context, double cardWidth) => EchoStack(
+    cardWidth: cardWidth,
+    isSideways: true,
+    count: 1 + _behind,
+    step: _step,
+    fill: LinearGradient(colors: [rating.color, rating.color]),
+    drops: [
+      if (dropOf case final dropOf?)
+        for (var i = _behind; i >= 0; i--) dropOf(i),
+    ],
+    child: _buildLabel(context, cardWidth, AppColors.background),
+  );
+
+  /// At most [maxBehind], however often the rating was given, and never more
   /// than there are others.
-  int get _behind => min(count - 1, (count / largestCount * _maxBehind).ceil());
+  int get _behind => min(count - 1, (count / largestCount * maxBehind).ceil());
 
   Widget _buildLabel(BuildContext context, double cardWidth, Color color) =>
       MergeSemantics(
