@@ -166,10 +166,7 @@ class _HomeContents extends ConsumerWidget {
                   onTap: () => _openDeck(context, ref, item),
                 )
               : DeckCard(
-                  deck: item.deck,
-                  cardCount: item.cardCount,
-                  dueCount: item.dueCount,
-                  newCount: item.newCount,
+                  deck: item,
                   onTap: () => _openDeck(context, ref, item),
                 ),
         ),

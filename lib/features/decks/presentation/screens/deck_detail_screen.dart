@@ -486,10 +486,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                     onAction: (action) =>
                         _handleDeckContextAction(child.deck, action),
                     child: DeckCard(
-                      deck: child.deck,
-                      cardCount: child.cardCount,
-                      dueCount: child.dueCount,
-                      newCount: child.newCount,
+                      deck: child,
                       onTap: () {
                         context.push(
                           Routes.deckPath(child.deck.deckId),
