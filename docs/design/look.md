@@ -1,10 +1,10 @@
 # The look
 
-What the app should look like after P3-11 to P3-17, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
+What the app should look like after P3-12 to P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
 
 **The drafts** are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. An agent in the owner's account can read its source with the artifact tools. All sizes below come from it, in logical pixels, for a 1320 × 788 window and a 390 × 823 phone. They're starting points: what has to match is how it looks.
 
-**Words used here:** *decided* means the owner chose it. *Proposed* means it's in the drafts, but the owner hasn't answered yet: show it before building on it.
+The owner has decided everything here. Nothing is left to ask before building.
 
 ## The idea
 
@@ -69,18 +69,18 @@ A deck's icon is a small stack that drifts apart as its cards come due. It repla
 - **No started cards:** only a dashed outline.
 - **Drawing,** in a 48 × 48 box, with `t = 1 - strength`: four cards of 20 × 27, radius 4, in the brand gradient (`primary` to `secondary`), the group centered. Each is `2.4 + 3.6t` further right and down than the one above. Opacity from the front: `1 - .62t`, `.62 - .36t`, `.4 - .24t`, `.24 - .14t`. Paint each card in the background color first, so the layers don't mix.
 - The "9 due" badge stays: the icon is never the only sign.
-- **To ask:** phones and sub-decks now show a folder icon for decks with sub-decks. The drafts show the stack there too, which loses that difference.
+- **Decks with sub-decks get the stack too,** instead of today's folder icon in `DeckCard`, with no extra mark: to the owner, a deck with sub-decks is a deck like any other.
 - **Parked:** a color and a symbol per deck. The owner saw them and isn't a fan for now. They'd need a database, sync and backup change.
 
-## P3-14 — Session summary
+## P3-14 — Session summary (decided)
 
-**Decided:** one stack per rating, in its rating color, with the exact number and the rating's name on the top card. On the study gradient, in the order Again, Hard, Good, Easy.
+One stack per rating, in its rating color, with the exact number and the rating's name on the top card. On the study gradient, in the order Again, Hard, Good, Easy.
 - Desktop: top card 158 × 108, radius 14, each card behind it 8 further right and down, opacity .5 / .32 / .2 / .12. Number in Archivo at 38, name at 14, both in `#17121F`.
 - **Cards behind the top one:** `min(4, n - 1, ceil(n / largest * 4))`. So 400 Agains take no more room than 4 (the owner asked), and a single rating shows a single card.
 - A rating that wasn't used is a dashed slot with a 0. Numbers from 1,000 get a comma.
 - The stacks drop in, 90 ms apart, in about half a second altogether, however many ratings there were.
 
-**Proposed for phones:** two by two, with top cards of 142 × 96, a step of 6, and the number at 36. The owner found four in a row too tight, above all with three digits.
+**On phones (decided):** two by two, with top cards of 142 × 96, a step of 6, and the number at 36. The owner found four in a row too tight, above all with three digits.
 
 **Text:**
 - "8 cards are safe for over a week" if any card's next date is more than 7 days away. Otherwise "You went through 25 cards".
@@ -109,9 +109,9 @@ A deck's icon is a small stack that drifts apart as its cards come due. It repla
 - Flutter's `Hero` with a `flightShuttleBuilder` can fly and turn a card between two routes. Desktop pages use a 150 ms crossfade (`buildPage`), so this route needs its own timing.
 - Leaving a session early, and starting one from a deck's page, have no stack to fly from or to: keep today's transition there.
 
-## P3-16 — Card editor
+## P3-16 — Card editor (decided)
 
-**Decided:** write on the card itself. Front and back look like cards. The side being edited shows the text as typed, and the other shows it formatted, with furigana, so there's no preview button.
+Write on the card itself. Front and back look like cards. The side being edited shows the text as typed, and the other shows it formatted, with furigana, so there's no preview button.
 - **Desktop:** two cards of 496 × 330 next to each other, centered in at most 1016 px. Text centered, 30 px. "Front" and "Back" small in the top left corner, and a violet edge around the one being edited. Empty sides say "Write the question" and "Write the answer".
 - **Formatting buttons** below: bold, italic, code, list, furigana. They wrap the selected text. Furigana uses the brackets from Settings. Headings and quotes still work when typed.
 - **Tags** as chips in one row, with a few suggestions and a field to add one.
@@ -119,23 +119,22 @@ A deck's icon is a small stack that drifts apart as its cards come due. It repla
 - After "Save & Add Another", the card shrinks towards a counter on the left ("3 cards added", with a small solid stack), and the front is ready for the next.
 - The character count shows only near the limit ("12 left").
 
-**Proposed for phones with the keyboard open** (the owner's one concern): the side being written stays large (186 px high) and the other folds to one line (50 px) that can be tapped. Formatting buttons and both save buttons stay above the keyboard. On small phones the tags hide while typing. Check it on a real phone, with the Japanese keyboard too, which adds a row of suggestions.
+**On phones with the keyboard open** (the owner's one concern, and happy with the draft): the side being written stays large (186 px high) and the other folds to one line (50 px) that can be tapped. Formatting buttons and both save buttons stay above the keyboard. On small phones the tags hide while typing. Check it on a real phone, with the Japanese keyboard too, which adds a row of suggestions.
 
 **A card type selector, as a placeholder** (owner, 2027-01-01: "temporary, non usable", to see where it goes before the types exist):
 - A button at the right end of the top bar, so the keyboard can't cover it. It shows the current type's icon and a small arrow, and on desktop also the type's name.
 - It opens a menu, each type with its own icon, name and a short line: **Basic** (`style`, "A front and a back"), **Cloze** (`short_text`, "A sentence with blanks to fill in"), **Both ways** (`swap_horiz`, "Asked from either side"), **Image** (`image`, "A picture on the card"). Picking a type puts its icon on the button.
 - Until a type works, it's gray, says "Later" and can't be picked, or someone would think they'd saved a cloze card.
-- **To ask:** whether releases show it. Proposed: debug builds only. Testers would tap it, and the owner had placeholders like this removed from Settings (P1-07).
+- **Releases show it too,** not only debug builds: the owner wants it there for testing, as it will be there eventually.
 - It stores nothing. Real types come with the Note/Card split (`docs/note-card-rework-plan.md`).
 
 **Keep everything the editor does now:** required and too-long checks (the drafts don't show where errors go; below the card is the natural place), the question about duplicates, editing and deleting a card, tags that stay for the next card, focus going back to the front, the count when leaving, leaving text alone while a Japanese keyboard is still converting it, and opening from the study screen without a "Card updated" message (`confirmSave`).
 
-## P3-17 — Wordmark (open)
+## P3-17 — Wordmark (built)
 
-The README shows `assets/LapseLogo.png`. Its four echoes run into each other and fill the holes in the letters. The owner drew it, and it stays unless a draft convinces them.
-- They liked "fading out" (letters from solid to faint, with or without the icon) and then wanted to try the **tight stack** (echoes straight down), but found its effect hard to see.
-- **Proposed:** the tight stack with clean layers. "Lapse" in Archivo, weight 850, width 108%, letter spacing -2 at 100 px, with three echoes, each 11 px lower, at opacity .66 / .42 / .22. Each layer is cut off where a higher one covers it. It works on white too, which the README needs.
-- **Turned down:** echoes to the side, a single soft echo, and any gap or outline between layers.
+The "tight stack, bolder": "Lapse" in Archivo (weight 850, width 108%) with three echoes straight down, each cut off where a higher one covers it. It reads on dark and on white. Source: `assets/LapseLogo.svg`, drawn with `just icons`. The letters are shapes, so it needs no font. The tagline is now text in the README.
+
+**Turned down:** letters fading out, echoes to the side, a single soft echo, and any gap or outline between layers.
 
 ## P3-11 — App icon (built)
 

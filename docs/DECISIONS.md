@@ -5,18 +5,23 @@ Append-only log, newest first. Each entry: date, the decision, and why. Never re
 ## 2027-01-01 — The look: memories fade, studying makes them solid (P3-11 to P3-16)
 - **Decision** (owner, 2027-01-01, from two rounds of drafts): the logo's fading echoes become the app's visual idea. Stacks of cards stand for what there is to study, they drift apart as cards come due, and they close up after studying. The gradient marks where studying starts or ends; lists, forms and settings stay plain.
 - **How much a deck has faded** is the share of its started cards that are due. An estimate of memory (FSRS's retrievability) stays near 90% for cards studied on time, so it would hardly show, and the counts are loaded already.
+- **Every deck gets the same stack icon,** also one with sub-decks, which had a folder on phones: it's a deck like any other, and opening it shows what's inside.
 - **The summary shows a stack per rating,** with a few echoes at most, so its size stays the same however many ratings there were. Turned down: cards sorted by the day they return, which shows too much of the scheduling, and piles as high as their count, which looked like an optical illusion.
 - **Archivo only for the app's own headlines and big numbers,** never for cards, deck names or buttons. The app asks for Roboto without shipping it, so headings look different on each device.
 - **Wording** is warm where the user starts, finishes or has nothing yet. Errors, deleting and searching stay plain.
 - **Turned down:** a color and symbol per deck for now, a mascot, points, confetti, and praise such as "Unstoppable!".
 
 ## 2027-01-01 — The card editor gets a placeholder for card types (P3-16)
-- **Decision** (owner, 2027-01-01): the new editor has a card type button in its top bar before any type but Basic exists. The others are gray and can't be picked.
-- **Why:** the owner wants to see where it goes and how it looks before the types are built. It's an exception to the rule that placeholders are removed rather than kept as "coming soon" (P1-07), so it goes as soon as types work or the plan changes.
+- **Decision** (owner, 2027-01-01): the new editor has a card type button in its top bar before any type but Basic exists. The others are gray and can't be picked. Releases show it too.
+- **Why:** the owner wants to see where it goes and how it looks before the types are built, and to have it there while testing. It's an exception to the rule that placeholders are removed rather than kept as "coming soon" (P1-07), so it goes as soon as types work or the plan changes.
 
 ## 2027-01-01 — Practice instead of a quiz mode
 - **Decision** (owner, 2027-01-01): a tester's quiz mode becomes Practice, later: the normal card screen over cards from one deck, which saves nothing to the schedule and ends with a score.
 - **Why not count the answers:** they'd change a schedule built from reviews at the right time. **Why no multiple choice:** recognizing an answer is easier than recalling it, and wrong options from the same deck only suit vocabulary.
+
+## 2027-01-01 — A new wordmark (P3-17)
+- **Decision** (owner, 2027-01-01, from drafts): the README's wordmark is "Lapse" in Archivo with three echoes straight down.
+- **Why:** the old one's four echoes mixed with each other and filled the holes in the letters. Now each layer stops where a higher one covers it, and the font is the one the app's headlines get.
 
 ## 2027-01-01 — App icons are drawn from SVG files (P3-11)
 - **Decision:** `assets/icons/icon-other.svg` and `icon-apple.svg` are the sources, and `just icons` draws every icon and splash image from them. It needs `resvg`.
