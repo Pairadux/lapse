@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — Visual values come from a rule, not from copying a draft
+- **Decision** (owner, 2027-01-01): what we build should be as close to the drafts as it can be done properly, with a reason behind every size, color and timing. Don't hack something together to make it look exact.
+- **What changed:** each stack had its own sizes and opacities, rounded differently in every draft. They now share the app icon's proportions and one rule for fading. Headlines use the app's type scale (24 and 22 px) instead of 23 and 20. The gap above Today on a pulled-down iPhone list is filled by how far it was pulled, instead of by a shadow of a fixed height.
+- **What it costs:** a few pixels' difference from the drafts.
+
 ## 2027-01-01 — Details of the new home screen (P3-12)
 - **The stack shows a card behind the top one only if there's another to study,** up to the four in the draft. With one card left, four echoes would say there's more. The summary's stacks follow the same rule (P3-14).
 - **"Nothing to study today" stays** for a day with nothing due and no reviews. The drafts didn't cover it, and "You're done for today" would praise a day without studying.
