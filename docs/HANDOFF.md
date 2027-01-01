@@ -17,11 +17,12 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, and an iPhone. The laptop has 0.9.1 from `yay`, signed in, and all cards arrived there (2026-12-30): the first time two real devices share the account. Still to check with it: a review reaching the other device, both ways, and reviews made offline ("Not checked yet").
 
 ## Active work
-- **The look (P3-11 to P3-16):** the owner chose it from drafts on 2027-01-01. Each item in the roadmap needs its own OK. The drafts are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. Match it, and show the owner anything that has to differ.
+- **The look (P3-11 to P3-17):** the owner chose it from three rounds of drafts on 2027-01-01 and is keen to see it built. **Read `docs/design/look.md` first:** it has every choice, size and timing, what was turned down, and what must not get lost. P3-11, the icon, is done.
 - P3-10 (a swiped card comes back if saving fails) and P3-11 (the new icon) are on `main` but not in 0.9.1. P3-10 matters on phones only, so it needs an Android build, with the owner's OK.
 
 ## Next step
-Whatever the owner brings: a problem, a feature, or a question. Otherwise P3-12, the next part of the look, once the owner says so, and:
+Whatever the owner brings: a problem, a feature, or a question. Otherwise:
+0. **Build P3-12** (home, heading font, wording). The owner asked to start as soon as possible, so post the overview and go. P3-13 to P3-17 follow in that order, each with its own PR and OK. After each, draw the real screens at the owner's window size and on a phone, and show them next to the draft (Gotchas say how to draw a screen).
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
 3. If the owner asks what to build, their order is in the roadmap, After 1.0. Letting testers change their password in the app is small and useful now. The Engineering list is open too. Each item needs the owner's OK.
@@ -34,6 +35,11 @@ Whatever the owner brings: a problem, a feature, or a question. Otherwise P3-12,
 4. **A fix reaches people only through a build,** and there are two: a desktop release (see Releasing in Gotchas) and a separate Android build (`docs/setup/android.md`, step 2), which doesn't follow desktop releases. Each needs the owner's OK.
 
 ## Open questions for the owner
+- About the look (`docs/design/look.md`), none of which holds up P3-12:
+  - P3-13: should decks with sub-decks keep a folder icon on phones, or show the stack like the others?
+  - P3-14: on phones, are the four stacks fine two by two?
+  - P3-16: is folding the other side to one line right while the keyboard is open? And should releases show the card type placeholder, or debug builds only (proposed)?
+  - P3-17: which wordmark, or keep the current one?
 - The card tables show Markdown as typed (`What does **は** do here?`), on the deck page and in All cards. Should they show it without the symbols?
 - Two devices that each move one deck into the other, before syncing, leave both inside each other. Home lists only top-level decks, so both would be missing there, though All cards still shows their cards (read, not tested). Worth fixing before more people use two devices?
 

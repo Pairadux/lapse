@@ -1,5 +1,7 @@
 # UI Design Notes
 
+What's planned next is in [`look.md`](look.md).
+
 Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 ## Study session — swipe-to-rate and card stack

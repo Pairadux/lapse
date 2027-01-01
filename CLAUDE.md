@@ -153,6 +153,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/DECISIONS.md` | Why things are the way they are (append-only) |
 | `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
 | `docs/design/ui.md` | Study session visuals, home and deck page layout, desktop title bar |
+| `docs/design/look.md` | The new look (P3-11 to P3-17): every choice, size and timing, until it's built |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/import-format.md` | The JSON and CSV import formats, and the prompt that makes an AI write importable decks |
