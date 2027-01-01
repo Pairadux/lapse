@@ -40,7 +40,7 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 2. A card with a check flies from there to home's stack (520 ms), while the summary fades out.
 3. The cards behind it slide out, closed up, and the deck icons are solid.
 
-**Where it starts from in the code** (2027-01-01): home's stack is `_TodayStack` in `today_strip.dart`, drawn by `EchoStack` as one picture, so the top card has to be taken out of it to fly. Study goes through `startStudy`, which counts the cards again and may ask about new ones before it opens `Routes.studyAll`. The summary is `SessionSummary`, and Done is `_finishAndPop`. Take durations and curves from Material's `Durations` and `Easing`, as `SessionSummary` does: the numbers above are the draft's.
+**Where it starts from in the code** (2027-01-01): home's stack is `_TodayStack` in `today_strip.dart`, drawn by `EchoStack` as one picture, so the top card has to be taken out of it to fly. Study goes through `startStudy`, which counts the cards again and may ask about new ones before it opens `Routes.studyAll`. The summary is `SessionSummary`, and Done is `_finishAndPop`. Take durations and curves from Material's `Durations` and `Easing`, as `SessionSummary` does: the numbers above are the draft's. Measure the draft's curve before replacing it, as the owner notices when the effect is gone. `EchoStack.drops` already moves its cards one by one.
 
 **Watch out for:**
 - The study screen loads its cards after it opens (`_loadCards`), so the first question isn't known when the button is pressed. Load it before the card takes off, or keep that side blank until it's there.
