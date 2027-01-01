@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — Details of the flight into a session (P3-15)
+- **Each page draws the flight that lands on it,** not Flutter's `Hero`. A `Hero` ties a flight to the page transition, with one length and one curve, and drops taps meanwhile. Here the card lands after the pages have faded, turning it over in flight counts, and the way back starts only once the stacks have met.
+- **The check card comes up through the fading summary** instead of appearing on top of it. In the draft it popped up at full strength over the last of the stacks. Home also shows 0.2 s sooner than in the draft.
+- **Timings are Material's closest ones:** 600 ms for the draft's 640, 500 for 520, 350 for 340. The rating buttons only fade in: the draft also moved them up by 16 px, but one thing should move.
+- **Leaving early on an iPhone** slides the session away as before, but home stays still below it instead of moving along. Home can't be tied to the session's transition while a card flies off it.
+
 ## 2027-01-01 — Details of the session summary (P3-14)
 - **The cards have one flat color each,** the rating's. The draft mixed in a little violet, which had no reason behind it.
 - **The numbers come from the session's reviews** (`SessionRecap`), not from counters kept next to them. Undo then needs nothing of its own, and a card deleted while studying no longer counts.

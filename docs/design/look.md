@@ -1,6 +1,6 @@
 # The look
 
-What the app should look like after P3-15 and P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
+What the app should look like after P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
 
 **The drafts** are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. An agent in the owner's account can read its source with the artifact tools. All sizes below come from it, in logical pixels, for a 1320 × 788 window and a 390 × 823 phone. They're starting points, not numbers to copy: what has to match is how it looks. **Every size, color and timing in the app needs a reason** (owner, 2027-01-01): the type scale, the spacing grid, the logo's proportions, Material's own values, or what it has to fit. Work out the rule behind a draft's number and build that; where there's none, ask whether it should be there.
 
@@ -25,29 +25,7 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
 - **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), used by home, the deck icons and the session summary. It follows the app icon: a 3:4 card with corners of 18% of its width, and each card 62% as solid as the one above, without showing through. That replaces the lists of opacities from the drafts. `DashedOutline` (`core/widgets/dashed_outline.dart`) draws a card that isn't there.
 - **Archivo** is `AppTheme.headline`; `ui.md` says where it's used.
-- **Reduced motion:** where `MediaQuery.disableAnimations` is set, each animation below becomes a plain fade of 150 ms, or nothing.
-
-## P3-15 — Into a session and back (decided)
-
-**Starting from home,** 640 ms altogether:
-1. The top card lifts by 10 px (first 16% of the time), then flies to the middle and grows to the size of the study card. Curve: `Cubic(.45, .05, .2, 1)`.
-2. On the way, from 20% to 85% of the time, it turns over once: the number on one side, the first question on the other.
-3. Behind it, home fades into the study screen: 340 ms, after a delay of 110 ms. Nothing else moves, so the eye follows one card.
-4. The rating buttons fade in from 480 ms. When the card lands, the two cards behind it slide out.
-
-**Back to home** after Done:
-1. The four stacks slide together in the middle and fade (260 ms).
-2. A card with a check flies from there to home's stack (520 ms), while the summary fades out.
-3. The cards behind it slide out, closed up, and the deck icons are solid.
-
-**Where it starts from in the code** (2027-01-01): home's stack is `_TodayStack` in `today_strip.dart`, drawn by `EchoStack` as one picture, so the top card has to be taken out of it to fly. Study goes through `startStudy`, which counts the cards again and may ask about new ones before it opens `Routes.studyAll`. The summary is `SessionSummary`, and Done is `_finishAndPop`. Take durations and curves from Material's `Durations` and `Easing`, as `SessionSummary` does: the numbers above are the draft's. Measure the draft's curve before replacing it, as the owner notices when the effect is gone. `EchoStack.drops` already moves its cards one by one.
-
-**Watch out for:**
-- The study screen loads its cards after it opens (`_loadCards`), so the first question isn't known when the button is pressed. Load it before the card takes off, or keep that side blank until it's there.
-- Draw the question at its final size and scale the whole card. Fitting its text takes several layouts (`ShrinkTextToFit`), too slow for every frame.
-- The question must follow the hidden-furigana setting (P3-07).
-- Flutter's `Hero` with a `flightShuttleBuilder` can fly and turn a card between two routes. Desktop pages use a 150 ms crossfade (`buildPage`), so this route needs its own timing.
-- Leaving a session early, and starting one from a deck's page, have no stack to fly from or to: keep today's transition there.
+- **Reduced motion:** ask `prefersReducedMotion` (`core/utils/reduced_motion.dart`). Each animation below then becomes a plain fade of 150 ms, or nothing.
 
 ## P3-16 — Card editor (decided)
 
