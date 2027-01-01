@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/fab_clearance.dart';
 import 'package:lapse/core/utils/wide_window.dart';
@@ -42,7 +43,7 @@ class DeckListScreen extends ConsumerWidget {
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
-        title: const Text('Decks'),
+        title: const Text('Decks', style: AppTheme.headline),
         actions: [
           IconButton(
             icon: const Icon(Icons.view_list),

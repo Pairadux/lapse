@@ -5,6 +5,15 @@ import 'app_colors.dart';
 import 'spacing.dart';
 
 abstract class AppTheme {
+  /// For the app's own headlines and big numbers, merged into a style that
+  /// gives the size and color. Never for cards, deck names, buttons, lists or
+  /// settings. The font ships with the app and has no Japanese, so that still
+  /// comes from the fallback every style here has.
+  static const headline = TextStyle(
+    fontFamily: 'Archivo',
+    fontWeight: FontWeight.w800,
+  );
+
   static const _pageTransitions = PageTransitionsTheme(
     builders: {
       TargetPlatform.android: ZoomPageTransitionsBuilder(),

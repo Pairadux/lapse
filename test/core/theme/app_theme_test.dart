@@ -3,6 +3,13 @@ import 'package:lapse/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('headlines keep the Japanese fallback, as Archivo has none', () {
+    final style = AppTheme.dark.textTheme.titleLarge!.merge(AppTheme.headline);
+    expect(style.fontFamily, 'Archivo');
+    expect(style.fontWeight, FontWeight.w800);
+    expect(style.fontFamilyFallback, contains('Hiragino Sans'));
+  });
+
   test('every text style asks for Japanese kanji shapes', () {
     final t = AppTheme.dark.textTheme;
     final styles = [
