@@ -99,6 +99,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - The home screen's `homeProvider` follows `deckListProvider`: invalidate that one after changing decks, cards or reviews. Ask `isWideWindow` (`core/utils/wide_window.dart`) whether there's room for more than a phone's layout, not `isDesktop`: desktop windows can be narrow.
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere. `AppTheme.headline` (Archivo) is for the app's own headlines and big numbers only, never for cards, deck names, buttons, lists or settings; `AppGradients` marks where studying starts or ends.
 - Every visual value needs a reason: the type scale, `Spacing`, the logo's proportions, Material's own values, or what it has to fit. Drafts show how it should look, not numbers to copy, and nothing is hacked together to match them (owner, 2027-01-01).
+- Fly a card from one page to another with `CardFlight` on the page it lands on, and open that page as a `CardFlightPage`. Put several steps on one timeline with `AnimationController.phase` (`core/utils/animation_phase.dart`), and ask `prefersReducedMotion` (`core/utils/reduced_motion.dart`) before anything moves, not `MediaQuery.disableAnimations`: iPhones report it separately.
 - Draw a stack of cards with `EchoStack` (`core/widgets/echo_stack.dart`), a deck's icon with `DeckIcon`, and start studying with `StudyButton`. Get a rating's name and color from `RatingStyle` (`features/study/presentation/rating_style.dart`).
 - Keep content clear of the phone's bottom bar: `SafeArea(top: false, …)`, or `fabClearance(context)` (`core/utils/fab_clearance.dart`) as the bottom padding of a list under a plus button. A list with its own `padding` gets no such room by itself (P3-08).
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
@@ -155,7 +156,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/DECISIONS.md` | Why things are the way they are (append-only) |
 | `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
 | `docs/design/ui.md` | Study session visuals, home and deck page layout, desktop title bar |
-| `docs/design/look.md` | The new look (P3-15 and P3-16): every choice, size and timing, until it's built |
+| `docs/design/look.md` | The new look (P3-16): every choice, size and timing, until it's built |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/import-format.md` | The JSON and CSV import formats, and the prompt that makes an AI write importable decks |

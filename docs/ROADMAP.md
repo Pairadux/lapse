@@ -161,7 +161,7 @@ Not a priority:
   - **P3-12 — Home, heading font and wording: done.** Today's cards as a stack with their number on it; on phones, Today is part of the top bar instead of a tile. Archivo, shipped with the app, for the app's own headlines and big numbers. Warmer wording
   - **P3-13 — Decks that fade: done.** A deck's icon drifts apart as its started cards come due, and is solid when none are. Deck pages also get home's gradient Study button (owner, 2027-01-01)
   - **P3-14 — Session summary: done.** A stack per rating with its number on top, on the study gradient. "You reviewed 64 cards" counted ratings: it now says 25 cards, rated 64 times, and when they come back
-  - **P3-15 — Into a session and back:** todo. The top card leaves home's stack, turns over and lands as the first question; at the end it flies back. With the system's reduced-motion setting, a plain fade (a start on #168)
+  - **P3-15 — Into a session and back: done.** The top card leaves home's stack, turns over and lands as the first question; at the end a card flies back. With the system's reduced-motion setting, a plain fade (a start on #168)
   - **P3-16 — Card editor:** todo. Both sides as cards to write on, shown formatted when not being edited, with formatting buttons. Needs care on phones, where the keyboard takes half the screen. Includes a placeholder for choosing a card type (cloze, both ways, image), which doesn't work yet
   - **P3-17 — Wordmark for the README: done.** "Lapse" with its echoes straight down, clear on dark and white backgrounds
   - Maybe later: a color and symbol per deck, which needs a database, sync and backup change

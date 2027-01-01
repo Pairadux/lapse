@@ -6,7 +6,7 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 ## Study session — swipe-to-rate and card stack
 
-**Status:** implemented (`study_session_screen.dart`, `swipeable_card.dart`, `card_stack.dart`, `flip_card.dart`).
+**Status:** implemented (`study_session_screen.dart`, `swipeable_card.dart`, `card_stack.dart`, `flip_card.dart`, `card_flight.dart`).
 
 **Visuals (all platforms):**
 - Linear gradient background (`AppGradients.study`), filling everything below the progress bar: `AppColors.primary` (violet) bottom-left → `AppColors.secondary` (pink) top-right at 75% opacity, matching the logo's diagonal. Painted through `GradientBox` until Flutter 3.52 (see DECISIONS, P1-16).
@@ -37,6 +37,14 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - Text on the colors is the app's background color, and white in an empty slot, as faded white is too faint on the pink side. Done is white, because violet hardly shows on the gradient, and as wide as two stacks.
 - **Text:** "8 cards are safe for over a week" if any card's next date is more than 7 days away, otherwise "You went through 25 cards". Below it: "You rated 25 cards 64 times. 9 come back tomorrow."
 - **The stacks are dealt card by card,** the lowest first and the one with the number last, so you see each stack being built. A card starts to drop every 25 ms, and a full stack's last card together with the next stack's first, so the pace is even. Each drops for 300 ms (Material's `medium2`) from twice its height, clear of its stack, with `easeOutCubic`: 0.7 s altogether. An empty slot only fades in, as no card lands there. With reduced motion the stacks just fade in, for 150 ms. Done and undo work meanwhile.
+
+**Into a session from home, and back** (P3-15): the top card of today's stack becomes the first question, and a card flies home after the session (`CardFlight`). One card moves, and the pages only fade into each other (`CardFlightPage`).
+- **There, 0.6 s** (`long4`): the card lifts by 8 px, as far as the stack's cards are apart, then flies to the study card's place while it grows and takes on its shape. It turns over on the way, in the 250 ms that a tapped card takes, with the number on one side and the question on the other. Home fades out behind it once it has lifted off (350 ms after 100 ms). The rating buttons fade in from 550 ms on, and the cards behind slide out once it has landed (200 ms).
+- **Back, 0.7 s:** after Done, the four stacks slide together and fade (200 ms). From there, a card twice as large as the one on home flies to the stack (500 ms) while the summary fades out (150 ms, like every page on desktop). It shows what's on top of the stack by then: a check, or a number if more came due. Then the cards behind it slide out from under it (250 ms).
+- **Nobody has to wait:** a tap or Space while the card flies turns it over as soon as it lands. Ratings wait until it has landed, as the answer hasn't been seen.
+- **No flight** for sessions from a deck's page, when the stack has scrolled out of view, and with reduced motion, where the pages only fade. Leaving early uses the system's usual transition, and the card is back on its stack.
+- **How it works:** the page that the card lands on draws the flight, in an `OverlayPortal` above its own content. Home passes a `CardTakeoff` through `startStudy`, and the session pops with the point its stacks met at. What's on a card is laid out once and then only scaled, as fitting a card's text takes several layouts.
+- The curve is `fastOutSlowIn`, which stays within 4% of the draft's. The card is seen from three times its own width away, so a wide card doesn't swing out more than a narrow one.
 
 **Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on the summary and after leaving the app and coming back (P2-03).
 
@@ -72,5 +80,5 @@ Custom title bar via `window_manager` + `modern_titlebar_buttons` on Linux and W
 ## Small decisions
 
 - **Tooltips** are suppressed globally.
-- **Reduced motion** (planned) should default to `MediaQuery.disableAnimations`: crossfade instead of 3D flip, instant dismiss, snap instead of animate.
+- **Reduced motion:** ask `prefersReducedMotion`, as iPhones report it apart from Android and Linux. The summary and the flight into a session follow it. Still planned: crossfade instead of the 3D flip, and instant dismiss.
 - **AppBar scroll-under tint:** M3's default tint is kept, except on home (see Home layout). Disable with `scrolledUnderElevation: 0` in `AppBarTheme` if it starts to bother.
