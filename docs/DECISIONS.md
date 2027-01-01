@@ -2,6 +2,11 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — Details of the session summary (P3-14)
+- **The cards have one flat color each,** the rating's. The draft mixed in a little violet, which had no reason behind it.
+- **The numbers come from the session's reviews** (`SessionRecap`), not from counters kept next to them. Undo then needs nothing of its own, and a card deleted while studying no longer counts.
+- **A session without any rating says "No cards rated":** the cards failed to load, or all were deleted. The drafts didn't cover it.
+
 ## 2027-01-01 — Visual values come from a rule, not from copying a draft
 - **Decision** (owner, 2027-01-01): what we build should be as close to the drafts as it can be done properly, with a reason behind every size, color and timing. Don't hack something together to make it look exact.
 - **What changed:** each stack had its own sizes and opacities, rounded differently in every draft. They now share the app icon's proportions and one rule for fading. Headlines use the app's type scale (24 and 22 px) instead of 23 and 20. The gap above Today on a pulled-down iPhone list is filled by how far it was pulled, instead of by a shadow of a fixed height.
