@@ -159,7 +159,7 @@ Not a priority:
 - **The look** (owner, 2027-01-01, from drafts). A tester said the app needs personality, and the owner agreed: only the study screen had any. **Everything the owner chose is in [`docs/design/look.md`](design/look.md)**; the reasons are in DECISIONS (2027-01-01). Each item is its own PR, in this order:
   - **P3-11 — App icon: done.** Rounder cards with wider steps, easier to read when small, on every platform and on the splash screens
   - **P3-12 — Home, heading font and wording: done.** Today's cards as a stack with their number on it; on phones, Today is part of the top bar instead of a tile. Archivo, shipped with the app, for the app's own headlines and big numbers. Warmer wording
-  - **P3-13 — Decks that fade:** todo. A deck's icon drifts apart as its started cards come due, and is solid when none are. The counts it needs are loaded already
+  - **P3-13 — Decks that fade: done.** A deck's icon drifts apart as its started cards come due, and is solid when none are. Deck pages also get home's gradient Study button (owner, 2027-01-01)
   - **P3-14 — Session summary:** todo. A stack per rating with its number on top, on the study gradient. Also fixes "You reviewed 64 cards", which counts ratings: it was 25 cards
   - **P3-15 — Into a session and back:** todo. The top card leaves home's stack, turns over and lands as the first question; at the end it flies back. With the system's reduced-motion setting, a plain fade (a start on #168)
   - **P3-16 — Card editor:** todo. Both sides as cards to write on, shown formatted when not being edited, with formatting buttons. Needs care on phones, where the keyboard takes half the screen. Includes a placeholder for choosing a card type (cloze, both ways, image), which doesn't work yet
