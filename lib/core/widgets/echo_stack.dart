@@ -1,51 +1,115 @@
-import 'package:flutter/widgets.dart';
-import 'package:lapse/core/theme/spacing.dart';
-import 'package:lapse/core/widgets/gradient_box.dart';
+import 'dart:math';
 
-/// A card with [child] on it, and more cards behind it, like the logo's echoes.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+/// A card with [child] on it, and fainter copies of it behind, like the logo's
+/// echoes. Its proportions are those of the app icon.
 class EchoStack extends StatelessWidget {
-  /// Of the top card. The cards behind it make the stack larger.
-  final Size cardSize;
+  /// How solid each card is, as a share of the one above it.
+  static const defaultFade = .62;
+
+  /// A card's height and its corner radius, as shares of its width.
+  static const _heightShare = 4 / 3;
+  static const _radiusShare = .18;
+
+  /// Of one card. The cards behind it make the stack larger.
+  final double cardWidth;
+
+  /// How many cards there are, with the top one.
+  final int count;
 
   /// How much further right and down each card is than the one above it.
   final double step;
-  final double radius;
 
-  /// What each card is filled with, from the front.
-  final List<Gradient> cards;
+  /// What the cards are filled with.
+  final Gradient fill;
 
+  /// How solid the top card is.
+  final double opacity;
+  final double fade;
   final Widget? child;
 
   const EchoStack({
     super.key,
-    required this.cardSize,
+    required this.cardWidth,
+    required this.count,
     required this.step,
-    this.radius = Spacing.radiusMd,
-    required this.cards,
+    required this.fill,
+    this.opacity = 1,
+    this.fade = defaultFade,
     this.child,
   });
 
+  /// How wide a card can be for [count] of them to fit a square of [side], with
+  /// each [stepShare] of its width further than the one above it.
+  static double widthToFit(
+    double side, {
+    required int count,
+    required double stepShare,
+  }) => side / (_heightShare + stepShare * (count - 1));
+
+  static Size cardSizeOf(double width) => Size(width, width * _heightShare);
+
+  static double radiusOf(double width) => width * _radiusShare;
+
   @override
-  Widget build(BuildContext context) {
-    final depth = step * (cards.length - 1);
-    return SizedBox(
-      width: cardSize.width + depth,
-      height: cardSize.height + depth,
-      child: Stack(
-        children: [
-          for (var i = cards.length - 1; i >= 0; i--)
-            Positioned.fromRect(
-              rect: Offset(step * i, step * i) & cardSize,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(radius),
-                child: GradientBox(
-                  gradient: cards[i],
-                  child: i == 0 ? Center(child: child) : null,
-                ),
-              ),
-            ),
-        ],
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _EchoPainter(
+      card: RRect.fromRectAndRadius(
+        Offset.zero & cardSizeOf(cardWidth),
+        Radius.circular(radiusOf(cardWidth)),
       ),
-    );
+      step: step,
+      fills: [
+        for (var i = 0; i < count; i++) fill.scale(opacity * pow(fade, i)),
+      ],
+    ),
+    child: Padding(
+      padding: EdgeInsets.only(
+        right: step * (count - 1),
+        bottom: step * (count - 1),
+      ),
+      child: SizedBox.fromSize(
+        size: cardSizeOf(cardWidth),
+        child: Center(child: child),
+      ),
+    ),
+  );
+}
+
+class _EchoPainter extends CustomPainter {
+  final RRect card;
+  final double step;
+
+  /// Of each card, from the front.
+  final List<Gradient> fills;
+
+  const _EchoPainter({
+    required this.card,
+    required this.step,
+    required this.fills,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Each card replaces what it covers instead of blending with it, so the
+    // cards don't show through each other, but what's below the stack does.
+    canvas.saveLayer(Offset.zero & size, Paint());
+    for (var i = fills.length - 1; i >= 0; i--) {
+      final shape = card.shift(Offset(step * i, step * i));
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..blendMode = BlendMode.src
+          // Far smaller than the gradients that need a GradientBox.
+          ..shader = fills[i].createShader(shape.outerRect),
+      );
+    }
+    canvas.restore();
   }
+
+  @override
+  bool shouldRepaint(_EchoPainter old) =>
+      old.card != card || old.step != step || !listEquals(old.fills, fills);
 }

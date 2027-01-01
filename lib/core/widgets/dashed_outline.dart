@@ -4,14 +4,12 @@ import 'package:flutter/widgets.dart';
 class DashedOutline extends StatelessWidget {
   final Size size;
   final double radius;
-  final double strokeWidth;
   final Color color;
 
   const DashedOutline({
     super.key,
     required this.size,
     required this.radius,
-    required this.strokeWidth,
     required this.color,
   });
 
@@ -27,7 +25,7 @@ class _DashPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final width = outline.strokeWidth;
+    const width = 1.5;
     final border = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
@@ -52,6 +50,5 @@ class _DashPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DashPainter old) =>
       old.outline.radius != outline.radius ||
-      old.outline.strokeWidth != outline.strokeWidth ||
       old.outline.color != outline.color;
 }

@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/app_gradients.dart';
 import 'package:lapse/core/widgets/dashed_outline.dart';
 import 'package:lapse/core/widgets/echo_stack.dart';
 import 'package:lapse/features/decks/domain/deck_with_counts.dart';
@@ -8,10 +11,16 @@ import 'package:material_ui/material_ui.dart';
 /// drifts apart and fades as more of the deck's started cards come due. A deck
 /// without any is only an outline.
 class DeckIcon extends StatelessWidget {
-  /// The size this is drawn for. All lengths below grow with [size].
-  static const _drawnSize = 48.0;
-  static const _card = Size(20, 27);
-  static const _radius = 4.0;
+  static const _count = 4;
+
+  /// How far apart the cards are, as shares of their width, with none and with
+  /// all of the started cards due.
+  static const _closedStep = .12;
+  static const _driftedStep = .3;
+
+  /// How solid the top card is with all of them due: as faint as the third card
+  /// of a solid stack.
+  static const _fadedOpacity = EchoStack.defaultFade * EchoStack.defaultFade;
 
   final DeckWithCounts deck;
   final double size;
@@ -20,41 +29,30 @@ class DeckIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = size / _drawnSize;
+    // Fills the icon once it has drifted apart.
+    final cardWidth = EchoStack.widthToFit(
+      size,
+      count: _count,
+      stepShare: _driftedStep,
+    );
     return SizedBox.square(
       dimension: size,
       child: Center(
         child: switch (deck.fadedShare) {
           null => DashedOutline(
-            size: _card * scale,
-            radius: _radius * scale,
-            strokeWidth: 1.5 * scale,
+            size: EchoStack.cardSizeOf(cardWidth),
+            radius: EchoStack.radiusOf(cardWidth),
             color: AppColors.textTertiary,
           ),
           final faded => EchoStack(
-            cardSize: _card * scale,
-            step: (2.4 + 3.6 * faded) * scale,
-            radius: _radius * scale,
-            cards: [
-              _fill(1 - .62 * faded),
-              _fill(.62 - .36 * faded),
-              _fill(.4 - .24 * faded),
-              _fill(.24 - .14 * faded),
-            ],
+            cardWidth: cardWidth,
+            count: _count,
+            step: lerpDouble(_closedStep, _driftedStep, faded)! * cardWidth,
+            fill: AppGradients.brand,
+            opacity: lerpDouble(1, _fadedOpacity, faded)!,
           ),
         },
       ),
     );
   }
-
-  /// The brand gradient, mixed with the background instead of see-through, so
-  /// the cards don't show through each other.
-  static Gradient _fill(double opacity) => LinearGradient(
-    begin: Alignment.bottomLeft,
-    end: Alignment.topRight,
-    colors: [
-      for (final color in [AppColors.primary, AppColors.secondary])
-        Color.lerp(AppColors.surface, color, opacity)!,
-    ],
-  );
 }
