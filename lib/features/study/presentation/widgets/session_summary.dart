@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/utils/animation_phase.dart';
 import 'package:lapse/core/utils/count_label.dart';
 import 'package:lapse/core/utils/reduced_motion.dart';
 import 'package:lapse/core/utils/wide_window.dart';
@@ -134,20 +135,11 @@ class _SessionSummaryState extends State<SessionSummary>
   }
 
   /// The drop of the card that's dealt after [cardsBefore] others.
-  Animation<double> _dropOf(int cardsBefore) {
-    double share(Duration time) =>
-        time.inMicroseconds / _dealTime.inMicroseconds;
-    final start = share(_pace * cardsBefore);
-    return _controller.drive(
-      CurveTween(
-        curve: Interval(
-          start,
-          min(1, start + share(_dropTime)),
-          curve: Curves.easeOutCubic,
-        ),
-      ),
-    );
-  }
+  Animation<double> _dropOf(int cardsBefore) => _controller.phase(
+    start: _pace * cardsBefore,
+    length: _dropTime,
+    curve: Curves.easeOutCubic,
+  );
 }
 
 /// How often a rating was given, as a stack in its color. More cards behind the
