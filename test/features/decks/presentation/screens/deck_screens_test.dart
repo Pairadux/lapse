@@ -7,6 +7,7 @@ import 'package:lapse/core/routing/route_observer.dart';
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/sync/sync_attention_provider.dart';
 import 'package:lapse/core/sync/sync_service.dart';
+import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/utils/study_day.dart';
 import 'package:lapse/core/widgets/deck_picker_dialog.dart';
 import 'package:lapse/core/widgets/speed_dial_fab.dart';
@@ -21,6 +22,7 @@ import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dar
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
+import 'package:lapse/features/decks/presentation/widgets/today_strip.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -274,7 +276,7 @@ Future<_Harness> _pumpDeckList(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(theme: AppTheme.dark, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -328,6 +330,24 @@ void main() {
     await tester.tap(find.byTooltip('Sync keeps failing'));
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets('home keeps the top bar\'s color when the decks scroll', (
+    tester,
+  ) async {
+    usePhoneView(tester, size: const Size(390, 300));
+    await _pumpDeckList(tester);
+    Material bar() => tester.widget<Material>(
+      find
+          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .first,
+    );
+    final color = bar().color;
+
+    await tester.drag(find.byType(ListView), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(TodayStrip)).dy, lessThan(0));
+    expect((bar().color, bar().elevation), (color, 0));
   });
 
   testWidgets('home shows no sync icon while sync is fine', (tester) async {
