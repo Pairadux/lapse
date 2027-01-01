@@ -98,7 +98,7 @@ At the end of every work unit — and before a session ends or context runs low:
 - New cards are counted apart from due ones and capped by the daily limit: ask `NewCardAllowance.leftToday()` each time instead of keeping the number (P2-14).
 - The home screen's `homeProvider` follows `deckListProvider`: invalidate that one after changing decks, cards or reviews. Ask `isWideWindow` (`core/utils/wide_window.dart`) whether there's room for more than a phone's layout, not `isDesktop`: desktop windows can be narrow.
 - Theme constants live in `core/theme/` — use `AppColors` and `Spacing` everywhere. `AppTheme.headline` (Archivo) is for the app's own headlines and big numbers only, never for cards, deck names, buttons, lists or settings; `AppGradients` marks where studying starts or ends.
-- Draw a stack of cards with `EchoStack` (`core/widgets/echo_stack.dart`).
+- Draw a stack of cards with `EchoStack` (`core/widgets/echo_stack.dart`), a deck's icon with `DeckIcon`, and start studying with `StudyButton`.
 - Keep content clear of the phone's bottom bar: `SafeArea(top: false, …)`, or `fabClearance(context)` (`core/utils/fab_clearance.dart`) as the bottom padding of a list under a plus button. A list with its own `padding` gets no such room by itself (P3-08).
 - Paint gradients with `GradientBox`, not a `BoxDecoration` gradient: Flutter 3.50's Impeller draws large gradients with a hard edge on Linux (P1-16). Remove it after upgrading to Flutter 3.52.
 - Database column names come from `DatabaseConstants` — never raw strings.
@@ -154,7 +154,7 @@ At the end of every work unit — and before a session ends or context runs low:
 | `docs/DECISIONS.md` | Why things are the way they are (append-only) |
 | `docs/design/sync-and-auth.md` | Sync engine, auth, soft-delete purge, review data strategy |
 | `docs/design/ui.md` | Study session visuals, home and deck page layout, desktop title bar |
-| `docs/design/look.md` | The new look (P3-13 to P3-16): every choice, size and timing, until it's built |
+| `docs/design/look.md` | The new look (P3-14 to P3-16): every choice, size and timing, until it's built |
 | `docs/design/packaging.md` | Release pipeline and platform dependencies |
 | `docs/design/import.md` | Import review brief: making CSV import ready for AI-generated decks |
 | `docs/import-format.md` | The JSON and CSV import formats, and the prompt that makes an AI write importable decks |

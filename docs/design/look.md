@@ -1,6 +1,6 @@
 # The look
 
-What the app should look like after P3-13 to P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
+What the app should look like after P3-14 to P3-16, and every choice the owner made about it on 2027-01-01. Build from this file: it's complete without the drafts. Once an item is built, move what lasts into [`ui.md`](ui.md) and delete its section here.
 
 **The drafts** are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. An agent in the owner's account can read its source with the artifact tools. All sizes below come from it, in logical pixels, for a 1320 × 788 window and a 390 × 823 phone. They're starting points: what has to match is how it looks.
 
@@ -15,7 +15,7 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 
 **It must never get in the way of using the app** (owner). Counts stay in words next to every picture, nothing moves without being asked to, and no animation makes the user wait.
 
-**Turned down, so don't bring these back:** a mascot, points, confetti, streak guilt, praise such as "Unstoppable!", "All solid for today", gradients on lists or forms, gaps or outlines around the layers of the logo, cards sorted by the day they return, tall piles with one layer per card (they looked like an optical illusion), and Today as a tile on phones.
+**Turned down, so don't bring these back:** a mascot, points, confetti, streak guilt, praise such as "Unstoppable!", "All solid for today", gradients on lists or forms, gaps or outlines around the layers of the logo, cards sorted by the day they return, tall piles with one layer per card (they looked like an optical illusion), Today as a tile on phones, and for now a color and a symbol per deck (they'd need a database, sync and backup change).
 
 ## Shared pieces
 
@@ -23,19 +23,9 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 - **Top card of a stack:** a brighter version, `AppGradients.topCard`, `#7C4FE0` to `#D9619F`.
 - Paint both through `GradientBox` until Flutter 3.52 (CLAUDE.md).
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
-- **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), on home since P3-12. The summary and the deck icons differ only in size, step, color and content: give it a color when they need one.
+- **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`): a size, a step, and a gradient for each card. Home's stack (P3-12) and the deck icons (P3-13) use it. `DashedOutline` (`core/widgets/dashed_outline.dart`) draws a card that isn't there.
 - **Archivo** is `AppTheme.headline`; `ui.md` says where it's used.
 - **Reduced motion:** where `MediaQuery.disableAnimations` is set, each animation below becomes a plain fade of 150 ms, or nothing.
-
-## P3-13 — Decks that fade (decided)
-
-A deck's icon is a small stack that drifts apart as its cards come due. It replaces the gray icon in `DeckTableRow` (44 px) and `DeckCard` (48 px on phones, 56 px on desktop).
-- **Strength** is the share of started cards that aren't due: `1 - dueCount / startedCount`. `DeckWithCounts` has both. Don't use FSRS's retrievability: it stays near 90% for cards studied on time, so it would hardly show.
-- **No started cards:** only a dashed outline.
-- **Drawing,** in a 48 × 48 box, with `t = 1 - strength`: four cards of 20 × 27, radius 4, in the brand gradient (`primary` to `secondary`), the group centered. Each is `2.4 + 3.6t` further right and down than the one above. Opacity from the front: `1 - .62t`, `.62 - .36t`, `.4 - .24t`, `.24 - .14t`. Paint each card in the background color first, so the layers don't mix.
-- The "9 due" badge stays: the icon is never the only sign.
-- **Decks with sub-decks get the stack too,** instead of today's folder icon in `DeckCard`, with no extra mark: to the owner, a deck with sub-decks is a deck like any other.
-- **Parked:** a color and a symbol per deck. The owner saw them and isn't a fan for now. They'd need a database, sync and backup change.
 
 ## P3-14 — Session summary (decided)
 
