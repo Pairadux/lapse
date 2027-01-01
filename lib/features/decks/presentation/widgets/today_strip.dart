@@ -1,15 +1,14 @@
 import 'dart:math';
 
 import 'package:lapse/core/theme/app_colors.dart';
-import 'package:lapse/core/theme/app_gradients.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/count_label.dart';
 import 'package:lapse/core/utils/wide_window.dart';
 import 'package:lapse/core/widgets/echo_stack.dart';
-import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/features/study/domain/today.dart';
 import 'package:lapse/features/study/presentation/widgets/due_forecast_chart.dart';
+import 'package:lapse/features/study/presentation/widgets/study_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Today at the top of the home screen: what's left to study, how much was
@@ -160,13 +159,13 @@ class TodayStrip extends StatelessWidget {
   /// Null when there's nothing to study.
   Widget? get _button {
     if (today.cardCount == 0) return null;
-    if (!today.isDone) return _StudyButton(onPressed: onStudy);
+    if (!today.isDone) return StudyButton(onPressed: onStudy);
     if (today.extraNewCards == 0) return null;
     return OutlinedButton(
       onPressed: onStudyExtra,
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primaryLight,
-      ).merge(_pill),
+      ).merge(StudyButton.pill),
       child: Text('Study ${countLabel(today.extraNewCards, 'more new card')}'),
     );
   }
@@ -252,49 +251,6 @@ class _TodayStack extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// The same size on every platform, though desktop buttons are lower elsewhere.
-final _pill = ButtonStyle(
-  visualDensity: VisualDensity.standard,
-  shape: const WidgetStatePropertyAll(StadiumBorder()),
-  minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
-  padding: const WidgetStatePropertyAll(
-    EdgeInsets.symmetric(horizontal: Spacing.xl, vertical: Spacing.sm),
-  ),
-);
-
-/// Starts studying, so it's filled with the study gradient.
-class _StudyButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _StudyButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: onPressed,
-    clipBehavior: Clip.antiAlias,
-    style: FilledButton.styleFrom(
-      backgroundColor: Colors.transparent,
-      foregroundColor: AppColors.textOnPrimary,
-      backgroundBuilder: (_, states, child) => GradientBox(
-        gradient: AppGradients.study,
-        // The gradient covers what the button itself would show here.
-        child: ColoredBox(
-          color: Colors.white.withValues(alpha: _highlight(states)),
-          child: child,
-        ),
-      ),
-    ).merge(_pill),
-    icon: const Icon(Icons.play_arrow, size: 18),
-    label: const Text('Study', style: TextStyle(fontWeight: FontWeight.w600)),
-  );
-
-  static double _highlight(Set<WidgetState> states) {
-    if (states.contains(WidgetState.pressed)) return .16;
-    if (states.contains(WidgetState.focused)) return .12;
-    return states.contains(WidgetState.hovered) ? .08 : 0;
   }
 }
 
