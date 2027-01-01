@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:lapse/core/theme/app_colors.dart';
+import 'package:lapse/core/theme/app_gradients.dart';
 import 'package:lapse/core/theme/app_theme.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/utils/count_label.dart';
@@ -210,6 +211,12 @@ class _TodayStack extends StatelessWidget {
 
   const _TodayStack(this.today);
 
+  /// The top card, and one behind it for each of [opacities].
+  static List<Gradient> _cards(Iterable<double> opacities) => [
+    AppGradients.topCard,
+    for (final opacity in opacities) AppGradients.study.scale(opacity),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final size = isWideWindow(context)
@@ -219,7 +226,7 @@ class _TodayStack extends StatelessWidget {
       return EchoStack(
         cardSize: size,
         step: 4,
-        echoes: const [.75, .55, .38],
+        cards: _cards(const [.75, .55, .38]),
         child: Icon(
           Icons.check,
           size: size.width / 2,
@@ -233,7 +240,7 @@ class _TodayStack extends StatelessWidget {
       cardSize: size,
       step: 9,
       // A card behind the top one means there's another to study.
-      echoes: const [.5, .3, .18, .1].take(max(0, today.toStudy - 1)).toList(),
+      cards: _cards(const [.5, .3, .18, .1].take(max(0, today.toStudy - 1))),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: size.width * .1),
         child: FittedBox(
