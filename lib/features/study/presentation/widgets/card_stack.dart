@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'dart:ui' show lerpDouble;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/spacing.dart';
@@ -5,11 +8,20 @@ import 'package:lapse/core/theme/spacing.dart';
 /// Renders 1-2 "shadow" cards behind the [topCard] to create a stacked-deck
 /// illusion.
 class CardStack extends StatelessWidget {
+  /// How much further right and down each card is than the one above it, and how
+  /// much smaller, as a share of the top card.
+  static const _step = 6.0;
+  static const _shrink = .01;
+
+  /// How solid each card is, from the top one down. The last one only shows
+  /// while the top card leaves, when it takes the place of the one above it.
+  static const _opacities = [1.0, .5, .3, .15];
+
   final Widget topCard;
   final int remainingCards;
 
   /// 0.0 = idle, 1.0 = top card fully dismissed.
-  /// Shadow cards fade toward full opacity as this increases.
+  /// Until then, each shadow card moves into the place of the one above it.
   final double dismissProgress;
 
   const CardStack({
@@ -21,104 +33,49 @@ class CardStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lowest = _opacities.length - 1;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final h = constraints.maxHeight;
-        final children = <Widget>[];
-
-        // Shadow card sizes and offsets at rest.
-        const double opacity1 = 0.5; // first shadow resting opacity
-        const double opacity2 = 0.3; // second shadow resting opacity
-        const double offset1 = 6.0;
-        const double offset2 = 12.0;
-        final shadow1W = w * 0.99;
-        final shadow1H = h * 0.99;
-        final shadow2W = w * 0.98;
-        final shadow2H = h * 0.98;
-
-        final t = dismissProgress;
-
-        // Third phantom shadow — fades in during dismiss to replace
-        // the second shadow as it promotes forward.
-        if (remainingCards > 3 && t > 0) {
-          const double opacity3 = 0.15;
-          const double offset3 = 18.0;
-          final shadow3W = w * 0.97;
-          final shadow3H = h * 0.97;
-          final curW = shadow3W + (shadow2W - shadow3W) * t;
-          final curH = shadow3H + (shadow2H - shadow3H) * t;
-          final curOffset = offset3 + (offset2 - offset3) * t;
-          children.add(
+        final size = constraints.biggest;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (var i = min(remainingCards - 1, lowest); i > 0; i--)
+              if (i < lowest || dismissProgress > 0) _buildShadow(size, i),
+            // Top card at origin. Key ensures Flutter preserves the subtree
+            // (including FlipCard state) when shadow cards are added/removed
+            // and the child index shifts.
             Positioned(
-              top: h - curH + curOffset,
-              left: w - curW + curOffset,
-              width: curW,
-              height: curH,
-              child: Opacity(
-                opacity: opacity3 + (opacity2 - opacity3) * t,
-                child: _ShadowCard(),
-              ),
+              key: const ValueKey('top_card'),
+              top: 0,
+              left: 0,
+              width: size.width,
+              height: size.height,
+              child: topCard,
             ),
-          );
-        }
-
-        // Second shadow card (deepest visible at rest).
-        // Slides toward first shadow's resting position as top card leaves.
-        if (remainingCards > 2) {
-          final curW = shadow2W + (shadow1W - shadow2W) * t;
-          final curH = shadow2H + (shadow1H - shadow2H) * t;
-          final curOffset = offset2 + (offset1 - offset2) * t;
-          children.add(
-            Positioned(
-              top: h - curH + curOffset,
-              left: w - curW + curOffset,
-              width: curW,
-              height: curH,
-              child: Opacity(
-                opacity: opacity2 + (opacity1 - opacity2) * t,
-                child: _ShadowCard(),
-              ),
-            ),
-          );
-        }
-
-        // First shadow card.
-        // Slides into the top card's position as top card leaves.
-        if (remainingCards > 1) {
-          final curW = shadow1W + (w - shadow1W) * t;
-          final curH = shadow1H + (h - shadow1H) * t;
-          final curOffset = offset1 * (1 - t);
-          children.add(
-            Positioned(
-              top: h - curH + curOffset,
-              left: w - curW + curOffset,
-              width: curW,
-              height: curH,
-              child: Opacity(
-                opacity: opacity1 + (1.0 - opacity1) * t,
-                child: _ShadowCard(),
-              ),
-            ),
-          );
-        }
-
-        // Top card at origin. Key ensures Flutter preserves the subtree
-        // (including FlipCard state) when shadow cards are added/removed
-        // and the child index shifts.
-        children.add(
-          Positioned(
-            key: const ValueKey('top_card'),
-            top: 0,
-            left: 0,
-            width: w,
-            height: h,
-            child: topCard,
-          ),
+          ],
         );
-
-        return Stack(clipBehavior: Clip.none, children: children);
       },
+    );
+  }
+
+  /// The shadow card that has [cardsAbove] others on it.
+  Widget _buildShadow(Size size, int cardsAbove) {
+    final depth = cardsAbove - dismissProgress;
+    final shadow = size * (1 - _shrink * depth);
+    return Positioned(
+      top: size.height - shadow.height + _step * depth,
+      left: size.width - shadow.width + _step * depth,
+      width: shadow.width,
+      height: shadow.height,
+      child: Opacity(
+        opacity: lerpDouble(
+          _opacities[cardsAbove],
+          _opacities[cardsAbove - 1],
+          dismissProgress,
+        )!,
+        child: _ShadowCard(),
+      ),
     );
   }
 }
