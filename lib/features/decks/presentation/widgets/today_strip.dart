@@ -19,6 +19,9 @@ class TodayStrip extends StatelessWidget {
 
   final Today today;
 
+  /// For the [TodayStack] in it.
+  final GlobalKey<TodayStackState>? stackKey;
+
   /// Studies what's left today.
   final VoidCallback onStudy;
 
@@ -28,6 +31,7 @@ class TodayStrip extends StatelessWidget {
   const TodayStrip({
     super.key,
     required this.today,
+    this.stackKey,
     required this.onStudy,
     required this.onStudyExtra,
   });
@@ -122,7 +126,7 @@ class TodayStrip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // The words next to it say the same.
-        ExcludeSemantics(child: TodayStack(today)),
+        ExcludeSemantics(child: TodayStack(today, key: stackKey)),
         const SizedBox(width: Spacing.lg),
         Flexible(
           child: Column(

@@ -19,9 +19,21 @@ import 'package:material_ui/material_ui.dart';
 /// how often it was given. Made to lie on the study gradient.
 class SessionSummary extends StatefulWidget {
   final SessionRecap recap;
+
+  /// For the area with the stacks.
+  final Key? stacksKey;
+
+  /// Slides the stacks together until they're gone.
+  final Animation<double> departure;
   final VoidCallback onDone;
 
-  const SessionSummary({super.key, required this.recap, required this.onDone});
+  const SessionSummary({
+    super.key,
+    required this.recap,
+    this.stacksKey,
+    this.departure = kAlwaysDismissedAnimation,
+    required this.onDone,
+  });
 
   @override
   State<SessionSummary> createState() => _SessionSummaryState();
@@ -83,7 +95,7 @@ class _SessionSummaryState extends State<SessionSummary>
         if (recap.cardCount > 0) ...[
           FadeTransition(
             opacity: _reduceMotion ? _controller : kAlwaysCompleteAnimation,
-            child: Column(children: _buildStacks(perRow: isWide ? 4 : 2)),
+            child: _buildStacks(perRow: isWide ? 4 : 2),
           ),
           space,
         ],
@@ -107,31 +119,61 @@ class _SessionSummaryState extends State<SessionSummary>
     );
   }
 
-  List<Widget> _buildStacks({required int perRow}) {
+  /// The stacks at even distances, from which they slide together.
+  Widget _buildStacks({required int perRow}) {
     const ratings = Rating.values;
     final counts = widget.recap.ratingCounts;
-    return [
-      for (var start = 0; start < ratings.length; start += perRow) ...[
-        if (start > 0) const SizedBox(height: _gap),
-        Row(
-          children: [
-            for (var i = start; i < start + perRow; i++) ...[
-              if (i > start) const SizedBox(width: _gap),
-              Expanded(
-                child: _RatingStack(
-                  rating: ratings[i],
-                  count: counts[ratings[i]]!,
-                  largestCount: counts.values.reduce(max),
-                  dropOf: _reduceMotion
-                      ? null
-                      : (card) => _dropOf(i * _RatingStack.maxBehind + card),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    ];
+    final rows = ratings.length ~/ perRow;
+    // From -1 at the first of [count] places to 1 at the last.
+    double align(int place, int count) =>
+        count == 1 ? 0 : 2 * place / (count - 1) - 1;
+    final departure = widget.departure.drive(CurveTween(curve: Curves.easeIn));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - _gap * (perRow - 1)) / perRow;
+        final height = _RatingStack.heightOf(width);
+        return SizedBox(
+          key: widget.stacksKey,
+          height: height * rows + _gap * (rows - 1),
+          child: FadeTransition(
+            opacity: ReverseAnimation(departure),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (final (i, rating) in ratings.indexed)
+                  AlignTransition(
+                    alignment: departure.drive(
+                      AlignmentTween(
+                        begin: Alignment(
+                          align(i % perRow, perRow),
+                          align(i ~/ perRow, rows),
+                        ),
+                        end: Alignment.center,
+                      ),
+                    ),
+                    child: ScaleTransition(
+                      scale: departure.drive(Tween(begin: 1, end: .5)),
+                      child: SizedBox(
+                        width: width,
+                        height: height,
+                        child: _RatingStack(
+                          rating: rating,
+                          count: counts[rating]!,
+                          largestCount: counts.values.reduce(max),
+                          dropOf: _reduceMotion
+                              ? null
+                              : (card) =>
+                                    _dropOf(i * _RatingStack.maxBehind + card),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   /// The drop of the card that's dealt after [cardsBefore] others.
@@ -165,20 +207,23 @@ class _RatingStack extends StatelessWidget {
     required this.dropOf,
   });
 
+  static const _depth = _step * maxBehind;
+
+  static Size _cardSizeOf(double width) =>
+      EchoStack.cardSizeOf(width - _depth, isSideways: true);
+
+  /// Of a stack that's [width] wide.
+  static double heightOf(double width) => _cardSizeOf(width).height + _depth;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      const depth = _step * maxBehind;
-      final cardWidth = constraints.maxWidth - depth;
-      final size = EchoStack.cardSizeOf(cardWidth, isSideways: true);
-      return SizedBox(
-        height: size.height + depth,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: count == 0
-              ? _buildSlot(context, size)
-              : _buildStack(context, cardWidth),
-        ),
+      final card = _cardSizeOf(constraints.maxWidth);
+      return Align(
+        alignment: Alignment.topLeft,
+        child: count == 0
+            ? _buildSlot(context, card)
+            : _buildStack(context, card.width),
       );
     },
   );

@@ -22,6 +22,9 @@ class EchoStack extends StatelessWidget {
   /// How many cards there are, with the top one.
   final int count;
 
+  /// Whether the top card is there. Its place stays empty while it's away.
+  final bool hasTopCard;
+
   /// How much further right and down each card is than the one above it.
   final double step;
 
@@ -42,6 +45,7 @@ class EchoStack extends StatelessWidget {
     required this.cardWidth,
     this.isSideways = false,
     required this.count,
+    this.hasTopCard = true,
     required this.step,
     required this.fill,
     this.opacity = 1,
@@ -63,6 +67,10 @@ class EchoStack extends StatelessWidget {
 
   static double radiusOf(Size card) => card.shortestSide * _radiusShare;
 
+  /// The shape of a card of the size of [rect], there.
+  static RRect cardAt(Rect rect) =>
+      RRect.fromRectAndRadius(rect, Radius.circular(radiusOf(rect.size)));
+
   @override
   Widget build(BuildContext context) {
     assert(drops.isEmpty || drops.length == count);
@@ -70,23 +78,25 @@ class EchoStack extends StatelessWidget {
     final depth = step * (count - 1);
     return CustomPaint(
       painter: _EchoPainter(
-        card: RRect.fromRectAndRadius(
-          Offset.zero & cardSize,
-          Radius.circular(radiusOf(cardSize)),
-        ),
+        card: cardAt(Offset.zero & cardSize),
         step: step,
         fills: [
           for (var i = 0; i < count; i++) fill.scale(opacity * pow(fade, i)),
         ],
+        hasTopCard: hasTopCard,
         drops: drops,
       ),
       child: Padding(
         padding: EdgeInsets.only(right: depth, bottom: depth),
         child: SizedBox.fromSize(
           size: cardSize,
-          child: Center(
-            child: drops.isEmpty ? child : _dropWithTopCard(cardSize, child),
-          ),
+          child: !hasTopCard
+              ? null
+              : Center(
+                  child: drops.isEmpty
+                      ? child
+                      : _dropWithTopCard(cardSize, child),
+                ),
         ),
       ),
     );
@@ -112,12 +122,14 @@ class _EchoPainter extends CustomPainter {
 
   /// Of each card, from the front.
   final List<Gradient> fills;
+  final bool hasTopCard;
   final List<Animation<double>> drops;
 
   _EchoPainter({
     required this.card,
     required this.step,
     required this.fills,
+    required this.hasTopCard,
     required this.drops,
   }) : super(repaint: Listenable.merge(drops));
 
@@ -128,7 +140,7 @@ class _EchoPainter extends CustomPainter {
       Rect.fromLTRB(0, -dropHeight, size.width, size.height),
       Paint(),
     );
-    for (var i = fills.length - 1; i >= 0; i--) {
+    for (var i = fills.length - 1; i >= (hasTopCard ? 0 : 1); i--) {
       final arrived = drops.isEmpty ? 1.0 : drops[i].value;
       final shape = card.shift(
         Offset(step * i, step * i - dropHeight * (1 - arrived)),
@@ -158,6 +170,7 @@ class _EchoPainter extends CustomPainter {
   bool shouldRepaint(_EchoPainter old) =>
       old.card != card ||
       old.step != step ||
+      old.hasTopCard != hasTopCard ||
       !listEquals(old.fills, fills) ||
       !listEquals(old.drops, drops);
 }

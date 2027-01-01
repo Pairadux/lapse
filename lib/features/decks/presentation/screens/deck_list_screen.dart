@@ -25,6 +25,7 @@ import 'package:lapse/features/decks/presentation/providers/home_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_table.dart';
 import 'package:lapse/features/decks/presentation/widgets/empty_deck_state.dart';
+import 'package:lapse/features/decks/presentation/widgets/today_stack.dart';
 import 'package:lapse/features/decks/presentation/widgets/today_strip.dart';
 import 'package:lapse/features/study/presentation/start_study.dart';
 
@@ -94,13 +95,21 @@ class DeckListScreen extends ConsumerWidget {
   }
 }
 
-class _HomeContents extends ConsumerWidget {
+class _HomeContents extends ConsumerStatefulWidget {
   final HomeState home;
 
   const _HomeContents(this.home);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_HomeContents> createState() => _HomeContentsState();
+}
+
+class _HomeContentsState extends ConsumerState<_HomeContents> {
+  final _stackKey = GlobalKey<TodayStackState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final home = widget.home;
     final decks = home.list.decks;
     if (decks.isEmpty) {
       return EmptyDeckState(
@@ -113,6 +122,7 @@ class _HomeContents extends ConsumerWidget {
 
     final strip = TodayStrip(
       today: home.today,
+      stackKey: _stackKey,
       onStudy: () => _studyAll(context, ref),
       onStudyExtra: () =>
           _studyAll(context, ref, extraNewCards: home.today.extraNewCards),
@@ -134,14 +144,22 @@ class _HomeContents extends ConsumerWidget {
     WidgetRef ref, {
     int? extraNewCards,
   }) async {
-    await startStudy(
+    final returnsFrom = await startStudy(
       context,
       ref,
       deckId: null,
       name: 'All decks',
       extraNewCards: extraNewCards,
+      takeOff: () => _stackKey.currentState?.takeOff(),
     );
+    if (!mounted) return;
     ref.invalidate(deckListProvider);
+    final stack = _stackKey.currentState;
+    if (returnsFrom == null) {
+      stack?.putBack();
+    } else {
+      stack?.flyBackFrom(returnsFrom);
+    }
   }
 
   /// The decks, below [top] if there is one, which scrolls with them.

@@ -11,6 +11,7 @@ import 'package:lapse/features/import_export/presentation/screens/import_screen.
 import 'package:lapse/features/settings/presentation/screens/settings_screen.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/screens/review_stats_screen.dart';
+import 'package:lapse/features/study/presentation/widgets/card_flight.dart';
 import '../supabase/supabase_dev_screen.dart';
 import '../widgets/debug_widget_screen.dart';
 import 'auth_notifier.dart';
@@ -37,8 +38,14 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Routes.studyAll,
-      pageBuilder: (context, state) =>
-          buildPage(state, _studyScreen(state, deckIds: const [])),
+      pageBuilder: (context, state) {
+        final screen = _studyScreen(state, deckIds: const []);
+        return CardFlightPage(
+          key: state.pageKey,
+          hasFlight: screen.takeoff != null,
+          child: screen,
+        );
+      },
     ),
     GoRoute(
       path: Routes.stats,
@@ -164,5 +171,6 @@ StudySessionScreen _studyScreen(
     deckName: extra?['name'] as String? ?? 'Study',
     deckIds: extra?['deckIds'] as List<String>? ?? deckIds,
     newCards: extra?['newCards'] as int?,
+    takeoff: extra?['takeoff'] as CardTakeoff?,
   );
 }

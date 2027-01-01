@@ -11,6 +11,7 @@ import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_gradients.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/theme/spacing.dart';
+import 'package:lapse/core/utils/animation_phase.dart';
 import 'package:lapse/core/widgets/app_loading_indicator.dart';
 import 'package:lapse/core/widgets/gradient_box.dart';
 import 'package:lapse/features/cards/data/card_repository_provider.dart';
@@ -27,6 +28,7 @@ import 'package:lapse/core/sync/sync_service.dart';
 import 'package:lapse/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:lapse/features/study/domain/study_session.dart';
 import 'package:lapse/features/study/presentation/rating_style.dart';
+import 'package:lapse/features/study/presentation/widgets/card_flight.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
@@ -113,12 +115,17 @@ class StudySessionScreen extends ConsumerStatefulWidget {
   /// and keys. Defaults to what the platform uses.
   final bool? touchLayout;
 
+  /// Where the first card flies in from. Null if the screen just opens. If one
+  /// should fly back after the session, the screen pops with where from.
+  final CardTakeoff? takeoff;
+
   const StudySessionScreen({
     super.key,
     required this.deckName,
     required this.deckIds,
     this.newCards,
     this.touchLayout,
+    this.takeoff,
   });
 
   @override
@@ -126,7 +133,7 @@ class StudySessionScreen extends ConsumerStatefulWidget {
 }
 
 class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   // Captured in initState: `ref` is unusable in dispose().
   late final CardRepository _cardRepo;
   late final ReviewRepository _reviewRepo;
@@ -141,6 +148,28 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   // Desktop dismiss animation — slides card off-screen left on rate.
   late final AnimationController _dismissController;
+
+  // The first card flies in, and as it lands the rating buttons appear and the
+  // cards behind it slide out.
+  static const _slideTime = Durations.short4;
+  static const _buttonsTime = Durations.medium1;
+  late final AnimationController _arrival;
+  late final _flight = _arrival.phase(length: CardFlight.turningTime);
+  late final _slide = _arrival.phase(
+    start: CardFlight.turningTime,
+    length: _slideTime,
+    curve: Curves.easeOutCubic,
+  );
+  late final _buttons = _arrival.phase(
+    start: CardFlight.turningTime + _slideTime - _buttonsTime,
+    length: _buttonsTime,
+    curve: Curves.easeOutCubic,
+  );
+  final _flyingCard = OverlayPortalController();
+
+  // The summary's stacks slide together, and a card flies back from there.
+  late final AnimationController _departure;
+  final _stacksKey = GlobalKey();
 
   // How far the rated card has gone (0.0–1.0): by swiping on phones, by
   // [_dismissController] on desktop. A notifier, so that the card itself isn't
@@ -181,6 +210,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   bool _showDebugPanel = false;
   final List<_ReviewLogEntry> _reviewLog = [];
 
+  bool get _isFlyingIn => _flight.value < 1;
   bool get _isTouch => widget.touchLayout ?? !isDesktop;
   Flashcard get _currentCard => _cards[_currentIndex];
   bool get _isSessionComplete =>
@@ -204,6 +234,19 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       vsync: this,
       duration: const Duration(milliseconds: 200),
     )..addListener(() => _dismissProgress.value = _dismissController.value);
+    _departure = AnimationController(vsync: this, duration: Durations.short4);
+    _arrival = AnimationController(
+      vsync: this,
+      duration: CardFlight.turningTime + _slideTime,
+      value: 1,
+    );
+    if (widget.takeoff != null) {
+      _flyingCard.show();
+      _arrival.forward(from: 0).whenComplete(() {
+        // It's gone already if the cards failed to load.
+        if (_flyingCard.isShowing) _flyingCard.hide();
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncNotifier.pause();
     });
@@ -229,6 +272,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     _lifecycleListener.dispose();
     _focusNode.dispose();
     _dismissController.dispose();
+    _arrival.dispose();
+    _departure.dispose();
     _dismissProgress.dispose();
     super.dispose();
   }
@@ -262,9 +307,10 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     }
   }
 
-  /// Turns the card over, unless it's on its way out after a rating.
+  /// Turns the card over, unless it's on its way out after a rating. One that's
+  /// still flying in turns over once it lands.
   void _flipCard() {
-    if (_isProcessing || _dismissController.isAnimating) return;
+    if (_isLoading || _isProcessing || _dismissController.isAnimating) return;
     setState(() {
       if (_showingAnswer) _furiganaShown = true;
       _showingAnswer = !_showingAnswer;
@@ -290,7 +336,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
 
   /// Desktop only: animate card off-screen left, then perform the rating.
   Future<void> _dismissAndRate(Rating rating) async {
-    if (_isProcessing) return;
+    if (_isProcessing || _isFlyingIn) return;
     HapticFeedback.mediumImpact();
     _dismissController.reset();
     await _dismissController.forward();
@@ -320,24 +366,36 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   Future<void> _requestExit() async {
     if (_isExiting) return;
     if (!_isSessionComplete && !await _confirmEndSession()) return;
-    _finishAndPop();
+    await _finishAndPop();
   }
 
   /// Refreshes deck counts and reminders, then leaves the screen. Used by
   /// every exit path, including Done.
-  void _finishAndPop() {
+  Future<void> _finishAndPop() async {
     if (_isExiting || !mounted) return;
     _isExiting = true;
+    // Only the summary has stacks, and not if no card was rated.
+    final stacks = _stacksKey.currentContext?.findRenderObject() as RenderBox?;
+    final returnsFrom = widget.takeoff == null
+        ? null
+        : stacks?.localToGlobal(
+            stacks.size.center(Offset.zero),
+            ancestor: Overlay.of(context).context.findRenderObject(),
+          );
+    if (returnsFrom != null) {
+      await _departure.forward();
+      if (!mounted) return;
+    }
     _invalidateDeckProviders();
     unawaited(ref.read(dueReminderSchedulerProvider).rescheduleAll());
-    context.pop();
+    context.pop(returnsFrom);
   }
 
   /// Undoes the most recent rating, in the database and on screen.
   /// Only one level of undo — button is disabled when [_lastRating] is null.
   Future<void> _undo() async {
     final last = _lastRating;
-    if (last == null || _isProcessing) return;
+    if (last == null || _isProcessing || _isExiting) return;
     _isProcessing = true;
     HapticFeedback.lightImpact();
     try {
@@ -406,7 +464,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   /// Rates the current card and goes on to the next one. Returns false if that
   /// didn't happen, so a card that has left the screen can come back.
   Future<bool> _rateCard(Rating rating) async {
-    if (_isProcessing) return false;
+    if (_isProcessing || _isFlyingIn) return false;
     _isProcessing = true;
     try {
       final before = _CardSnapshot.fromCard(_currentCard);
@@ -507,7 +565,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
             ),
         ],
       ),
-      body: _isLoading
+      // A card that flies in is blank until it's loaded.
+      body: _isLoading && widget.takeoff == null
           ? const AppLoadingIndicator()
           : Column(
               children: [
@@ -518,7 +577,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                 ),
                 if (_showDebugPanel) _buildDebugPanel(),
                 Expanded(
-                  child: _isSessionComplete
+                  child: _isSessionComplete && !_isLoading
                       ? _buildSummary()
                       : _buildStudyCard(),
                 ),
@@ -816,46 +875,42 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       });
     }
 
+    return Focus(
+      focusNode: _focusNode,
+      autofocus: true,
+      onKeyEvent: (_, event) => _handleKeyPress(event),
+      child: GradientBox(
+        gradient: AppGradients.study,
+        // Inside the gradient, which goes on behind the phone's bottom bar.
+        child: SafeArea(
+          top: false,
+          child: _isTouch
+              ? Padding(
+                  padding: const EdgeInsets.all(Spacing.md),
+                  child: _buildCardStack(),
+                )
+              : _buildDesktopCard(),
+        ),
+      ),
+    );
+  }
+
+  /// The current card, which can be turned over and rated.
+  Widget _buildCard() {
     // A card seen again gets a new index, and one that takes the place of a
     // deleted card a new ID, so neither turns over from the old answer.
     final cardKey = (_currentIndex, _currentCard.cardId);
-
-    final textSize = _isTouch ? CardTextSize.phone : CardTextSize.desktop;
-    final question = _currentCard.front;
 
     Widget flipCard = FlipCard(
       key: ValueKey(cardKey),
       isFlipped: _showingAnswer,
       onFlip: _flipCard,
       onHold: _canPeek ? _peek : null,
-      front: Stack(
-        children: [
-          Positioned.fill(
-            child: CardSide(
-              text: _hideFurigana && !_furiganaShown
-                  ? withoutFurigana(question)
-                  : question,
-              textSize: textSize,
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: Spacing.lg,
-            child: Text(
-              'Tap to reveal',
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
-            ),
-          ),
-        ],
-      ),
+      front: _buildQuestion(),
       back: CardSide(
         text: _currentCard.back,
-        textSize: textSize,
-        reading: _hideFurigana ? linesWithFurigana(question) : null,
+        textSize: _textSize,
+        reading: _hideFurigana ? linesWithFurigana(_currentCard.front) : null,
       ),
     );
 
@@ -871,30 +926,71 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         child: flipCard,
       );
     }
+    return MouseRegion(cursor: SystemMouseCursors.click, child: flipCard);
+  }
 
-    return Focus(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: (_, event) => _handleKeyPress(event),
-      child: GradientBox(
-        gradient: AppGradients.study,
-        // Inside the gradient, which goes on behind the phone's bottom bar.
-        child: SafeArea(
-          top: false,
-          child: _isTouch
-              ? Padding(
-                  padding: const EdgeInsets.all(Spacing.md),
-                  child: _buildCardStack(flipCard),
-                )
-              : _buildDesktopCard(flipCard),
+  CardTextSize get _textSize =>
+      _isTouch ? CardTextSize.phone : CardTextSize.desktop;
+
+  Widget _buildQuestion() {
+    final question = _currentCard.front;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CardSide(
+            text: _hideFurigana && !_furiganaShown
+                ? withoutFurigana(question)
+                : question,
+            textSize: _textSize,
+          ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: Spacing.lg,
+          child: Text(
+            'Tap to reveal',
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+          ),
+        ),
+      ],
     );
   }
 
+  /// Draws [card] on its way in from [takeoff], above everything else. Until it
+  /// lands, the card itself isn't shown, and only turns over after that.
+  Widget _flyIn(CardTakeoff takeoff, Widget card) =>
+      OverlayPortal.overlayChildLayoutBuilder(
+        controller: _flyingCard,
+        overlayChildBuilder: (context, place) => CardFlight(
+          animation: _flight,
+          from: takeoff.place,
+          to: RRect.fromRectAndRadius(
+            MatrixUtils.transformRect(
+              place.childPaintTransform,
+              Offset.zero & place.childSize,
+            ),
+            const Radius.circular(Spacing.radiusLg),
+          ),
+          front: takeoff.content,
+          back: _isLoading ? const Card() : _buildQuestion(),
+        ),
+        child: AnimatedBuilder(
+          animation: _flight,
+          builder: (context, card) => TickerMode(
+            enabled: !_isFlyingIn,
+            child: Opacity(opacity: _isFlyingIn ? 0 : 1, child: card),
+          ),
+          child: card,
+        ),
+      );
+
   /// A card of a comfortable size in the middle of the window, with the rating
   /// buttons right below it.
-  Widget _buildDesktopCard(Widget flipCard) {
+  Widget _buildDesktopCard() {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _maxContentWidth),
@@ -906,11 +1002,11 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
               Flexible(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 520),
-                  child: _buildCardStack(flipCard),
+                  child: _buildCardStack(),
                 ),
               ),
               const SizedBox(height: Spacing.xxl),
-              _buildRatingButtons(),
+              FadeTransition(opacity: _buttons, child: _buildRatingButtons()),
             ],
           ),
         ),
@@ -918,16 +1014,23 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     );
   }
 
-  Widget _buildCardStack(Widget flipCard) {
-    return ValueListenableBuilder(
-      valueListenable: _dismissProgress,
-      builder: (context, progress, topCard) => CardStack(
+  Widget _buildCardStack() {
+    final card = _isLoading ? const Card() : _buildCard();
+    return ListenableBuilder(
+      listenable: Listenable.merge([_dismissProgress, _slide]),
+      builder: (context, topCard) => CardStack(
         remainingCards: _cards.length - _currentIndex,
-        dismissProgress: progress,
+        dismissProgress: _dismissProgress.value,
+        spread: _slide.value,
         // A swiped card moves itself.
-        topCard: _isTouch ? topCard! : _slideAway(topCard!, progress),
+        topCard: _isTouch
+            ? topCard!
+            : _slideAway(topCard!, _dismissProgress.value),
       ),
-      child: MouseRegion(cursor: SystemMouseCursors.click, child: flipCard),
+      child: switch (widget.takeoff) {
+        null => card,
+        final takeoff => _flyIn(takeoff, card),
+      },
     );
   }
 
@@ -986,6 +1089,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                       _cards.isEmpty ? const [] : _session.completedReviews,
                       today: StudyDay.of(DateTime.now()),
                     ),
+                    stacksKey: _stacksKey,
+                    departure: _departure,
                     onDone: _finishAndPop,
                   ),
                 ),
