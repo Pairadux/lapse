@@ -2,6 +2,22 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — The look: memories fade, studying makes them solid (P3-11 to P3-16)
+- **Decision** (owner, 2027-01-01, from two rounds of drafts): the logo's fading echoes become the app's visual idea. Stacks of cards stand for what there is to study, they drift apart as cards come due, and they close up after studying. The gradient marks where studying starts or ends; lists, forms and settings stay plain.
+- **How much a deck has faded** is the share of its started cards that are due. An estimate of memory (FSRS's retrievability) stays near 90% for cards studied on time, so it would hardly show, and the counts are loaded already.
+- **The summary shows a stack per rating,** with a few echoes at most, so its size stays the same however many ratings there were. Turned down: cards sorted by the day they return, which shows too much of the scheduling, and piles as high as their count, which looked like an optical illusion.
+- **Archivo only for the app's own headlines and big numbers,** never for cards, deck names or buttons. The app asks for Roboto without shipping it, so headings look different on each device.
+- **Wording** is warm where the user starts, finishes or has nothing yet. Errors, deleting and searching stay plain.
+- **Turned down:** a color and symbol per deck for now, a mascot, points, confetti, and praise such as "Unstoppable!".
+
+## 2027-01-01 — Practice instead of a quiz mode
+- **Decision** (owner, 2027-01-01): a tester's quiz mode becomes Practice, later: the normal card screen over cards from one deck, which saves nothing to the schedule and ends with a score.
+- **Why not count the answers:** they'd change a schedule built from reviews at the right time. **Why no multiple choice:** recognizing an answer is easier than recalling it, and wrong options from the same deck only suit vocabulary.
+
+## 2027-01-01 — App icons are drawn from SVG files (P3-11)
+- **Decision:** `assets/icons/icon-other.svg` and `icon-apple.svg` are the sources, and `just icons` draws every icon and splash image from them. It needs `resvg`.
+- **Why:** there were only PNGs, and the splash images had been made by hand, so a change meant exporting each again.
+
 ## 2026-12-30 — Linux releases are built for arm64 too (P3-09)
 - **Decision:** the Linux release job runs twice, on GitHub's x86_64 and arm64 machines, with the same four package formats. The AUR package lists both architectures.
 - **Why:** the owner's laptop is an M2 MacBook Air on Asahi Linux. Fastforge handles arm64 by itself, so every format comes at no extra work.

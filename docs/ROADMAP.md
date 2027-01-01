@@ -104,6 +104,7 @@ In the owner's order (2026-12-30). Any of the first five may start before 1.0 if
 6. **Images on cards:** they need file storage, syncing and backups
 
 Wanted, low priority:
+- **Practice:** go through some cards of a deck without saving anything to the schedule, with a score at the end, for last-minute review (a tester asked for a quiz mode; owner, 2027-01-01)
 - Importing Anki decks (`.apkg`)
 - A setting for the study screen's gradient, for example calmer or plain
 - Light theme (the app is dark-only) · reduced motion (#168) · full keyboard navigation (#52)
@@ -155,6 +156,14 @@ Not a priority:
 - **P3-08 — Nothing important under a phone's bottom bar: done,** released in 0.9.1 (owner, 2026-12-30, seen on their brother's Android phone). The bar hid the bottom of the study card, and pushed the plus button onto the last row of the decks and cards. The stats chart and a long menu had the same problem. Each screen leaves as much room as the phone says its bar takes, so nothing moves without one. Checked with simulated bars, not yet on a phone
 - **P3-09 — Packages for arm64 Linux: done** (owner, 2026-12-30, for their M2 MacBook Air with Asahi Linux ALARM). Releases also build an AppImage, deb, rpm and tarball for `aarch64`, and the AUR package covers both. Released in 0.9.1 on 2026-12-30, after the owner ran a test build on that laptop. `yay` installed it there the same day, and all cards synced
 - **P3-10 — A swiped card comes back if its rating fails to save: done** (owner, 2026-12-30). On phones it stayed off the screen, and the session couldn't go on without leaving it. Desktop had the same problem until P3-02
+- **The look** (owner, 2027-01-01, from drafts). A tester said the app needs personality, and the owner agreed: only the study screen had any. The idea behind it, and what was turned down, is in DECISIONS (2027-01-01). Each item is its own PR and needs its own OK:
+  - **P3-11 — App icon: done.** Rounder cards with wider steps, easier to read when small, on every platform and on the splash screens
+  - **P3-12 — Home, heading font and wording:** todo. Today's cards as a stack with their number on it; on phones, Today is part of the top bar instead of a tile. Archivo, shipped with the app, for the app's own headlines and big numbers. "13 cards are fading, plus 20 new ones", and "You're done for today, 9 cards come back tomorrow"
+  - **P3-13 — Decks that fade:** todo. A deck's icon drifts apart as its started cards come due, and is solid when none are. The counts it needs are loaded already
+  - **P3-14 — Session summary:** todo. A stack per rating with its number on top, on the study gradient. Also fixes "You reviewed 64 cards", which counts ratings: it was 25 cards
+  - **P3-15 — Into a session and back:** todo. The top card leaves home's stack, turns over and lands as the first question; at the end it flies back. With the system's reduced-motion setting, a plain fade (a start on #168)
+  - **P3-16 — Card editor:** todo. Both sides as cards to write on, shown formatted when not being edited, with formatting buttons. Needs care on phones, where the keyboard takes half the screen
+  - Maybe later: a color and symbol per deck (needs a database, sync and backup change), and a new wordmark for the README
 - **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
 - Version `1.0.0`: bump it in a PR, then tag the merged commit; the tag builds Linux/macOS/Windows releases and uploads iOS to TestFlight
 - Smoke-test checklist on desktop and iPhone: create, study, sync, offline, backup/restore, and the same card studied offline on both devices (P2-02)

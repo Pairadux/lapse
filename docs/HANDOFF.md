@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2026-12-30 (0.9.1, then P3-10) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2027-01-01 (P3-11, the app icon) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.9.1 is the latest release** (2026-12-30): GitHub, the AUR (`lapse-appimage`) and Homebrew, from tag `v0.9.1`. It adds packages for arm64 Linux (P3-09) and room for a phone's bottom bar (P3-08) to 0.9.0, with no database or server changes. Written before tagging: check `gh release view v0.9.1`.
@@ -17,10 +17,11 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, and an iPhone. The laptop has 0.9.1 from `yay`, signed in, and all cards arrived there (2026-12-30): the first time two real devices share the account. Still to check with it: a review reaching the other device, both ways, and reviews made offline ("Not checked yet").
 
 ## Active work
-- None. P3-10 (a swiped card comes back if saving fails) is on `main` but not in 0.9.1; it matters on phones only, so it needs an Android build, with the owner's OK.
+- **The look (P3-11 to P3-16):** the owner chose it from drafts on 2027-01-01. Each item in the roadmap needs its own OK. The drafts are an interactive page, private to the owner: https://claude.ai/artifact/KnVcXkh4ATZGzR95x6uAax. Match it, and show the owner anything that has to differ.
+- P3-10 (a swiped card comes back if saving fails) and P3-11 (the new icon) are on `main` but not in 0.9.1. P3-10 matters on phones only, so it needs an Android build, with the owner's OK.
 
 ## Next step
-Whatever the owner brings: a problem, a feature, or a question. Otherwise:
+Whatever the owner brings: a problem, a feature, or a question. Otherwise P3-12, the next part of the look, once the owner says so, and:
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
 3. If the owner asks what to build, their order is in the roadmap, After 1.0. Letting testers change their password in the app is small and useful now. The Engineering list is open too. Each item needs the owner's OK.
