@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- The cards of icon-other.svg in a gradient frame, for iOS and macOS. -->
+  <linearGradient id="frame" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="100" y2="0">
+    <stop offset="0" stop-color="#8b5cf6"/>
+    <stop offset="1" stop-color="#f472b6"/>
+  </linearGradient>
+  <linearGradient id="cards" gradientUnits="userSpaceOnUse" x1="22" y1="79" x2="74" y2="13">
+    <stop offset="0" stop-color="#8b5cf6"/>
+    <stop offset="1" stop-color="#f472b6"/>
+  </linearGradient>
+  <rect width="100" height="100" fill="url(#frame)"/>
+  <rect x="5" y="5" width="90" height="90" rx="20" fill="#0f0f14"/>
+  <g fill="url(#cards)">
+    <rect x="35" y="27" width="47" height="63" rx="8.5" opacity=".26"/>
+    <rect x="26.5" y="18.5" width="47" height="63" rx="8.5" opacity=".55"/>
+    <rect x="18" y="10" width="47" height="63" rx="8.5"/>
+  </g>
+</svg>

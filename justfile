@@ -90,8 +90,19 @@ pub-get:
 outdated:
     flutter pub outdated
 
-# Generate launcher icons
+# Draw every app icon and splash image from assets/icons/*.svg (needs resvg)
 icons:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    draw() { resvg --width "$2" "assets/icons/$1.svg" "$3"; }
+    draw icon-other 1024 assets/icons/icon-other.png
+    draw icon-apple 1024 assets/icons/icon-apple.png
+    draw icon-other 192 android/app/src/main/res/drawable/launch_icon.png
+    draw icon-other 288 android/app/src/main/res/drawable-v21/launch_icon.png
+    splash=ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage
+    draw icon-other 192 "$splash.png"
+    draw icon-other 384 "$splash@2x.png"
+    draw icon-other 576 "$splash@3x.png"
     dart run flutter_launcher_icons
 
 # Push pending Supabase migrations to the linked project (asks to confirm)
