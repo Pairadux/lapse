@@ -23,8 +23,7 @@
 
 ## Next step
 Whatever the owner brings: a problem, a feature, or a question. Otherwise:
-0. **If #278 (the session summary) is still open,** the owner wanted to see its card-by-card animation first, on the page above. Merge it once they're happy with it.
-   **P3-15** (into a session and back) is next. The owner has seen the overview (2027-01-01) but hasn't said to start, so ask first. Nothing is built yet; `look.md` says what it meets in the code. P3-16 follows, with its own PR and OK. After each, draw the real screens at the owner's window size and on a phone, and show them next to the draft (Gotchas say how to draw a screen).
+0. **P3-15** (into a session and back) is next. The owner has seen the overview and starts it themselves in a later session (2027-01-01). Nothing is built yet; `look.md` says what it meets in the code. P3-16 follows, with its own PR and OK. After each, draw the real screens at the owner's window size and on a phone, and show them next to the draft (Gotchas say how to draw a screen).
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
 3. If the owner asks what to build, their order is in the roadmap, After 1.0. Letting testers change their password in the app is small and useful now. The Engineering list is open too. Each item needs the owner's OK.
