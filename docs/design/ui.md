@@ -33,11 +33,17 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 **Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on "Session Complete!" and after leaving the app and coming back (P2-03).
 
+## Headlines
+
+Archivo at weight 800 (`AppTheme.headline`) is for the app's own headlines and big numbers only: the strip's headline and numbers, the number on a stack, the titles "Decks", "New Card" and "Edit Card", and the summary's headline once P3-14 is built. Never for cards, deck names (also not as a page title), buttons, lists or settings (owner, 2027-01-01). It ships with the app, and its license is on the license page (`addFontLicense`).
+
 ## Home layout
 
 A strip across the top with today's state, then the decks (P3-04). `Today` (`features/study/domain/today.dart`) holds the numbers and the wording.
-- **Strip** (`TodayStrip`): what's left to study, or "You're done for today" and when the next cards are due; the Study button, which becomes "Study 20 more new cards" once done; reviews today, streak, new cards waiting; and the forecast as bars.
-- **From 1,200 px** it's one row, below that two, and the forecast needs 760 px. Below 600 px, phones above all, it's a card without the forecast that scrolls with the decks. These widths grow with the system's text size (`isWindowAtLeast`).
+- **Today's stack** (`EchoStack`, P3-12): the top card has the number of cards to study, due and new together. There are as many cards behind it as there are others to study, four at most, each 9 px further right and down. Once done, it closes up (three behind, 4 px apart) with a check on top.
+- **Wording:** "13 cards are fading" and "Plus 20 new ones"; "20 new cards to learn" when none are due; "You're done for today" and "9 cards come back tomorrow". A day with nothing due and no reviews says "Nothing to study today" instead. Errors, deleting, searching and settings stay plain.
+- **Strip** (`TodayStrip`): what's left to study, or "You're done for today" and when the next cards are due; the Study button, filled with the study gradient, which becomes an outlined "Study 20 more new cards" once done; reviews today, streak, new cards waiting; and the forecast as bars.
+- **From 1,280 px** it's one row, below that two, and the forecast needs 760 px. Below 600 px, phones above all, it looks like part of the top bar (same color, edge to edge), has no forecast, and scrolls away with the decks. So the bar on home keeps its color when something scrolls under it. These widths grow with the system's text size (`isWindowAtLeast`).
 - **Decks** are a table (`DeckTableRow`): cards started, to study, next review. Phones keep `DeckCard`. Sub-decks on a deck's page are `DeckCard`s everywhere.
 
 ## Deck detail layout
@@ -58,4 +64,4 @@ Custom title bar via `window_manager` + `modern_titlebar_buttons` on Linux and W
 
 - **Tooltips** are suppressed globally.
 - **Reduced motion** (planned) should default to `MediaQuery.disableAnimations`: crossfade instead of 3D flip, instant dismiss, snap instead of animate.
-- **AppBar scroll-under tint:** M3's default tint is kept. Disable with `scrolledUnderElevation: 0` in `AppBarTheme` if it starts to bother.
+- **AppBar scroll-under tint:** M3's default tint is kept, except on home (see Home layout). Disable with `scrolledUnderElevation: 0` in `AppBarTheme` if it starts to bother.
