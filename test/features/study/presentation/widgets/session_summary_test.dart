@@ -139,21 +139,50 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the stacks drop in, or only fade in with reduced motion', (
+  testWidgets('each stack is dealt card by card, the numbered one last', (
     tester,
   ) async {
-    double top() => tester.getTopLeft(find.text('Again')).dy;
+    await pump(tester, recap([4000, 10, 26, 12]));
+    List<double> dropsOf(String label) => [
+      for (final drop
+          in tester
+              .widget<EchoStack>(
+                find.ancestor(
+                  of: find.text(label),
+                  matching: find.byType(EchoStack),
+                ),
+              )
+              .drops)
+        drop.value,
+    ];
+    final number = find.text('4,000');
+    final top = tester.getTopLeft(number).dy;
 
-    await pump(tester, recap([1, 0, 4, 0]));
-    final start = top();
-    await tester.pumpAndSettle();
-    expect(top(), greaterThan(start));
+    // The stack's own cards start 25 ms apart, and the next stack's first one
+    // together with this one's last.
+    await tester.pump(const Duration(milliseconds: 90));
+    final [numbered, ...behind] = dropsOf('Again');
+    expect(numbered, 0);
+    expect(behind, everyElement(greaterThan(0)));
+    expect(behind, [...behind]..sort(), reason: 'the lowest card is ahead');
+    expect(dropsOf('Hard'), everyElement(0));
 
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(dropsOf('Again').first, greaterThan(0));
+    expect(dropsOf('Hard').last, greaterThan(0));
+    expect(tester.getTopLeft(number).dy, greaterThan(top));
+
+    await tester.pump(const Duration(milliseconds: 560));
+    expect(tester.hasRunningAnimations, isFalse, reason: '0.7 s altogether');
+    expect(dropsOf('Easy'), everyElement(1));
+  });
+
+  testWidgets('nothing drops with reduced motion', (tester) async {
     await pump(tester, recap([1, 0, 4, 0]), reduceMotion: true);
-    final fading = top();
+    final top = tester.getTopLeft(find.text('Again')).dy;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(top(), fading);
+    expect(tester.getTopLeft(find.text('Again')).dy, top);
     expect(tester.hasRunningAnimations, isFalse);
   });
 }

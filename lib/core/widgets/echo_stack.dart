@@ -31,6 +31,10 @@ class EchoStack extends StatelessWidget {
   /// How solid the top card is.
   final double opacity;
   final double fade;
+
+  /// How far each card has dropped onto the stack, from 0 to 1, starting with
+  /// the top card. Empty once they're all in place.
+  final List<Animation<double>> drops;
   final Widget? child;
 
   const EchoStack({
@@ -42,6 +46,7 @@ class EchoStack extends StatelessWidget {
     required this.fill,
     this.opacity = 1,
     this.fade = defaultFade,
+    this.drops = const [],
     this.child,
   });
 
@@ -60,6 +65,7 @@ class EchoStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(drops.isEmpty || drops.length == count);
     final cardSize = cardSizeOf(cardWidth, isSideways: isSideways);
     final depth = step * (count - 1);
     return CustomPaint(
@@ -72,17 +78,33 @@ class EchoStack extends StatelessWidget {
         fills: [
           for (var i = 0; i < count; i++) fill.scale(opacity * pow(fade, i)),
         ],
+        drops: drops,
       ),
       child: Padding(
         padding: EdgeInsets.only(right: depth, bottom: depth),
         child: SizedBox.fromSize(
           size: cardSize,
-          child: Center(child: child),
+          child: Center(
+            child: drops.isEmpty ? child : _dropWithTopCard(cardSize, child),
+          ),
         ),
       ),
     );
   }
+
+  Widget _dropWithTopCard(Size card, Widget? child) => AnimatedBuilder(
+    animation: drops.first,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(0, -_dropHeight(card) * (1 - drops.first.value)),
+      child: Opacity(opacity: drops.first.value, child: child),
+    ),
+    child: child,
+  );
 }
+
+/// How far above its place a card starts to drop: twice its height, so it
+/// starts well clear of the stack.
+double _dropHeight(Size card) => card.height * 2;
 
 class _EchoPainter extends CustomPainter {
   final RRect card;
@@ -90,32 +112,52 @@ class _EchoPainter extends CustomPainter {
 
   /// Of each card, from the front.
   final List<Gradient> fills;
+  final List<Animation<double>> drops;
 
-  const _EchoPainter({
+  _EchoPainter({
     required this.card,
     required this.step,
     required this.fills,
-  });
+    required this.drops,
+  }) : super(repaint: Listenable.merge(drops));
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Each card replaces what it covers instead of blending with it, so the
-    // cards don't show through each other, but what's below the stack does.
-    canvas.saveLayer(Offset.zero & size, Paint());
+    final dropHeight = drops.isEmpty ? 0.0 : _dropHeight(card.outerRect.size);
+    canvas.saveLayer(
+      Rect.fromLTRB(0, -dropHeight, size.width, size.height),
+      Paint(),
+    );
     for (var i = fills.length - 1; i >= 0; i--) {
-      final shape = card.shift(Offset(step * i, step * i));
-      canvas.drawRRect(
-        shape,
-        Paint()
-          ..blendMode = BlendMode.src
-          // Far smaller than the gradients that need a GradientBox.
-          ..shader = fills[i].createShader(shape.outerRect),
+      final arrived = drops.isEmpty ? 1.0 : drops[i].value;
+      final shape = card.shift(
+        Offset(step * i, step * i - dropHeight * (1 - arrived)),
       );
+      // Each card replaces what it covers instead of blending with it, so the
+      // cards don't show through each other, but what's below the stack does.
+      // While a card drops, it only does so as far as it has arrived.
+      canvas
+        ..drawRRect(
+          shape,
+          Paint()
+            ..blendMode = BlendMode.dstOut
+            ..color = Color.fromRGBO(0, 0, 0, arrived),
+        )
+        ..drawRRect(
+          shape,
+          Paint()
+            ..blendMode = BlendMode.plus
+            // Far smaller than the gradients that need a GradientBox.
+            ..shader = fills[i].scale(arrived).createShader(shape.outerRect),
+        );
     }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_EchoPainter old) =>
-      old.card != card || old.step != step || !listEquals(old.fills, fills);
+      old.card != card ||
+      old.step != step ||
+      !listEquals(old.fills, fills) ||
+      !listEquals(old.drops, drops);
 }

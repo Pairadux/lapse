@@ -37,4 +37,38 @@ void main() {
     expect(alphaAt(65, 50), closeTo(255 * fade, 1));
     expect(alphaAt(75, 50), closeTo(255 * fade * fade, 1));
   });
+
+  testWidgets('a card that has yet to drop leaves the ones below to see', (
+    tester,
+  ) async {
+    const white = Color(0xFFFFFFFF);
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 160),
+          child: RepaintBoundary(
+            key: key,
+            child: const EchoStack(
+              cardWidth: 60,
+              count: 2,
+              step: 10,
+              fill: LinearGradient(colors: [white, white]),
+              drops: [AlwaysStoppedAnimation(0), kAlwaysCompleteAnimation],
+            ),
+          ),
+        ),
+      ),
+    );
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final pixels = await tester.runAsync(
+      () async => (await boundary.toImage()).toByteData(),
+    );
+    // The top card hasn't started, so the one below shows where it will lie.
+    expect(
+      pixels!.getUint8((50 * 70 + 30) * 4 + 3),
+      closeTo(255 * EchoStack.defaultFade, 1),
+    );
+  });
 }
