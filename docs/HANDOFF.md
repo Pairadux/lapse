@@ -29,7 +29,7 @@
 
 **In this order, and no app code for it before the owner has picked a draft:**
 1. Discuss how it should work: done, see below.
-2. Draw drafts the owner can click through on a private page, to see how it would look *and feel*: phone first, desktop next to it, a few different ideas, and say which one you'd pick.
+2. Draw drafts the owner can click through: done (2027-01-02), **waiting for the owner's pick.** https://claude.ai/artifact/3i3RcWm7u7butQ5iRPk4rG has three tutorials for phones (a tiny study session, one card swiped all four ways, one page to read), the **?** overlay, the end with starter decks, and two ways to offer the tour on desktop. The agent's picks: the tiny session, a quiet line on the empty home, and first words in a few languages.
 3. Build the chosen one.
 
 **What a new user gets today** (read in the code, 2027-01-02):
