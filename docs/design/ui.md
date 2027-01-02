@@ -74,6 +74,13 @@ You write on the card itself (P3-16, `CardFormScreen`). The side you're in shows
 - **After "Save & Add Another",** a picture of the card shrinks onto a small stack next to "3 cards added" (`AddedCards`, 300 ms), while the next card can be written already. With reduced motion, only the count changes.
 - **The card type button** at the right of the top bar is a placeholder: only Basic can be picked, and nothing is stored (`CardTypeButton`).
 
+## Menu
+
+`AppDrawer` slides in from the left on home (P3-20).
+- **Width:** 220 px, like the Settings sidebar (`Spacing.sidebarWidth`), plus a notch on that side. The wordmark spans it between margins of 16 px, so it shares both edges with the entries, and the icons stand right below the menu button.
+- **Entries** (`DrawerItem`) are as tall as a button and light up like the Settings sidebar's: 12% violet, with a brighter icon under the mouse.
+- **Groups** are kept apart by a gray line that fades out to the right.
+
 ## Naming a deck
 
 `DeckNameDialog` creates and renames decks everywhere (P3-18). For a sub-deck, its title says where it goes: "New deck in Japanese".
@@ -96,6 +103,7 @@ Custom title bar via `window_manager` + `modern_titlebar_buttons` on Linux and W
 
 ## Small decisions
 
+- **The plus button stays in place** when a keyboard opens, and is behind it meanwhile (`resizeToAvoidBottomInset: false` on home and the deck page, P3-20).
 - **Dialogs** are 280 to 560 px wide, Material's limits, set in the theme.
 - **Tooltips** are suppressed globally.
 - **Reduced motion:** ask `prefersReducedMotion`, as iPhones report it apart from Android and Linux. The summary and the flight into a session follow it. Still planned: crossfade instead of the 3D flip, and instant dismiss.

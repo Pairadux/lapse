@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-02 — The menu's look, and a plus button that stays put (P3-20)
+- **Decision** (owner, 2027-01-02, from four drafts): the drawer stays a plain panel, with the wordmark from margin to margin, and it's only as wide as the Settings sidebar. In the first draft the logo sat in a 304 px panel and "just looks like it's there" (owner).
+- **Turned down:** the menu as a card with two echoes behind it (a little too much, and sliding in would look wrong), a second line under each entry, and a small menu below the button on desktop, which would have made two menus.
+- **The lines between groups fade out** (the owner asked for a subtle gradient). They're gray, as violet to pink marks where studying starts or ends.
+- **The plus button doesn't rise with the keyboard** (owner). Flutter counts the phone's bottom bar as 0 px tall while any of the keyboard shows, so the button followed it down below the bar, then jumped up. Home and the deck page no longer resize for the keyboard; the deck page's contents still end above it, for its search. The button is behind the keyboard meanwhile.
+
 ## 2027-01-02 — The share sheet comes from the middle of the screen (P3-19)
 - **Why not from the button that was tapped:** iOS needs a position, but only an iPad shows the sheet next to it. Export and backup share one place that opens the sheet (`shareFile`), which would need the button's position passed through both flows. Worth it only if Lapse is made for iPads.
 
