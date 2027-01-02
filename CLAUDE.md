@@ -33,7 +33,7 @@ Gates:
 
 ### 3. Branch
 - Never commit directly to `main`.
-- One branch per work unit (one roadmap item), cut from an up-to-date `main`:
+- Batch related roadmap items into one branch and PR, each item in its own commits, so there are fewer CI runs and merges to wait for (owner, 2027-01-02). Keep apart what should be released or undone on its own. Cut the branch from an up-to-date `main`:
   `git switch main && git pull --ff-only && git switch -c <type>/<slug>`
 - Name: `<type>/<short-kebab-slug>`, e.g. `fix/study-back-gesture`, `feat/new-card-limit`, `chore/material-ui-migration`.
 - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `ci`.
