@@ -23,6 +23,7 @@ Memories fade, and studying makes them solid again. The logo's fading echoes sta
 - White text on `AppColors.secondary` itself is too faint to read. Use the two gradients above under white text.
 - **The stack is one widget,** `EchoStack` (`core/widgets/echo_stack.dart`), used by home, the deck icons and the session summary. It follows the app icon: a 3:4 card with corners of 18% of its width, and each card 62% as solid as the one above, without showing through. That replaces the lists of opacities from the drafts. `DashedOutline` (`core/widgets/dashed_outline.dart`) draws a card that isn't there.
 - **Archivo** is `AppTheme.headline`; `ui.md` says where it's used.
+- **The one big moment** is the burst at the end of the tutorial (`CardBurst`, P3-21): the rating colors fill the whole screen, once, for those who went through it. The owner wanted it colorful and special. Everywhere else, motion stays small.
 - **Reduced motion:** ask `prefersReducedMotion` (`core/utils/reduced_motion.dart`). Every animation then becomes a plain fade of 150 ms, or nothing.
 
 ## P3-17 — Wordmark (built)

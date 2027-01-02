@@ -2,6 +2,14 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-02 — The tutorial, as chosen from the drafts (P3-21)
+- **Decision** (owner, 2027-01-02): the five-card session, "by far the best pick". Turned down: one card swiped all four ways, and one page to read.
+- **A burst of color at the end,** so that finishing feels special (owner), but never after Skip.
+- **Desktop offers the tour with a card on the empty home,** not with a line of text below the button: the owner tends to skip small text and would have missed it.
+- **Starter decks are first words in five languages.** The owner asked for the five most popular on Anki, which doesn't publish numbers. These are the top five after English in Duolingo's 2023 report: Spanish, French, German, Japanese, Korean. English is left out, as the answers are in English.
+- **No deck about Lapse itself:** it would quiz people about the app for months.
+- **The tutorial has its own small session** instead of `StudySessionScreen`, which reads and writes the database and pauses sync. Both use the same card, swipe, stack and button widgets.
+
 ## 2027-01-02 — The tutorial's outline (P3-21)
 - **On phones, it starts by itself at the first launch** (owner). A small **?** on the study screen opens an overlay with the four swipes, for when someone has forgotten them.
 - **On desktop, only an offer** (owner): something small that asks whether you'd like a tour, never a tutorial that opens by itself. The owner doesn't like being handed one in a desktop app.

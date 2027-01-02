@@ -23,6 +23,8 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 - Long text shrinks until the card doesn't scroll, from the normal 24 px down to 15 px (`ShrinkTextToFit`). Text that is already smaller, such as code, keeps its size (P2-10).
 - A card too long even for that scrolls. Up at its end is still Easy, and down at its top is still Hard; left and right work from anywhere; a swipe that starts anywhere else only scrolls, even past the edge (`SwipeFromScrollEdge`).
 
+- **A ? in the top bar** opens `SwipeHelp`: a card that covers the one being studied, with each rating on the side it's swiped to. It's solid, as anything shining through looked wrong (owner), and a tap or system back closes it (P3-21).
+
 **Desktop:** Space flips, either way, and 1–4 rate, plus a button row. As on phones, rating needs one look at the answer first. The card slides off-screen on rate.
 - The card is at most 820 × 520, in the middle of the window, with the rating buttons right below it, each showing its key (P3-02).
 - Its text is 60 px for a word, smaller for a sentence, and the normal 24 px for anything longer: the largest size that takes at most a quarter of the card's height (`CardTextSize.desktop`). Headings and code grow in proportion. A card too long even at 24 px scrolls.
@@ -48,9 +50,19 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 **Undo:** single-level. Every rating is written to the database at once, and undo writes the card back as it was and deletes the review. It works while the study screen is open, including on the summary and after leaving the app and coming back (P2-03).
 
+## Tutorial
+
+`TutorialScreen` (P3-21) explains the app with five cards that are turned over and rated like real ones (`TutorialStep.all`, `TutorialSession`). Nothing is saved.
+- **Each card leaves only with the rating it's about.** A swipe to another side slides it back. The card rated Again comes back at the end, as it would in a session, and can be rated any way.
+- **When:** phones open it at the first launch. Desktop only offers it, with a card on the empty home (`TourOffer`). Only someone without decks gets either, until they finish it, skip it or say no (`tutorialOfferProvider`, kept per device). Settings → About → How Lapse works opens it at any time.
+- **It ends with the ways to get cards** (`GettingStarted`): starter decks, a deck of your own, or an import. It goes home once there are cards. "Not now" goes back to where the tutorial was started.
+- **Starter decks** are in `assets/starter_decks.json`, in the app's import format, and are written by the importer: ordinary decks, and no card is added twice. Five languages with ten first words each. Japanese and Korean have the pronunciation on the back.
+- **The burst** (`CardBurst`, 1.4 s): the four cards fly back in from the sides they were swiped to (300 ms each, 100 ms apart) and land as a stack. Then they grow past the screen from the lowest up (600 ms each, 50 ms apart, `easeInOutCubic`). That's close enough for all four colors to show at once as rings, like the logo's echoes, instead of filling the screen one after another. The next page opens out of the top card.
+- **Skipping gets a plain 150 ms fade** (owner: the burst would annoy someone who wants to get into the app), and so does reduced motion.
+
 ## Headlines
 
-Archivo at weight 800 (`AppTheme.headline`) is for the app's own headlines and big numbers only: the strip's headline and numbers, the number on a stack, the titles "Decks", "New Card" and "Edit Card", and the summary's headline and numbers. Never for cards, deck names (also not as a page title), buttons, lists or settings (owner, 2027-01-01). It ships with the app, and its license is on the license page (`addFontLicense`).
+Archivo at weight 800 (`AppTheme.headline`) is for the app's own headlines and big numbers only: the strip's headline and numbers, the number on a stack, the titles "Decks", "New Card" and "Edit Card", "What do you want to remember?", and the summary's headline and numbers. Never for cards, deck names (also not as a page title), buttons, lists or settings (owner, 2027-01-01). It ships with the app, and its license is on the license page (`addFontLicense`).
 
 ## Home layout
 
