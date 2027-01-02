@@ -36,6 +36,7 @@ import 'package:lapse/features/study/presentation/widgets/rating_buttons.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
 import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
 import 'package:lapse/features/study/presentation/widgets/slide_away.dart';
+import 'package:lapse/features/study/presentation/widgets/swipe_help.dart';
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
@@ -208,6 +209,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   bool _furiganaShown = false;
   final Set<String> _graduatedCardIds = {};
 
+  /// Whether [SwipeHelp] covers the card.
+  bool _showsSwipeHelp = false;
+
   // Debug panel state
   bool _showDebugPanel = false;
   final List<_ReviewLogEntry> _reviewLog = [];
@@ -320,6 +324,8 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     });
   }
 
+  void _toggleSwipeHelp() => setState(() => _showsSwipeHelp = !_showsSwipeHelp);
+
   /// Whether there's hidden furigana to look at before turning the card over.
   bool get _canPeek =>
       _hideFurigana &&
@@ -367,6 +373,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   /// Android back gesture). Asks for confirmation while cards remain.
   Future<void> _requestExit() async {
     if (_isExiting) return;
+    if (_showsSwipeHelp) return _toggleSwipeHelp();
     if (!_isSessionComplete && !await _confirmEndSession()) return;
     await _finishAndPop();
   }
@@ -550,6 +557,12 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
             tooltip: 'Edit card',
             onPressed: _isSessionComplete ? null : _editCard,
           ),
+          if (_isTouch)
+            IconButton(
+              icon: const Icon(Icons.help_outline),
+              tooltip: 'How to swipe',
+              onPressed: _isSessionComplete ? null : _toggleSwipeHelp,
+            ),
           // Disabled after use — only one level of undo is supported.
           IconButton(
             icon: const Icon(Icons.undo),
@@ -889,7 +902,20 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
           child: _isTouch
               ? Padding(
                   padding: const EdgeInsets.all(Spacing.md),
-                  child: _buildCardStack(),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    // A card being swiped leaves this area.
+                    clipBehavior: Clip.none,
+                    children: [
+                      _buildCardStack(),
+                      AnimatedSwitcher(
+                        duration: Durations.short3,
+                        child: _showsSwipeHelp
+                            ? SwipeHelp(onClose: _toggleSwipeHelp)
+                            : null,
+                      ),
+                    ],
+                  ),
                 )
               : _buildDesktopCard(),
         ),
