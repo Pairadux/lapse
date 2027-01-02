@@ -5,6 +5,10 @@ Append-only log, newest first. Each entry: date, the decision, and why. Never re
 ## 2027-01-02 — The share sheet comes from the middle of the screen (P3-19)
 - **Why not from the button that was tapped:** iOS needs a position, but only an iPad shows the sheet next to it. Export and backup share one place that opens the sheet (`shareFile`), which would need the button's position passed through both flows. Worth it only if Lapse is made for iPads.
 
+## 2027-01-02 — iPhone builds from a Mac, before Apple enrollment (P1-11)
+- **Decision** (owner, 2027-01-02): install Lapse on the owner's iPhone from their Mac with a free Apple account, so the phone checks don't wait for enrollment. TestFlight stays the goal for 1.0 and for testers, as these builds stop opening after 7 days.
+- **Flutter's changes to the iOS project are kept:** iOS 15 as the minimum instead of 13, and every plugin except `share_plus` through Swift Package Manager. Flutter 3.50 makes them on every local build, so leaving them out would bring them back each time.
+
 ## 2027-01-01 — A dialog asks for a deck's name (P3-18)
 - **Decision** (owner, 2027-01-01, from three drafts): a small dialog for new decks and for renaming, on every screen size, instead of a page for a single field.
 - **Turned down:** naming the deck right in the list, which the owner liked best for its looks. It needs a version each for the table, the phone's cards, a page without decks, and a deck's own page. A sheet on phones would have made two layouts for one field.
