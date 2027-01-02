@@ -30,6 +30,7 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/providers/deck_detail_state.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
+import 'package:lapse/features/decks/presentation/widgets/deck_name_dialog.dart';
 import 'package:lapse/features/decks/presentation/widgets/study_summary_row.dart';
 import 'package:lapse/features/study/presentation/start_study.dart';
 
@@ -173,8 +174,8 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   Future<void> _handleDeckContextAction(Deck deck, DeckAction action) async {
     try {
       switch (action) {
-        case DeckAction.edit:
-          context.push(Routes.deckEditPath(deck.deckId), extra: deck);
+        case DeckAction.rename:
+          await DeckNameDialog.rename(context, deck);
           break;
         case DeckAction.delete:
           final confirmed = await ConfirmDialog.show(
@@ -346,10 +347,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: deck == null
                       ? null
-                      : () => context.push(
-                          Routes.deckEditPath(widget.deckId),
-                          extra: deck,
-                        ),
+                      : () => DeckNameDialog.rename(context, deck),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
@@ -358,7 +356,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
               ],
             ),
       body: body,
-      floatingActionButton: selecting
+      floatingActionButton: selecting || deck == null
           ? null
           : SpeedDialFab(
               actions: [
@@ -371,8 +369,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                 SpeedDialAction(
                   icon: Icons.folder_outlined,
                   label: 'New Deck',
-                  onPressed: () =>
-                      context.push(Routes.deckNew, extra: widget.deckId),
+                  onPressed: () => DeckNameDialog.create(context, parent: deck),
                 ),
               ],
             ),

@@ -39,6 +39,8 @@ final _child = Deck.create(deckName: 'Verbs', parentId: _deck.deckId);
 /// One deck with a sub-deck. Its [due] count changes as time passes, and
 /// [unstarted] cards were never studied.
 class _FakeDeckRepository extends DeckRepository {
+  Deck deck = _deck;
+  final List<Deck> created = [];
   int due = 0;
   int cards = 3;
   int unstarted = 0;
@@ -52,7 +54,26 @@ class _FakeDeckRepository extends DeckRepository {
   Future<void> delete(String deckId) async => deleted.add(deckId);
 
   @override
-  Future<Deck?> getById(String deckId) async => _deck;
+  Future<bool> nameExistsAtLevel({
+    required String name,
+    String? parentId,
+    String? excludeDeckId,
+  }) async => false;
+
+  @override
+  Future<Deck> create(Deck deck, {Transaction? txn}) async {
+    created.add(deck);
+    return deck;
+  }
+
+  @override
+  Future<bool> rename(String deckId, String name) async {
+    deck = deck.copyWith(deckName: name);
+    return true;
+  }
+
+  @override
+  Future<Deck?> getById(String deckId) async => deck;
 
   @override
   Future<List<Deck>> getAll() async => [_deck, _child];
@@ -70,13 +91,16 @@ class _FakeDeckRepository extends DeckRepository {
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async => [
     if (parentId == null && !deleted.contains(_deck.deckId))
       DeckWithCounts(
-        deck: _deck,
+        deck: deck,
         cardCount: cards,
         dueCount: due,
         newCount: unstarted,
       ),
     if (parentId == _deck.deckId && !deleted.contains(_child.deckId))
       DeckWithCounts(deck: _child, cardCount: 0, dueCount: 0, newCount: 0),
+    for (final deck in created)
+      if (deck.parentId == parentId)
+        DeckWithCounts(deck: deck, cardCount: 0, dueCount: 0, newCount: 0),
   ];
 
   @override
@@ -322,6 +346,53 @@ void main() {
     await _openDeck(tester);
 
     expect(find.textContaining('2 due'), findsOneWidget);
+  });
+
+  testWidgets('a new deck appears where it was created', (tester) async {
+    await _pumpDeckList(tester);
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'French');
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    expect(find.text('French'), findsOneWidget);
+
+    await _openDeck(tester);
+    expect(find.text('French'), findsNothing);
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.folder_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('New deck in Spanish'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Nouns');
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouns'), findsOneWidget);
+  });
+
+  testWidgets('a renamed deck has its new name on its page and on home', (
+    tester,
+  ) async {
+    await _pumpDeckList(tester);
+    await _openDeck(tester);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Español');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Español'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Español'), findsOneWidget);
+
+    await tester.longPress(find.text('Español'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Castellano');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Castellano'), findsOneWidget);
   });
 
   testWidgets('home warns about a sync problem and leads to Settings', (

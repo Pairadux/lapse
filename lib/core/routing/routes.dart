@@ -4,9 +4,7 @@ abstract class Routes {
   static const devSupabase = '/dev/supabase';
   static const settings = '/settings';
   static const stats = '/stats';
-  static const deckNew = '/deck/new';
   static const deck = '/deck/:deckId';
-  static const deckEdit = '/deck/:deckId/edit';
   static const cardNew = '/deck/:deckId/card/new';
   static const card = '/deck/:deckId/card/:cardId';
   static const study = '/deck/:deckId/study';
@@ -18,7 +16,6 @@ abstract class Routes {
   static const studyingParam = 'studying';
 
   static String deckPath(String deckId) => '/deck/$deckId';
-  static String deckEditPath(String deckId) => '/deck/$deckId/edit';
   static String cardNewPath(String deckId) => '/deck/$deckId/card/new';
 
   /// The card editor. While [studying], it doesn't confirm a save.
