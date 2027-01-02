@@ -18,14 +18,19 @@ class DeckNameDialog extends ConsumerStatefulWidget {
 
   const DeckNameDialog._({this.deck, this.parent});
 
-  static Future<void> create(BuildContext context, {Deck? parent}) =>
+  /// Returns whether a deck was created.
+  static Future<bool> create(BuildContext context, {Deck? parent}) =>
       _show(context, DeckNameDialog._(parent: parent));
 
-  static Future<void> rename(BuildContext context, Deck deck) =>
+  /// Returns whether the deck was renamed.
+  static Future<bool> rename(BuildContext context, Deck deck) =>
       _show(context, DeckNameDialog._(deck: deck));
 
-  static Future<void> _show(BuildContext context, DeckNameDialog dialog) =>
-      showDialog<void>(context: context, builder: (_) => dialog);
+  static Future<bool> _show(
+    BuildContext context,
+    DeckNameDialog dialog,
+  ) async =>
+      await showDialog<bool>(context: context, builder: (_) => dialog) ?? false;
 
   @override
   ConsumerState<DeckNameDialog> createState() => _DeckNameDialogState();
@@ -72,7 +77,7 @@ class _DeckNameDialogState extends ConsumerState<DeckNameDialog> {
     }
     if (!mounted) return;
     if (problem == null) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
       return;
     }
     setState(() {

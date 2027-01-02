@@ -141,6 +141,41 @@ void main() {
     expect(prefs.getBool('cards.hide_furigana'), isTrue);
   });
 
+  testWidgets('opens the tutorial', (tester) async {
+    tester.view.physicalSize = const Size(600, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          syncServiceProvider.overrideWith(_FakeSyncServiceNotifier.new),
+          syncRejectionsProvider.overrideWith((ref) async => []),
+        ],
+        child: MaterialApp.router(
+          routerConfig: GoRouter(
+            initialLocation: Routes.settings,
+            routes: [
+              GoRoute(
+                path: Routes.settings,
+                builder: (_, _) => const SettingsScreen(),
+              ),
+              GoRoute(
+                path: Routes.tutorial,
+                builder: (_, _) => const Scaffold(body: Text('The tutorial')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('How Lapse works'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('The tutorial'), findsOneWidget);
+  });
+
   testWidgets('shows only sections with working controls', (tester) async {
     await pumpSettings(tester);
 

@@ -11,6 +11,8 @@ import 'package:lapse/features/settings/presentation/screens/settings_screen.dar
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/screens/review_stats_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_flight.dart';
+import 'package:lapse/features/tutorial/presentation/screens/starter_decks_screen.dart';
+import 'package:lapse/features/tutorial/presentation/screens/tutorial_screen.dart';
 import '../supabase/supabase_dev_screen.dart';
 import '../widgets/debug_widget_screen.dart';
 import 'auth_notifier.dart';
@@ -20,8 +22,9 @@ import 'routes.dart';
 
 final _authNotifier = AuthNotifier();
 
-final appRouter = GoRouter(
-  initialLocation: Routes.home,
+/// The app's router, opening [initialLocation] first.
+GoRouter createAppRouter({String initialLocation = Routes.home}) => GoRouter(
+  initialLocation: initialLocation,
   observers: [routeObserver],
   refreshListenable: _authNotifier,
   redirect: (context, state) {
@@ -75,6 +78,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.importCards,
       pageBuilder: (context, state) => buildPage(state, const ImportScreen()),
+    ),
+    GoRoute(
+      path: Routes.tutorial,
+      pageBuilder: (context, state) => buildPage(state, const TutorialScreen()),
+    ),
+    GoRoute(
+      path: Routes.starterDecks,
+      pageBuilder: (context, state) =>
+          buildPage(state, const StarterDecksScreen()),
     ),
     GoRoute(
       path: Routes.deck,

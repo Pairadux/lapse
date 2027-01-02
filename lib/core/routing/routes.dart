@@ -11,6 +11,8 @@ abstract class Routes {
   static const studyAll = '/study';
   static const cardBrowser = '/cards';
   static const importCards = '/import';
+  static const tutorial = '/tutorial';
+  static const starterDecks = '/starter-decks';
 
   /// The query parameter behind [cardPath]'s `studying`.
   static const studyingParam = 'studying';

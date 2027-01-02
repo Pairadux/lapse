@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lapse/core/routing/page_transitions.dart' show isDesktop;
 import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/app_colors.dart';
 import 'package:lapse/core/theme/app_theme.dart';
@@ -29,6 +30,8 @@ import 'package:lapse/features/decks/presentation/widgets/empty_deck_state.dart'
 import 'package:lapse/features/decks/presentation/widgets/today_stack.dart';
 import 'package:lapse/features/decks/presentation/widgets/today_strip.dart';
 import 'package:lapse/features/study/presentation/start_study.dart';
+import 'package:lapse/features/tutorial/presentation/providers/tutorial_offer_provider.dart';
+import 'package:lapse/features/tutorial/presentation/widgets/tour_offer.dart';
 
 class DeckListScreen extends ConsumerWidget {
   const DeckListScreen({super.key});
@@ -112,9 +115,7 @@ class _HomeContentsState extends ConsumerState<_HomeContents> {
   Widget build(BuildContext context) {
     final home = widget.home;
     final decks = home.list.decks;
-    if (decks.isEmpty) {
-      return EmptyDeckState(onCreateDeck: () => DeckNameDialog.create(context));
-    }
+    if (decks.isEmpty) return _buildEmpty(context);
 
     final strip = TodayStrip(
       today: home.today,
@@ -133,6 +134,37 @@ class _HomeContentsState extends ConsumerState<_HomeContents> {
       );
     }
     return _buildDecks(context, ref, decks, asTable: false, top: strip);
+  }
+
+  Widget _buildEmpty(BuildContext context) {
+    final empty = EmptyDeckState(
+      onCreateDeck: () => DeckNameDialog.create(context),
+    );
+    // Phones have opened the tutorial already.
+    final offersTour =
+        isDesktop && (ref.watch(tutorialOfferProvider).value ?? false);
+    if (!offersTour) return empty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Center(child: SingleChildScrollView(child: empty)),
+        ),
+        Padding(
+          // Beside the plus button.
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.lg,
+            Spacing.lg,
+            56 + 2 * Spacing.lg,
+            Spacing.lg,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: const TourOffer(),
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _studyAll(

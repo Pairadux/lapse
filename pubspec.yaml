@@ -93,6 +93,8 @@ flutter:
     - assets/icons/icon-other.png
     # The wordmark at the top of the app drawer.
     - assets/LapseLogo.png
+    # What the tutorial's starter decks hold, in the app's import format.
+    - assets/starter_decks.json
     # Archivo's license, shown under Settings → About (addFontLicense).
     - assets/fonts/OFL.txt
 

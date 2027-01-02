@@ -28,6 +28,7 @@ import 'package:lapse/features/decks/presentation/widgets/due_badge.dart';
 import 'package:lapse/features/decks/presentation/widgets/today_strip.dart';
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/presentation/providers/new_card_limit_provider.dart';
+import 'package:lapse/features/tutorial/presentation/widgets/tour_offer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
@@ -42,6 +43,9 @@ final _child = Deck.create(deckName: 'Verbs', parentId: _deck.deckId);
 class _FakeDeckRepository extends DeckRepository {
   Deck deck = _deck;
   final List<Deck> created = [];
+
+  /// Whether nobody has made a deck yet.
+  bool isEmpty = false;
   int due = 0;
   int cards = 3;
   int unstarted = 0;
@@ -80,7 +84,7 @@ class _FakeDeckRepository extends DeckRepository {
   }
 
   @override
-  Future<List<Deck>> getAll() async => [_deck, _child];
+  Future<List<Deck>> getAll() async => isEmpty ? [] : [_deck, _child];
 
   @override
   Future<List<Deck>> getAncestors(String deckId) async => [
@@ -95,7 +99,7 @@ class _FakeDeckRepository extends DeckRepository {
 
   @override
   Future<List<DeckWithCounts>> getDecksWithCounts({String? parentId}) async => [
-    if (parentId == null && !deleted.contains(_deck.deckId))
+    if (parentId == null && !isEmpty && !deleted.contains(_deck.deckId))
       DeckWithCounts(
         deck: deck,
         cardCount: cards,
@@ -247,12 +251,14 @@ Future<_Harness> _pumpDeckList(
   WidgetTester tester, {
   int cards = 3,
   int unstarted = 0,
+  bool isEmpty = false,
   String? syncProblem,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final deckRepo = _FakeDeckRepository()
     ..cards = cards
-    ..unstarted = unstarted;
+    ..unstarted = unstarted
+    ..isEmpty = isEmpty;
   final reviewRepo = _FakeReviewRepository();
   final cardRepo = _FakeCardRepository(cards);
   final container = ProviderContainer(
@@ -303,6 +309,10 @@ Future<_Harness> _pumpDeckList(
         path: Routes.settings,
         builder: (_, _) => const Scaffold(body: Text('Settings')),
       ),
+      GoRoute(
+        path: Routes.tutorial,
+        builder: (_, _) => const Scaffold(body: Text('The tutorial')),
+      ),
     ],
   );
   await tester.pumpWidget(
@@ -341,6 +351,50 @@ Future<void> _scrollToSecondPage(WidgetTester tester) async {
 }
 
 void main() {
+  group('the tour on desktop', () {
+    testWidgets('is offered to someone without decks', (tester) async {
+      await _pumpDeckList(tester, isEmpty: true);
+
+      await tester.tap(find.text('Take the tour'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('The tutorial'), findsOneWidget);
+    });
+
+    testWidgets('stays away once turned down', (tester) async {
+      await _pumpDeckList(tester, isEmpty: true);
+
+      await tester.tap(find.text('No thanks'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TourOffer), findsNothing);
+      expect(find.text('Create Deck'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('tutorial.closed'), isTrue);
+    });
+
+    testWidgets('is not offered to someone with decks', (tester) async {
+      await _pumpDeckList(tester);
+      expect(find.byType(TourOffer), findsNothing);
+    });
+
+    testWidgets('fits the smallest window', (tester) async {
+      tester.view
+        ..physicalSize = const Size(400, 460)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _pumpDeckList(tester, isEmpty: true);
+
+      expect(
+        tester
+            .getRect(find.byType(TourOffer))
+            .overlaps(tester.getRect(find.byType(FloatingActionButton))),
+        isFalse,
+      );
+    });
+  });
+
   testWidgets('a deck is counted again each time it is opened', (tester) async {
     final h = await _pumpDeckList(tester);
     await _openDeck(tester);
