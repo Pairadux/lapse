@@ -32,8 +32,10 @@ import 'package:lapse/features/study/presentation/widgets/card_flight.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
+import 'package:lapse/features/study/presentation/widgets/rating_buttons.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
 import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
+import 'package:lapse/features/study/presentation/widgets/slide_away.dart';
 import 'package:lapse/features/study/presentation/widgets/swipeable_card.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_detail_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
@@ -1027,7 +1029,7 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         // A swiped card moves itself.
         topCard: _isTouch
             ? topCard!
-            : _slideAway(topCard!, _dismissProgress.value),
+            : SlideAway(progress: _dismissProgress.value, child: topCard!),
       ),
       child: switch (widget.takeoff) {
         null => card,
@@ -1036,38 +1038,20 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
     );
   }
 
-  /// Moves [card] off to the left, fading it out.
-  Widget _slideAway(Widget card, double progress) => FractionalTranslation(
-    translation: Offset(-Curves.easeIn.transform(progress), 0),
-    child: Opacity(opacity: 1 - progress, child: card),
-  );
-
   Widget _buildRatingButtons() {
-    final baseOpacity = _answerSeen ? 1.0 : 0.3;
+    const dimmed = RatingButtons.disabledOpacity;
+    final baseOpacity = _answerSeen ? 1.0 : dimmed;
     return ValueListenableBuilder(
       valueListenable: _dismissProgress,
       builder: (context, progress, buttons) => Opacity(
         // Fade from full → dimmed as dismiss animation plays.
-        opacity: baseOpacity - (progress * (baseOpacity - 0.3)),
+        opacity: baseOpacity - (progress * (baseOpacity - dimmed)),
         child: IgnorePointer(
           ignoring: !_answerSeen || progress > 0,
           child: buttons,
         ),
       ),
-      child: Row(
-        children: [
-          for (final rating in Rating.values) ...[
-            if (rating != Rating.values.first)
-              const SizedBox(width: Spacing.sm),
-            _RatingButton(
-              label: rating.label,
-              shortcut: '${rating.value}',
-              color: rating.color,
-              onPressed: () => _dismissAndRate(rating),
-            ),
-          ],
-        ],
-      ),
+      child: RatingButtons(onRate: _dismissAndRate),
     );
   }
 
@@ -1125,54 +1109,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
       ),
     );
     return shouldExit == true;
-  }
-}
-
-class _RatingButton extends StatelessWidget {
-  final String label;
-
-  /// The key that does the same.
-  final String shortcut;
-  final Color color;
-  final VoidCallback onPressed;
-
-  const _RatingButton({
-    required this.label,
-    required this.shortcut,
-    required this.color,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: SizedBox(
-        height: 56,
-        child: ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.surface,
-            foregroundColor: color,
-            padding: EdgeInsets.zero,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              children: [
-                Text(label),
-                const SizedBox(width: Spacing.sm),
-                Text(
-                  shortcut,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
