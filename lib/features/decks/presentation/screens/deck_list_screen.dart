@@ -23,6 +23,7 @@ import 'package:lapse/features/decks/presentation/providers/deck_detail_provider
 import 'package:lapse/features/decks/presentation/providers/deck_list_provider.dart';
 import 'package:lapse/features/decks/presentation/providers/home_provider.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_card.dart';
+import 'package:lapse/features/decks/presentation/widgets/deck_name_dialog.dart';
 import 'package:lapse/features/decks/presentation/widgets/deck_table.dart';
 import 'package:lapse/features/decks/presentation/widgets/empty_deck_state.dart';
 import 'package:lapse/features/decks/presentation/widgets/today_stack.dart';
@@ -85,10 +86,7 @@ class DeckListScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'deck_list_fab',
-        onPressed: () async {
-          await context.push(Routes.deckNew);
-          ref.invalidate(deckListProvider);
-        },
+        onPressed: () => DeckNameDialog.create(context),
         child: const Icon(Icons.add),
       ),
     );
@@ -112,12 +110,7 @@ class _HomeContentsState extends ConsumerState<_HomeContents> {
     final home = widget.home;
     final decks = home.list.decks;
     if (decks.isEmpty) {
-      return EmptyDeckState(
-        onCreateDeck: () async {
-          await context.push(Routes.deckNew);
-          ref.invalidate(deckListProvider);
-        },
-      );
+      return EmptyDeckState(onCreateDeck: () => DeckNameDialog.create(context));
     }
 
     final strip = TodayStrip(
@@ -226,9 +219,8 @@ class _HomeContentsState extends ConsumerState<_HomeContents> {
   ) async {
     try {
       switch (action) {
-        case DeckAction.edit:
-          await context.push(Routes.deckEditPath(deck.deckId), extra: deck);
-          ref.invalidate(deckListProvider);
+        case DeckAction.rename:
+          await DeckNameDialog.rename(context, deck);
           break;
         case DeckAction.delete:
           final confirmed = await ConfirmDialog.show(

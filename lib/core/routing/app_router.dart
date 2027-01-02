@@ -4,7 +4,6 @@ import 'package:lapse/features/cards/domain/flashcard.dart';
 import 'package:lapse/features/cards/presentation/screens/card_form_screen.dart';
 import 'package:lapse/features/decks/domain/deck.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dart';
-import 'package:lapse/features/decks/presentation/screens/deck_form_screen.dart';
 import 'package:lapse/features/decks/presentation/screens/deck_list_screen.dart';
 import 'package:lapse/features/cards/presentation/screens/card_browser_screen.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
@@ -78,11 +77,6 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => buildPage(state, const ImportScreen()),
     ),
     GoRoute(
-      path: Routes.deckNew,
-      pageBuilder: (context, state) =>
-          buildPage(state, DeckFormScreen(parentId: state.extra as String?)),
-    ),
-    GoRoute(
       path: Routes.deck,
       pageBuilder: (context, state) {
         final deckId = state.pathParameters['deckId']!;
@@ -116,14 +110,6 @@ final appRouter = GoRouter(
         );
       },
       routes: [
-        GoRoute(
-          path: 'edit',
-          pageBuilder: (context, state) {
-            final extra = state.extra;
-            final deck = extra is Deck ? extra : null;
-            return buildPage(state, DeckFormScreen(deck: deck));
-          },
-        ),
         GoRoute(
           path: 'card/new',
           pageBuilder: (context, state) => buildPage(
