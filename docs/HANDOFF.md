@@ -2,7 +2,7 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2027-01-02 (0.10.2 released; next is the first-launch tutorial) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2027-01-02 (the tutorial and the new swipe directions are built, not released yet) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
 - **0.10.2 is the latest version:** the share sheet on the iPhone (P3-19), and the side menu's new look, a plus button that stays in place while a keyboard closes, and a + menu whose words can be tapped (P3-20). It's released from tag `v0.10.2` to GitHub, the AUR (`lapse-appimage`) and Homebrew; `gh release view v0.10.2` shows whether that's finished. The testers get an Android build of the same commit (owner, 2027-01-02); see Android below for how to check it.
@@ -20,36 +20,17 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, an iPhone, and a Mac that can build for it. The laptop has 0.9.1 from `yay`, signed in, and all cards arrived there (2026-12-30): the first time two real devices share the account. Still to check with it: a review reaching the other device, both ways, and reviews made offline ("Not checked yet").
 
 ## Active work
-- **Next: the first-launch tutorial (P3-21),** on the branch `feat/first-launch-tutorial`. That branch also has the new swipe directions (P3-22): left is Again, down is Hard. See Next step.
+- **The first-launch tutorial (P3-21) and the new swipe directions (P3-22)** are built, on the branch `feat/first-launch-tutorial`, as one PR (`gh pr list --state all` shows whether it's merged). Left is now Again and down is Hard. The drafts are at https://claude.ai/artifact/3i3RcWm7u7butQ5iRPk4rG; `docs/design/ui.md`, Tutorial, says how it works.
 - **The look (P3-11 to P3-17) is built.** `docs/design/look.md` has the idea behind it and what the owner turned down; read it before changing how something looks. Every size needs a reason (owner; DECISIONS, 2027-01-01).
 - **The owner looks at built screens on one private page:** https://claude.ai/artifact/QNf5LgpX4EWMwQKK5rcaWp ("Lapse, the new look so far"). Add each new item on top, with phone and desktop side by side, their own numbers, and the absurd case. An animation can be drawn frame by frame and shown as a WebP, at 60 frames per second.
 
 ## Next step
-**The first-launch tutorial (P3-21).** The owner wants it done soon (2027-01-02): friends and colleagues will test Lapse before 1.0, and the owner doesn't want to explain to each of them what the app is and how it works, "especially on mobile". It shows on the first launch and can be started again from Settings.
+**Get the tutorial to the testers.** The owner wanted it soon, so that friends and colleagues can test Lapse without having the app explained to them, "especially on mobile".
+1. Merge its PR once the owner OKs it.
+2. Ask about a release: testers only get it with a new desktop release **and** a new Android build (Gotchas, Releasing).
+3. **Try it on a real phone,** as only tests and the desktop app have run it: the swipes in their new directions, the **?** while studying, and whether the burst at the end runs smoothly. On the owner's iPhone it won't open by itself, as they have decks: Settings → About → How Lapse works.
 
-**In this order, and no app code for it before the owner has picked a draft:**
-1. Discuss how it should work: done, see below.
-2. Draw drafts the owner can click through: done (2027-01-02), **waiting for the owner's pick.** https://claude.ai/artifact/3i3RcWm7u7butQ5iRPk4rG has three tutorials for phones (a tiny study session, one card swiped all four ways, one page to read), the **?** overlay, the end with starter decks, and two ways to offer the tour on desktop. The agent's picks: the tiny session, a quiet line on the empty home, and first words in a few languages.
-3. Build the chosen one.
-
-**What a new user gets today** (read in the code, 2027-01-02):
-- Home says "Nothing to remember yet" and "Make a deck, or import one". Nothing says what Lapse does or why cards come back.
-- On a phone, nothing explains the four swipes: right Good, left Again, up Easy, down Hard (P3-22, on this branch). There are no rating buttons there, ever (owner), so someone who doesn't know them is stuck after the first answer. A "swipe to rate" hint during studying was removed as jarring, with a tutorial in mind.
-
-**Settled with the owner** (2027-01-02, DECISIONS):
-- Phones: at the first launch. A **?** on the study screen opens an overlay with the four swipes.
-- Desktop: only a small offer of a tour, never by itself.
-- An optional sample deck. What's in it is open: what else Lapse can do, or starting points to pick from (first words in a few languages).
-- Only someone without decks sees it. It can say that an account syncs devices and isn't needed, but not "create one", as sign-ups are off.
-- The swipe directions (P3-22) and the tutorial share one branch and one PR.
-
-**What it has to fit:**
-- `docs/design/look.md`: it must never get in the way, so it can be skipped at any point. No mascot and no praise. Reduced motion too (`prefersReducedMotion`).
-- "Seen" is a per-device flag in SharedPreferences, like the other settings there. Settings sections are indexed by hand (Gotchas), so a row in an existing one is easier than a new section.
-- `SwipeableCard`, `FlipCard`, `EchoStack` and `RatingStyle` exist already, and `touchLayout` gives the phone's study layout in tests.
-- `just smoke` starts with an empty data folder, so every run is a first launch: it will meet the tutorial, and can test it.
-
-**After that,** or if the owner brings something else first:
+**Then,** or if the owner brings something else first:
 0. **Check the new look on a real phone,** the owner's iPhone or the brother's once a new Android build is installed there: deleting a sub-deck from its own page and going back from there (P1-12), the deck name dialog with the keyboard open (P3-18), the card editor with the keyboard open, the Japanese one too (P3-16), the card flying into a session and back (P3-15), and P3-10. Installing it over the old build also checks that updates work in place.
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
@@ -86,6 +67,7 @@
 - Reminders are a no-op on Linux (`NotificationService.isSupported`). Unit tests see `defaultTargetPlatform` as Android; use `debugDefaultTargetPlatformOverride` or `TargetPlatformVariant` to test the Linux path.
 - **Running the real app for checks: use `just smoke`** (add `--dart-define=SHOT_DIR=<dir>` for screenshots). It sets `XDG_DATA_HOME` to a temp folder, so the app's database and preferences are throwaway, and it leaves out `env.json`, so nothing reaches Supabase. A Lapse window opens on the owner's desktop for ~2 minutes (first build is slower). If it fails with "The log reader stopped unexpectedly", the shell probably has no `WAYLAND_DISPLAY`: set it to the socket in `$XDG_RUNTIME_DIR` (`wayland-1` on 2026-12-22). Integration tests also run with the monitors off and the screen locked (checked with a short probe). If the run ends within seconds with "did not complete" and no failed expectation, the window was probably closed (seen once, 2026-12-28); check `coredumpctl list` for a crash and run it again. Never run `main()` against the real data folder without a backup: startup migrates and purges the local database.
 - The AI prompt exists twice on purpose: `aiImportPrompt` (app) and the ````text block in `docs/import-format.md`. `ai_import_prompt_test.dart` fails if they differ, so edit both.
+- **A provider that reads an asset never finishes in a widget test,** not even inside `tester.runAsync` if the read began outside it: the test just hangs. Read it in `setUp`, where time is real (`starter_decks_test.dart`).
 - Integration tests don't register a test text input (`IntegrationTestWidgetsFlutterBinding.registerTestTextInput` is false). To type, wrap `tester.enterText` in `tester.testTextInput.register()` / `unregister()`, as the smoke test's import step does. If the field takes focus as its screen opens, register before opening it; otherwise the typing goes to the field used last and is dropped without an error. Don't use the clipboard there: on Linux it's the owner's real clipboard.
 - Card text renders through `CardMarkdown` (study card, editor preview), where a single `\n` is a new line, unlike standard Markdown.
 - A widget inside a line of text (`WidgetSpan`) is scaled by Flutter, going by the font size in the span's own `style`. Text in it must use `TextScaler.noScaling`, or it's scaled twice (`FuriganaText`).
