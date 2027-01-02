@@ -31,6 +31,7 @@ import 'package:lapse/features/study/presentation/rating_style.dart';
 import 'package:lapse/features/study/presentation/widgets/card_flight.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/card_stack.dart';
+import 'package:lapse/features/study/presentation/widgets/desktop_study_layout.dart';
 import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
 import 'package:lapse/features/study/presentation/widgets/rating_buttons.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
@@ -178,9 +179,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
   // [_dismissController] on desktop. A notifier, so that the card itself isn't
   // rebuilt on every frame: fitting its text takes several layouts.
   final _dismissProgress = ValueNotifier<double>(0);
-
-  /// How wide the card and what's around it get, with the space at the sides.
-  static final _maxContentWidth = CardSide.largestSize.width + 2 * Spacing.lg;
 
   bool _isProcessing = false;
 
@@ -917,7 +915,13 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
                     ],
                   ),
                 )
-              : _buildDesktopCard(),
+              : DesktopStudyLayout(
+                  card: _buildCardStack(),
+                  buttons: FadeTransition(
+                    opacity: _buttons,
+                    child: _buildRatingButtons(),
+                  ),
+                ),
         ),
       ),
     );
@@ -1016,34 +1020,6 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
         ),
       );
 
-  /// A card of a comfortable size in the middle of the window, with the rating
-  /// buttons right below it.
-  Widget _buildDesktopCard() {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: _maxContentWidth),
-        child: Padding(
-          padding: const EdgeInsets.all(Spacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: CardSide.largestSize.height,
-                  ),
-                  child: _buildCardStack(),
-                ),
-              ),
-              const SizedBox(height: Spacing.xxl),
-              FadeTransition(opacity: _buttons, child: _buildRatingButtons()),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildCardStack() {
     final card = _isLoading ? const Card() : _buildCard();
     return ListenableBuilder(
@@ -1093,7 +1069,9 @@ class _StudySessionScreenState extends ConsumerState<StudySessionScreen>
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: _maxContentWidth),
+                constraints: BoxConstraints(
+                  maxWidth: DesktopStudyLayout.maxWidth,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(Spacing.lg),
                   child: SessionSummary(
