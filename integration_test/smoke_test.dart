@@ -141,6 +141,29 @@ void main() {
     await pumpUntil(tester, find.text('Decks'));
     await shot(tester, '01_home_empty');
 
+    // Create a deck, rename it on its page, then delete it. The dialog focuses
+    // its field as it opens, so the test text input has to be there before that.
+    tester.testTextInput.register();
+    await tester.tap(find.text('Create Deck'));
+    await pumpUntil(tester, find.text('New deck'));
+    await tester.enterText(find.byType(TextField), 'French');
+    await shot(tester, '01b_new_deck');
+    await tester.tap(find.text('Create'));
+    await pumpUntil(tester, find.text('French'));
+    await tester.tap(find.text('French'));
+    await pumpUntil(tester, find.text('No cards yet'));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await pumpUntil(tester, find.text('Rename deck'));
+    await tester.enterText(find.byType(TextField), 'Français');
+    await tester.tap(find.text('Save'));
+    tester.testTextInput.unregister();
+    await pumpUntil(tester, find.widgetWithText(AppBar, 'Français'));
+    await shot(tester, '01c_renamed_deck');
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await pumpUntil(tester, find.text('Delete deck?'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await pumpUntil(tester, find.text('Create Deck'));
+
     // Drawer (a debug build also shows the developer section).
     await openDrawer(tester);
     for (final label in [
