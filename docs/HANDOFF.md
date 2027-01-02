@@ -2,10 +2,10 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2027-01-02 (release 0.10.2) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2027-01-02 (0.10.2 released; next is the first-launch tutorial) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
-- **0.10.2 is the latest version:** the share sheet on the iPhone (P3-19), and the side menu's new look, a plus button that stays in place while a keyboard closes, and a + menu whose words can be tapped (P3-20). It's released from tag `v0.10.2` to GitHub, the AUR (`lapse-appimage`) and Homebrew; `gh release view v0.10.2` shows whether that's finished. The testers' Android build doesn't come with it by itself (see Android below).
+- **0.10.2 is the latest version:** the share sheet on the iPhone (P3-19), and the side menu's new look, a plus button that stays in place while a keyboard closes, and a + menu whose words can be tapped (P3-20). It's released from tag `v0.10.2` to GitHub, the AUR (`lapse-appimage`) and Homebrew; `gh release view v0.10.2` shows whether that's finished. The testers get an Android build of the same commit (owner, 2027-01-02); see Android below for how to check it.
 - **0.10.0 brought the whole new look** (P3-10 to P3-17; 2027-01-01). No version since 0.9.1 changes the database or the server.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0 or later: older versions can't sync (`min_app_version` is 0.6.1).
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds two accounts: the owner's, and their brother's, who hadn't signed in yet on 2026-12-29.
@@ -20,11 +20,39 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, an iPhone, and a Mac that can build for it. The laptop has 0.9.1 from `yay`, signed in, and all cards arrived there (2026-12-30): the first time two real devices share the account. Still to check with it: a review reaching the other device, both ways, and reviews made offline ("Not checked yet").
 
 ## Active work
+- **Next: the first-launch tutorial (P3-21),** on the branch `feat/first-launch-tutorial`, which holds only these notes so far. See Next step.
 - **The look (P3-11 to P3-17) is built.** `docs/design/look.md` has the idea behind it and what the owner turned down; read it before changing how something looks. Every size needs a reason (owner; DECISIONS, 2027-01-01).
 - **The owner looks at built screens on one private page:** https://claude.ai/artifact/QNf5LgpX4EWMwQKK5rcaWp ("Lapse, the new look so far"). Add each new item on top, with phone and desktop side by side, their own numbers, and the absurd case. An animation can be drawn frame by frame and shown as a WebP, at 60 frames per second.
 
 ## Next step
-Whatever the owner brings: a problem, a feature, or a question. Otherwise:
+**The first-launch tutorial (P3-21).** The owner wants it done soon (2027-01-02): friends and colleagues will test Lapse before 1.0, and the owner doesn't want to explain to each of them what the app is and how it works, "especially on mobile". It shows on the first launch and can be started again from Settings.
+
+**In this order, and no app code before the owner has picked a draft:**
+1. Discuss how it should work, with the questions below.
+2. Draw drafts the owner can click through on a private page, to see how it would look *and feel*: phone first, desktop next to it, a few different ideas, and say which one you'd pick.
+3. Build the chosen one.
+
+**What a new user gets today** (read in the code, 2027-01-02):
+- Home says "Nothing to remember yet" and "Make a deck, or import one". Nothing says what Lapse does or why cards come back.
+- On a phone, nothing explains the four swipes: right Good, left Hard, up Easy, down Again. There are no rating buttons there, ever (owner), so someone who doesn't know them is stuck after the first answer. A "swipe to rate" hint during studying was removed as jarring, with a tutorial in mind.
+- #109 (closed) asked for less: a popup on the first study session with the four swipes, shown once, and resettable in Settings.
+
+**To settle with the owner** (the suggestions are the last agent's, not decisions):
+- **Pages to read, something to try, or hints at the moment they're needed?** Suggestion: short and hands-on, with a practice card to turn over and swipe each way, which saves nothing.
+- **When do the swipes come:** at launch, or before the first study session, as in #109?
+- **What has to be in it?** Perhaps: what Lapse does (memories fade, studying makes them solid), turning a card over and rating it, and getting cards in. Perhaps not: tags, stats, furigana, the daily limit for new cards.
+- **How does it end:** with Create and Import, or with a small sample deck? A sample deck is a real deck: it would sync, count toward limits, and show up on a second device.
+- **Who sees it?** Someone who updates, or signs in on a second device, already has cards.
+- **The account:** sign-ups are off, and the owner adds each tester. So it can say that an account syncs devices and isn't needed, but not "create one".
+- **Desktop:** the same with keys and buttons (Space, 1 to 4), or something shorter?
+
+**What it has to fit:**
+- `docs/design/look.md`: it must never get in the way, so it can be skipped at any point. No mascot and no praise. Reduced motion too (`prefersReducedMotion`).
+- "Seen" is a per-device flag in SharedPreferences, like the other settings there. Settings sections are indexed by hand (Gotchas), so a row in an existing one is easier than a new section.
+- `SwipeableCard`, `FlipCard`, `EchoStack` and `RatingStyle` exist already, and `touchLayout` gives the phone's study layout in tests.
+- `just smoke` starts with an empty data folder, so every run is a first launch: it will meet the tutorial, and can test it.
+
+**After that,** or if the owner brings something else first:
 0. **Check the new look on a real phone,** the owner's iPhone or the brother's once a new Android build is installed there: deleting a sub-deck from its own page and going back from there (P1-12), the deck name dialog with the keyboard open (P3-18), the card editor with the keyboard open, the Japanese one too (P3-16), the card flying into a session and back (P3-15), and P3-10. Installing it over the old build also checks that updates work in place.
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
