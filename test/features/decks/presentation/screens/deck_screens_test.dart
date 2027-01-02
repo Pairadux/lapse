@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1066,4 +1067,82 @@ void main() {
       });
     },
   );
+
+  group('the plus button stays in place while a phone\'s keyboard closes', () {
+    /// Where the button is at each step of the keyboard sliding away. The
+    /// bottom bar only counts as covered while the keyboard is taller.
+    Future<Set<Rect>> positionsWhileClosing(
+      WidgetTester tester,
+      Finder button,
+    ) async {
+      final positions = <Rect>{};
+      for (final keyboard in [300.0, 100.0, 20.0, 1.0, 0.0]) {
+        tester.view
+          ..viewInsets = FakeViewPadding(bottom: keyboard)
+          ..padding = FakeViewPadding(top: 24, bottom: max(0, 48 - keyboard));
+        await tester.pump();
+        positions.add(tester.getRect(button));
+      }
+      return positions;
+    }
+
+    testWidgets('after canceling a new deck on home', (tester) async {
+      usePhoneView(tester, bottomBar: 48);
+      await _pumpDeckList(tester);
+      final button = find.byType(FloatingActionButton);
+      final place = tester.getRect(button);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(await positionsWhileClosing(tester, button), {place});
+    });
+
+    testWidgets('after leaving the card editor', (tester) async {
+      usePhoneView(tester, bottomBar: 48);
+      await _pumpDeckList(tester);
+      await _openDeck(tester);
+      final button = find.byType(SpeedDialFab);
+      final place = tester.getRect(button);
+
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: button,
+          matching: find.byIcon(Icons.style_outlined),
+        ),
+      );
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      tester.element(find.textContaining('Editing in')).pop();
+      await tester.pumpAndSettle();
+
+      expect(await positionsWhileClosing(tester, button), {place});
+    });
+
+    testWidgets('after searching in a deck, whose results end above it', (
+      tester,
+    ) async {
+      usePhoneView(tester, bottomBar: 48);
+      await _pumpDeckList(tester, cards: 30);
+      await _openDeck(tester);
+      final button = find.byType(SpeedDialFab);
+      final place = tester.getRect(button);
+
+      await tester.tap(find.byTooltip('Search cards'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'card');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(ListView)).bottom, 844 - 300);
+
+      expect(await positionsWhileClosing(tester, button), {place});
+    });
+  });
 }

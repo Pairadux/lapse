@@ -39,6 +39,9 @@ class DeckListScreen extends ConsumerWidget {
     final syncProblem = ref.watch(syncAttentionProvider);
 
     return Scaffold(
+      // The keyboard is only ever for a dialog or a page on top. Making room for
+      // it here would move the plus button, and under the phone's bottom bar.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         // Today looks like part of the bar, so the bar can't change its color
         // once the decks scroll under it.
