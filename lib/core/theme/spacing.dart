@@ -28,6 +28,7 @@ abstract class Spacing {
   static const double iconContainerSize = 48; // Touch target minimum
   static const double buttonHeight = 48; // Touch target minimum
   static const double inputHeight = 56;
+  static const double sidebarWidth = 220; // App drawer and Settings sidebar
 
   // Border radius (also follows 4dp grid)
   static const double radiusXs = 4;

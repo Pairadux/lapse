@@ -7,6 +7,7 @@ import 'package:lapse/core/routing/routes.dart';
 import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_snack_bar.dart';
 import 'package:lapse/core/widgets/confirm_dialog.dart';
+import 'package:lapse/core/widgets/drawer_item.dart';
 import 'package:lapse/core/widgets/drawer_route_item.dart';
 import 'package:lapse/features/cards/data/card_repository.dart';
 import 'package:lapse/features/cards/domain/flashcard.dart';
@@ -211,19 +212,19 @@ class DevToolsSection extends StatelessWidget {
           label: 'Supabase Dev',
           route: Routes.devSupabase,
         ),
-        ListTile(
-          leading: const Icon(Icons.dataset_outlined),
-          title: const Text('Load Mock Data'),
+        DrawerItem(
+          icon: Icons.dataset_outlined,
+          label: 'Load Mock Data',
           onTap: () => _loadMockData(context),
         ),
-        ListTile(
-          leading: const Icon(Icons.delete_forever),
-          title: const Text('Clear Database'),
+        DrawerItem(
+          icon: Icons.delete_forever,
+          label: 'Clear Database',
           onTap: () => _clearDatabase(context),
         ),
-        ListTile(
-          leading: const Icon(Icons.notifications_outlined),
-          title: const Text('Trigger Snackbar'),
+        DrawerItem(
+          icon: Icons.notifications_outlined,
+          label: 'Trigger Snackbar',
           onTap: () {
             Scaffold.of(context).closeDrawer();
             AppSnackBar.show(context, 'Test snackbar message');

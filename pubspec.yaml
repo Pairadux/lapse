@@ -91,6 +91,8 @@ flutter:
   assets:
     # Desktop window icon (windowIconAsset in lib/main.dart).
     - assets/icons/icon-other.png
+    # The wordmark at the top of the app drawer.
+    - assets/LapseLogo.png
     # Archivo's license, shown under Settings → About (addFontLicense).
     - assets/fonts/OFL.txt
 

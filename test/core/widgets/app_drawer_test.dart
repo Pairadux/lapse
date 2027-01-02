@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lapse/core/routing/routes.dart';
+import 'package:lapse/core/theme/spacing.dart';
 import 'package:lapse/core/widgets/app_drawer.dart';
 
 import '../../support/phone_view.dart';
@@ -87,6 +88,25 @@ void main() {
 
     expect(find.text('home'), findsOneWidget);
     expect(refreshes, 1);
+  });
+
+  testWidgets('the wordmark is as wide as the entries, also next to a notch', (
+    tester,
+  ) async {
+    usePhoneView(tester, size: const Size(844, 390));
+    const notch = 59.0;
+    for (final left in [0.0, notch]) {
+      tester.view.padding = FakeViewPadding(left: left, bottom: 21);
+      await pumpOpenDrawer(tester);
+
+      final wordmark = tester.getRect(find.bySemanticsLabel('Lapse'));
+      final entry = tester.getRect(find.widgetWithText(TextButton, 'Stats'));
+      final icon = tester.getRect(find.byIcon(Icons.bar_chart));
+      expect(wordmark.left, icon.left);
+      expect(wordmark.left, left + Spacing.lg);
+      expect(wordmark.right, entry.right - Spacing.sm);
+      expect(wordmark.width, Spacing.sidebarWidth - 2 * Spacing.lg);
+    }
   });
 
   testWidgets('a long menu ends above the phone\'s bottom bar', (tester) async {

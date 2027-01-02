@@ -73,7 +73,6 @@ enum _AuthDisplayState { signInForm, confirmingEmail, accountInfo }
 // ─── Main state ─────────────────────────────────────────────────────────────
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  static const _sidebarWidth = 220.0;
   static const _contentMaxWidth = 640.0;
   static const _wideBreakpoint = 720.0;
   static const _newCardLimits = [0, 5, 10, 15, 20, 30, 50, 100];
@@ -670,7 +669,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Row(
       children: [
         FocusTraversalGroup(
-          child: SizedBox(width: _sidebarWidth, child: _buildSidebar()),
+          child: SizedBox(width: Spacing.sidebarWidth, child: _buildSidebar()),
         ),
         const VerticalDivider(width: 1),
         FocusTraversalGroup(child: Expanded(child: _buildScrollableContent())),
