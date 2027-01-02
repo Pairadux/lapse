@@ -152,6 +152,10 @@ abstract class AppTheme {
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
         borderSide: const BorderSide(color: AppColors.error),
       ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Spacing.radiusMd),
+        borderSide: const BorderSide(color: AppColors.error, width: 2),
+      ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: Spacing.lg,
         vertical: Spacing.md,
