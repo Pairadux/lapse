@@ -166,7 +166,7 @@ Not a priority:
   - **P3-16 — Card editor: done.** Both sides as cards to write on, shown formatted when not being edited, with formatting buttons. Checked with simulated keyboards down to an iPhone SE's screen, not yet on a phone. Includes a placeholder for choosing a card type (cloze, both ways, image), which doesn't work yet
   - **P3-17 — Wordmark for the README: done.** "Lapse" with its echoes straight down, clear on dark and white backgrounds
   - Maybe later: a color and symbol per deck, which needs a database, sync and backup change
-- **P3-18 — Name decks in a dialog: done** (owner, 2027-01-01, from drafts). New Deck and Edit Deck were full pages with a single field. Edit is now Rename, and a taken name is explained below the field. Includes a width limit for every dialog, as the deck picker filled the whole window
+- **P3-18 — Name decks in a dialog: done,** released in 0.10.1 (owner, 2027-01-01, from drafts). New Deck and Edit Deck were full pages with a single field. Edit is now Rename, and a taken name is explained below the field. Includes a width limit for every dialog, as the deck picker filled the whole window
 - **Before sign-ups open again:** decide on a public launch, then the password-reset link (#185), a custom SMTP server, and CAPTCHA (#183); remove the README notice. Testers would already benefit from changing their password in the app
 - Version `1.0.0`: bump it in a PR, then tag the merged commit; the tag builds Linux/macOS/Windows releases and uploads iOS to TestFlight
 - Smoke-test checklist on desktop and iPhone: create, study, sync, offline, backup/restore, and the same card studied offline on both devices (P2-02)

@@ -2,11 +2,11 @@
 
 > Overwrite this file at the end of every work unit, and whenever a session ends or context runs low. Keep it short and current: history lives in git, reasons live in `DECISIONS.md`, the plan lives in `ROADMAP.md`. Verify what it says against the code and `git` before acting on it.
 
-**Last updated:** 2027-01-01 (P3-18, after release 0.10.0) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
+**Last updated:** 2027-01-01 (release 0.10.1) · **Phase:** 3 — Release 1.0 (started 2026-12-28)
 
 ## Where things stand
-- **0.10.0 has the whole new look** (P3-10 to P3-17; 2027-01-01), with no database or server changes since 0.9.1. It's released from tag `v0.10.0` to GitHub, the AUR (`lapse-appimage`) and Homebrew; `gh release view v0.10.0` shows whether that's finished. An Android build follows it (owner, 2027-01-01).
-- **Not released yet: P3-18,** a dialog instead of a page for naming decks, and a width limit for every dialog. With it, deleting a sub-deck from its own page leads to its parent instead of home. It goes out with the next release.
+- **0.10.1 is the latest version** (P3-18): a dialog instead of a page for naming decks, a width limit for every dialog, and deleting a sub-deck from its own page leads to its parent instead of home. It's released from tag `v0.10.1` to GitHub, the AUR (`lapse-appimage`) and Homebrew; `gh release view v0.10.1` shows whether that's finished. An Android build goes with it (owner, 2027-01-01).
+- **0.10.0 brought the whole new look** (P3-10 to P3-17; 2027-01-01). Neither version changes the database or the server since 0.9.1.
 - **A few friends will test it.** Sign-ups are off in the Supabase dashboard, and the owner adds each tester there (DECISIONS, 2026-12-28). Testers need 0.7.0 or later: older versions can't sync (`min_app_version` is 0.6.1).
 - **Server:** every migration is applied, the latest being `add_card_tags` (2026-12-27). It holds two accounts: the owner's, and their brother's, who hadn't signed in yet on 2026-12-29.
 - **The owner studies on the desktop with the installed app** (AUR; Settings → About shows which version), signed in. Checked that day: decks, cards and reviews match the server, nothing is pending or refused, and Realtime works (P1-14). **Treat this as real data:** never clear or replace the local folder or the account. `just run` uses the same folder and account, so check changes with `just smoke`.
@@ -23,7 +23,7 @@
 
 ## Next step
 Whatever the owner brings: a problem, a feature, or a question. Otherwise:
-0. **Check the new look on a real phone** once the Android build of 0.10.0 is installed on the brother's: the card editor with the keyboard open, the Japanese one too (P3-16), the card flying into a session and back (P3-15), and P3-10. Installing it over the old build also checks that updates work in place.
+0. **Check the new look on a real phone** once the Android build of 0.10.1 is installed on the brother's: deleting a sub-deck from its own page and going back from there (P1-12), the deck name dialog with the keyboard open (P3-18), the card editor with the keyboard open, the Japanese one too (P3-16), the card flying into a session and back (P3-15), and P3-10. Installing it over the old build also checks that updates work in place.
 1. **Collect what the owner and their brother notice,** and turn it into roadmap items with the owner. The brother's phone can settle P1-12 and most of the phone part of "Not checked yet". The owner remembers the plus button being partly covered there, and wants to reproduce it. In tests it sits 16 px above the bar, but it covered the last row of a list, which P3-08 fixed; ask for a screenshot if it still happens.
 2. **Apple enrollment (P1-11):** when it goes through, continue with `docs/setup/testflight.md`. Friends with iPhones wait for it.
 3. If the owner asks what to build, their order is in the roadmap, After 1.0. Letting testers change their password in the app is small and useful now. The Engineering list is open too. Each item needs the owner's OK.
