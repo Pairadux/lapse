@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lapse/core/widgets/drawer_item.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// A drawer entry that closes the drawer and pushes [route]. Highlighted
-/// while [route] is the current location.
+/// A drawer entry that closes the drawer and pushes [route].
 class DrawerRouteItem extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -16,18 +16,12 @@ class DrawerRouteItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final currentRoute = GoRouterState.of(context).uri.toString();
-    final isActive = currentRoute == route;
-
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      selected: isActive,
-      onTap: () {
-        Navigator.pop(context);
-        context.push(route);
-      },
-    );
-  }
+  Widget build(BuildContext context) => DrawerItem(
+    icon: icon,
+    label: label,
+    onTap: () {
+      Navigator.pop(context);
+      context.push(route);
+    },
+  );
 }
