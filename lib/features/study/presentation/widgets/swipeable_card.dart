@@ -11,9 +11,7 @@ import 'package:lapse/features/study/presentation/rating_style.dart';
 /// Wraps a child widget with pan-gesture swipe-to-rate on touch devices.
 ///
 /// Swipe directions map to FSRS ratings:
-///   Right → Good, Left → Again, Up → Easy, Down → Hard.
-/// Sideways says whether the card was remembered, and up or down that it was
-/// easier or harder than usual.
+///   Right → Good, Left → Again, Up → Easy, Down → Hard ([RatingStyle.swipe]).
 ///
 /// Only active when [enabled] is true (i.e. once the answer has been seen).
 ///
@@ -26,6 +24,10 @@ class SwipeableCard extends StatefulWidget {
   /// Called once the card has left the screen. Answers whether the rating was
   /// saved; if not, the card slides back to be rated again.
   final Future<bool> Function(Rating) onRate;
+
+  /// The only rating the card can be swiped to, or null for any. It slides back
+  /// from the others.
+  final Rating? only;
   final ValueChanged<double>? onDismissProgress;
 
   const SwipeableCard({
@@ -33,6 +35,7 @@ class SwipeableCard extends StatefulWidget {
     required this.child,
     required this.enabled,
     required this.onRate,
+    this.only,
     this.onDismissProgress,
   });
 
@@ -85,19 +88,21 @@ class _SwipeableCardState extends State<SwipeableCard>
 
     final angle = _dragOffset.direction;
     // direction returns radians: 0=right, π/2=down, ±π=left, -π/2=up
-    if (angle.abs() <= math.pi / 4) return Rating.good; // right
-    if (angle.abs() >= 3 * math.pi / 4) return Rating.again; // left
-    if (angle > 0) return Rating.hard; // down
-    return Rating.easy; // up
+    return RatingStyle.swiped(switch (angle) {
+      _ when angle.abs() <= math.pi / 4 => AxisDirection.right,
+      _ when angle.abs() >= 3 * math.pi / 4 => AxisDirection.left,
+      > 0 => AxisDirection.down,
+      _ => AxisDirection.up,
+    });
   }
 
   double get _commitProgress {
     final size = MediaQuery.sizeOf(context);
-    final isHorizontal =
-        _currentRating == Rating.good || _currentRating == Rating.again;
-    final threshold = isHorizontal
-        ? size.width * _commitThresholdH
-        : size.height * _commitThresholdV;
+    final threshold = switch (_currentRating?.swipe) {
+      AxisDirection.left ||
+      AxisDirection.right => size.width * _commitThresholdH,
+      _ => size.height * _commitThresholdV,
+    };
     return (_dragOffset.distance / threshold).clamp(0.0, 1.0);
   }
 
@@ -126,7 +131,8 @@ class _SwipeableCardState extends State<SwipeableCard>
     setState(() => _isDragging = false);
 
     final rating = _currentRating;
-    if (rating != null && _commitProgress >= 1.0) {
+    final isAllowed = widget.only == null || widget.only == rating;
+    if (rating != null && isAllowed && _commitProgress >= 1.0) {
       _animateOffScreen(rating);
     } else {
       _animateReturn();
@@ -259,17 +265,18 @@ class _SwipeableCardState extends State<SwipeableCard>
     );
   }
 
-  Alignment get _ratingAlignment => switch (_currentRating) {
-    Rating.good => Alignment.centerLeft,
-    Rating.again => Alignment.centerRight,
-    Rating.easy => Alignment.bottomCenter,
-    Rating.hard => Alignment.topCenter,
+  /// On the side the card comes from, which stays on the screen longest.
+  Alignment get _ratingAlignment => switch (_currentRating?.swipe) {
+    AxisDirection.right => Alignment.centerLeft,
+    AxisDirection.left => Alignment.centerRight,
+    AxisDirection.up => Alignment.bottomCenter,
+    AxisDirection.down => Alignment.topCenter,
     null => Alignment.center,
   };
 
-  double get _labelRotation => switch (_currentRating) {
-    Rating.good => -0.2,
-    Rating.again => 0.2,
+  double get _labelRotation => switch (_currentRating?.swipe) {
+    AxisDirection.right => -0.2,
+    AxisDirection.left => 0.2,
     _ => 0.0,
   };
 }
