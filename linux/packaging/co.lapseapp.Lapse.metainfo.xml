@@ -64,6 +64,16 @@
   -->
 
   <releases>
+    <release version="0.11.0" date="2027-01-02">
+      <description>
+        <p>Lapse explains itself:</p>
+        <ul>
+          <li>A short tutorial of five cards shows how Lapse works, and how to rate cards by swiping on phones. Settings has it at any time</li>
+          <li>Starter decks with first words in Spanish, French, German, Japanese and Korean</li>
+          <li>On phones, swiping left now means Again and down means Hard, and a help button while studying shows all four swipes</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.10.2" date="2027-01-02">
       <description>
         <p>A menu that looks like the rest of the app, and fixes for phones.</p>
