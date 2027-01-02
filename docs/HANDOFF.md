@@ -20,31 +20,28 @@
 - Owner's devices: Linux desktop (Hyprland, Wayland), an M2 MacBook Air ("fuji") on Asahi Linux ALARM, an iPhone, and a Mac that can build for it. The laptop has 0.9.1 from `yay`, signed in, and all cards arrived there (2026-12-30): the first time two real devices share the account. Still to check with it: a review reaching the other device, both ways, and reviews made offline ("Not checked yet").
 
 ## Active work
-- **Next: the first-launch tutorial (P3-21),** on the branch `feat/first-launch-tutorial`, which holds only these notes so far. See Next step.
+- **Next: the first-launch tutorial (P3-21),** on the branch `feat/first-launch-tutorial`. That branch also has the new swipe directions (P3-22): left is Again, down is Hard. See Next step.
 - **The look (P3-11 to P3-17) is built.** `docs/design/look.md` has the idea behind it and what the owner turned down; read it before changing how something looks. Every size needs a reason (owner; DECISIONS, 2027-01-01).
 - **The owner looks at built screens on one private page:** https://claude.ai/artifact/QNf5LgpX4EWMwQKK5rcaWp ("Lapse, the new look so far"). Add each new item on top, with phone and desktop side by side, their own numbers, and the absurd case. An animation can be drawn frame by frame and shown as a WebP, at 60 frames per second.
 
 ## Next step
 **The first-launch tutorial (P3-21).** The owner wants it done soon (2027-01-02): friends and colleagues will test Lapse before 1.0, and the owner doesn't want to explain to each of them what the app is and how it works, "especially on mobile". It shows on the first launch and can be started again from Settings.
 
-**In this order, and no app code before the owner has picked a draft:**
-1. Discuss how it should work, with the questions below.
+**In this order, and no app code for it before the owner has picked a draft:**
+1. Discuss how it should work: done, see below.
 2. Draw drafts the owner can click through on a private page, to see how it would look *and feel*: phone first, desktop next to it, a few different ideas, and say which one you'd pick.
 3. Build the chosen one.
 
 **What a new user gets today** (read in the code, 2027-01-02):
 - Home says "Nothing to remember yet" and "Make a deck, or import one". Nothing says what Lapse does or why cards come back.
-- On a phone, nothing explains the four swipes: right Good, left Hard, up Easy, down Again. There are no rating buttons there, ever (owner), so someone who doesn't know them is stuck after the first answer. A "swipe to rate" hint during studying was removed as jarring, with a tutorial in mind.
-- #109 (closed) asked for less: a popup on the first study session with the four swipes, shown once, and resettable in Settings.
+- On a phone, nothing explains the four swipes: right Good, left Again, up Easy, down Hard (P3-22, on this branch). There are no rating buttons there, ever (owner), so someone who doesn't know them is stuck after the first answer. A "swipe to rate" hint during studying was removed as jarring, with a tutorial in mind.
 
-**To settle with the owner** (the suggestions are the last agent's, not decisions):
-- **Pages to read, something to try, or hints at the moment they're needed?** Suggestion: short and hands-on, with a practice card to turn over and swipe each way, which saves nothing.
-- **When do the swipes come:** at launch, or before the first study session, as in #109?
-- **What has to be in it?** Perhaps: what Lapse does (memories fade, studying makes them solid), turning a card over and rating it, and getting cards in. Perhaps not: tags, stats, furigana, the daily limit for new cards.
-- **How does it end:** with Create and Import, or with a small sample deck? A sample deck is a real deck: it would sync, count toward limits, and show up on a second device.
-- **Who sees it?** Someone who updates, or signs in on a second device, already has cards.
-- **The account:** sign-ups are off, and the owner adds each tester. So it can say that an account syncs devices and isn't needed, but not "create one".
-- **Desktop:** the same with keys and buttons (Space, 1 to 4), or something shorter?
+**Settled with the owner** (2027-01-02, DECISIONS):
+- Phones: at the first launch. A **?** on the study screen opens an overlay with the four swipes.
+- Desktop: only a small offer of a tour, never by itself.
+- An optional sample deck. What's in it is open: what else Lapse can do, or starting points to pick from (first words in a few languages).
+- Only someone without decks sees it. It can say that an account syncs devices and isn't needed, but not "create one", as sign-ups are off.
+- The swipe directions (P3-22) and the tutorial share one branch and one PR.
 
 **What it has to fit:**
 - `docs/design/look.md`: it must never get in the way, so it can be skipped at any point. No mascot and no praise. Reduced motion too (`prefersReducedMotion`).

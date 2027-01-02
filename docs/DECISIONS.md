@@ -2,6 +2,15 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-02 — The tutorial's outline (P3-21)
+- **On phones, it starts by itself at the first launch** (owner). A small **?** on the study screen opens an overlay with the four swipes, for when someone has forgotten them.
+- **On desktop, only an offer** (owner): something small that asks whether you'd like a tour, never a tutorial that opens by itself. The owner doesn't like being handed one in a desktop app.
+- **A sample deck is optional,** never added by itself. What's in it isn't settled: things Lapse can do that the tutorial leaves out, or starting points to pick from, such as first words in a few languages (both the owner's ideas).
+
+## 2027-01-02 — Larger batches, fewer merges
+- **Decision** (owner, 2027-01-02): related items share a branch and a PR, one or more commits each. Replaces "one branch per roadmap item" (2026-12-17).
+- **Why:** every PR costs a CI run, a merge, and another run on `main`, which is time spent waiting instead of building and testing.
+
 ## 2027-01-02 — Left is Again and down is Hard (P3-22)
 - **Decision** (owner, 2027-01-02): on phones, Again and Hard swap places. Right stays Good and up stays Easy. No reason was on record for the old directions.
 - **Why:** people expect left to mean "no". Someone who forgot a card and swiped left recorded Hard, which counts as remembered, so the card stayed away too long. After a card's first look, Good and Again are also the most used (67 of the owner's 94 such ratings so far), and sideways is the easiest way to swipe. On a card that scrolls, Again now works from anywhere and not only at the top.
