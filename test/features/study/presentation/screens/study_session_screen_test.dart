@@ -16,10 +16,12 @@ import 'package:lapse/features/notifications/presentation/providers/notification
 import 'package:lapse/features/study/data/review_repository_provider.dart';
 import 'package:lapse/features/study/domain/rating.dart';
 import 'package:lapse/features/study/domain/review.dart';
+import 'package:lapse/features/study/presentation/rating_style.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
 import 'package:lapse/features/study/presentation/widgets/session_progress_bar.dart';
 import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
+import 'package:lapse/features/study/presentation/widgets/swipe_help.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/phone_view.dart';
@@ -527,6 +529,78 @@ void main() {
 
       await _swipe(tester, _swipes[Rating.good]!);
       expect(h.reviewRepo.added, hasLength(1), reason: 'not turned over yet');
+    });
+  });
+
+  group('the swipe help', () {
+    final button = find.byTooltip('How to swipe');
+
+    testWidgets('covers the card until tapped, and swipes do not rate', (
+      tester,
+    ) async {
+      final h = await _openAnswerOnPhone(tester, 'answer');
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      for (final rating in Rating.values) {
+        expect(find.text(rating.label), findsOneWidget);
+      }
+      expect(
+        tester.getRect(
+          find.descendant(
+            of: find.byType(SwipeHelp),
+            matching: find.byType(Card),
+          ),
+        ),
+        tester.getRect(
+          find.descendant(
+            of: find.byType(CardSide),
+            matching: find.byType(Card),
+          ),
+        ),
+      );
+      await tester.timedDrag(
+        find.byType(SwipeHelp),
+        _swipes[Rating.good]!,
+        const Duration(milliseconds: 300),
+      );
+      await tester.pumpAndSettle();
+      expect(h.reviewRepo.added, isEmpty);
+
+      await tester.tap(find.byType(SwipeHelp));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwipeHelp), findsNothing);
+      await _swipe(tester, _swipes[Rating.good]!);
+      expect(h.reviewRepo.added.single.rating, Rating.good);
+    });
+
+    testWidgets('system back closes it instead of the session', (tester) async {
+      await _openAnswerOnPhone(tester, 'answer');
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SwipeHelp), findsNothing);
+      expect(find.text('End session?'), findsNothing);
+      expect(find.byType(StudySessionScreen), findsOneWidget);
+    });
+
+    testWidgets('fits a phone held sideways, with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _openAnswerOnPhone(tester, 'answer', size: _landscape);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SwipeHelp), findsOneWidget);
+    });
+
+    testWidgets('is only there on phones', (tester) async {
+      await _openStudy(tester, [_newCard('one')]);
+      expect(button, findsNothing);
     });
   });
 
