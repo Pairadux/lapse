@@ -64,6 +64,17 @@
   -->
 
   <releases>
+    <release version="0.10.2" date="2027-01-02">
+      <description>
+        <p>A menu that looks like the rest of the app, and fixes for phones.</p>
+        <ul>
+          <li>The side menu is redrawn, with the Lapse logo on top</li>
+          <li>On iPhones, exporting a deck and backing up no longer fail</li>
+          <li>On phones, the plus button stays in place when the keyboard closes</li>
+          <li>In a deck's plus menu, the words New Card and New Deck can be tapped too</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.10.1" date="2027-01-02">
       <description>
         <p>Naming decks without leaving the page.</p>
