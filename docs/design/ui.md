@@ -15,13 +15,13 @@ Durable UI decisions. Moved out of `CLAUDE.md` on 2026-12-17.
 
 **Touch (iOS/Android):**
 - Tap to flip, then swipe to rate. Swiping before the flip does nothing. After the first flip, tapping turns the card back and forth, and it can be rated from either side (P2-19).
-- Right = Good (green), Left = Hard (amber), Up = Easy (blue), Down = Again (red).
+- Right = Good (green), Left = Again (red), Up = Easy (blue), Down = Hard (amber). Sideways says whether you knew it, and up or down that it was easier or harder than usual (P3-22).
 - The card follows the finger with slight rotation and scale; 25% of the screen commits the swipe. A colored rating label fades in at the card edge while dragging.
 - Haptics: light on flip, medium on swipe commit or button press.
 - No rating buttons on touch screens, ever (owner, 2026-12-27).
 - Furigana is half the size of its kanji and centered above it; a reading wider than its kanji pushes the text around it apart (`FuriganaText`, P2-12).
 - Long text shrinks until the card doesn't scroll, from the normal 24 px down to 15 px (`ShrinkTextToFit`). Text that is already smaller, such as code, keeps its size (P2-10).
-- A card too long even for that scrolls. Up at its end is still Easy, and down at its top is still Again; a swipe that starts anywhere else only scrolls, even past the edge (`SwipeFromScrollEdge`).
+- A card too long even for that scrolls. Up at its end is still Easy, and down at its top is still Hard; left and right work from anywhere; a swipe that starts anywhere else only scrolls, even past the edge (`SwipeFromScrollEdge`).
 
 **Desktop:** Space flips, either way, and 1–4 rate, plus a button row. As on phones, rating needs one look at the answer first. The card slides off-screen on rate.
 - The card is at most 820 × 520, in the middle of the window, with the rating buttons right below it, each showing its key (P3-02).

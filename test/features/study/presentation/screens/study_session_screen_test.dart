@@ -292,8 +292,8 @@ Future<void> _swipe(WidgetTester tester, Offset offset) async {
 final _longList = List.generate(30, (i) => '- item $i').join('\n');
 
 const _swipes = {
-  Rating.again: Offset(0, 250),
-  Rating.hard: Offset(-250, 0),
+  Rating.again: Offset(-250, 0),
+  Rating.hard: Offset(0, 250),
   Rating.good: Offset(250, 0),
   Rating.easy: Offset(0, -250),
 };
@@ -1020,7 +1020,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(h.reviewRepo.added.single.rating, Rating.hard);
+      expect(h.reviewRepo.added.single.rating, Rating.again);
     });
 
     testWidgets('a card that still scrolls has no buttons and rates sideways', (
@@ -1028,22 +1028,25 @@ void main() {
     ) async {
       final h = await _openAnswerOnPhone(tester, _longList, size: _landscape);
       expect(_textSize(tester, 'item 0'), 15);
-      expect(_cardScroll(tester).maxScrollExtent, greaterThan(0));
+      final scroll = _cardScroll(tester);
+      expect(scroll.maxScrollExtent, greaterThan(0));
       expect(find.text('Again'), findsNothing);
 
-      await _swipe(tester, const Offset(300, 0));
+      scroll.jumpTo(scroll.maxScrollExtent / 2);
+      await tester.pump();
+      await _swipe(tester, const Offset(-300, 0));
 
-      expect(h.reviewRepo.added.single.rating, Rating.good);
+      expect(h.reviewRepo.added.single.rating, Rating.again);
     });
 
-    testWidgets('a scrolling card rates Again when pulled down at the top', (
+    testWidgets('a scrolling card rates Hard when pulled down at the top', (
       tester,
     ) async {
       final h = await _openAnswerOnPhone(tester, _longList, size: _landscape);
 
       await _swipe(tester, const Offset(0, 150));
 
-      expect(h.reviewRepo.added.single.rating, Rating.again);
+      expect(h.reviewRepo.added.single.rating, Rating.hard);
     });
 
     testWidgets('a scrolling card rates Easy when pushed up at the end', (
