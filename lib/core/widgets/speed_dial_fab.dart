@@ -130,33 +130,41 @@ class _SpeedDialItem extends StatelessWidget {
       },
       child: Padding(
         padding: const EdgeInsets.only(bottom: Spacing.md),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Material(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(Spacing.radiusSm),
-              elevation: 2,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.textPrimary,
+        // The words and the gap do the same as the button.
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Material(
+                  color: AppColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(Spacing.radiusSm),
+                  elevation: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.md,
+                      vertical: Spacing.sm,
+                    ),
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: Spacing.md),
+                FloatingActionButton.small(
+                  heroTag: null,
+                  onPressed: onTap,
+                  child: Icon(icon),
+                ),
+              ],
             ),
-            const SizedBox(width: Spacing.md),
-            FloatingActionButton.small(
-              heroTag: null,
-              onPressed: onTap,
-              child: Icon(icon),
-            ),
-          ],
+          ),
         ),
       ),
     );

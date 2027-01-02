@@ -1111,12 +1111,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: button,
-          matching: find.byIcon(Icons.style_outlined),
-        ),
-      );
+      await tester.tap(find.text('New Card'));
       await tester.pumpAndSettle();
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
