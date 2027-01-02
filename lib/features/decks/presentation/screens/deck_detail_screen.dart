@@ -161,6 +161,9 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
     sync.schedulePush();
     if (!mounted) return;
     ref.invalidate(deckListProvider);
+    for (final ancestor in detail.ancestors) {
+      ref.invalidate(deckDetailProvider(ancestor.deckId));
+    }
     if (detail.ancestors.isNotEmpty) {
       _navigateWithAncestorStack(
         detail.ancestors.sublist(0, detail.ancestors.length - 1),
@@ -300,7 +303,9 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
       error: (e, _) {
         if (e is DeckNotFoundException) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
+            // Deleting the deck here has already led elsewhere, and going back
+            // from there would close another page.
+            if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
               AppSnackBar.show(context, 'Deck not found');
               context.pop();
             }

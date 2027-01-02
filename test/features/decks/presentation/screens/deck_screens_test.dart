@@ -73,13 +73,18 @@ class _FakeDeckRepository extends DeckRepository {
   }
 
   @override
-  Future<Deck?> getById(String deckId) async => deck;
+  Future<Deck?> getById(String deckId) async {
+    if (deleted.contains(deckId)) return null;
+    return deckId == _child.deckId ? _child : deck;
+  }
 
   @override
   Future<List<Deck>> getAll() async => [_deck, _child];
 
   @override
-  Future<List<Deck>> getAncestors(String deckId) async => [];
+  Future<List<Deck>> getAncestors(String deckId) async => [
+    if (deckId == _child.deckId) _deck,
+  ];
 
   @override
   Future<List<String>> getDescendantIds(String? deckId) async => [
@@ -965,6 +970,27 @@ void main() {
       expect(h.pushes, 1);
       expect(find.byType(DeckListScreen), findsOneWidget);
       expect(find.text('Spanish'), findsNothing);
+    });
+
+    testWidgets('a sub-deck, from its own page, which leads to its parent', (
+      tester,
+    ) async {
+      final h = await _pumpDeckList(tester);
+      await _openDeck(tester);
+      await tester.tap(find.text('Verbs'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(h.decks.deleted, [_child.deckId]);
+      expect(find.widgetWithText(AppBar, 'Spanish'), findsOneWidget);
+      expect(find.text('Verbs'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(DeckListScreen), findsOneWidget);
     });
 
     testWidgets('a sub-deck, from its menu', (tester) async {
