@@ -178,6 +178,9 @@ abstract class AppTheme {
     // material_ui dims behind Material 3 dialogs and drawers with the
     // scheme's scrim at 32%; keep the 54% black the app was designed with.
     dialogTheme: DialogThemeData(
+      // Material's dialog widths. Without a maximum, long text or a list
+      // stretches a dialog across a wide window.
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
       barrierColor: Colors.black54,
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
