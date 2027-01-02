@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:toastification/toastification.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
@@ -11,6 +12,7 @@ import 'core/database/database_helper.dart';
 import 'features/notifications/presentation/providers/notification_providers.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/page_transitions.dart';
+import 'core/routing/routes.dart';
 import 'core/supabase/supabase_config.dart';
 import 'core/sync/sync_service.dart';
 import 'core/theme/app_colors.dart';
@@ -18,6 +20,7 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/app_snack_bar.dart';
 import 'core/widgets/window_title_bar.dart';
 import 'features/study/data/review_repository.dart';
+import 'features/tutorial/presentation/providers/tutorial_offer_provider.dart';
 
 /// Window icon on Linux and Windows; must be listed under `assets` in
 /// `pubspec.yaml` so it ships in the bundle.
@@ -66,7 +69,21 @@ void main() async {
   await DatabaseHelper.instance.purgeTombstones();
   await ReviewRepository().pruneToNewest();
 
-  runApp(const ProviderScope(child: LapseApp()));
+  // Phones open on the tutorial the first time. Desktop only offers it, on home.
+  final container = ProviderContainer();
+  final opensTutorial =
+      !isDesktop && await container.read(tutorialOfferProvider.future);
+
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: LapseApp(
+        router: createAppRouter(
+          initialLocation: opensTutorial ? Routes.tutorial : Routes.home,
+        ),
+      ),
+    ),
+  );
 }
 
 class _ConnectivityToast extends ConsumerWidget {
@@ -96,7 +113,9 @@ class _ConnectivityToast extends ConsumerWidget {
 }
 
 class LapseApp extends ConsumerWidget {
-  const LapseApp({super.key});
+  final GoRouter router;
+
+  const LapseApp({super.key, required this.router});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,7 +132,7 @@ class LapseApp extends ConsumerWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.dark,
-        routerConfig: appRouter,
+        routerConfig: router,
         builder: (context, child) {
           Widget content = child ?? const SizedBox();
 

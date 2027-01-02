@@ -1566,6 +1566,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const SizedBox(height: Spacing.md),
         _SettingsTile(
           leading: const Icon(
+            Icons.help_outline,
+            color: AppColors.textSecondary,
+          ),
+          title: 'How Lapse works',
+          subtitle: 'The tutorial, in five cards',
+          trailing: const Icon(
+            Icons.chevron_right,
+            color: AppColors.textTertiary,
+          ),
+          onTap: () => context.push(Routes.tutorial),
+        ),
+        const SizedBox(height: Spacing.md),
+        _SettingsTile(
+          leading: const Icon(
             Icons.info_outline,
             color: AppColors.textSecondary,
           ),

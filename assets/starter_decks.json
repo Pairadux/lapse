@@ -1,0 +1,79 @@
+{
+  "decks": [
+    {
+      "deck": "Spanish basics",
+      "cards": [
+        {"front": "hola", "back": "hello"},
+        {"front": "gracias", "back": "thank you"},
+        {"front": "por favor", "back": "please"},
+        {"front": "sí", "back": "yes"},
+        {"front": "no", "back": "no"},
+        {"front": "perdón", "back": "sorry; excuse me"},
+        {"front": "adiós", "back": "goodbye"},
+        {"front": "el agua", "back": "water"},
+        {"front": "¿Dónde está…?", "back": "Where is…?"},
+        {"front": "¿Cuánto cuesta?", "back": "How much is it?"}
+      ]
+    },
+    {
+      "deck": "French basics",
+      "cards": [
+        {"front": "bonjour", "back": "hello; good day"},
+        {"front": "merci", "back": "thank you"},
+        {"front": "s'il vous plaît", "back": "please"},
+        {"front": "oui", "back": "yes"},
+        {"front": "non", "back": "no"},
+        {"front": "pardon", "back": "sorry; excuse me"},
+        {"front": "au revoir", "back": "goodbye"},
+        {"front": "l'eau", "back": "water"},
+        {"front": "Où est… ?", "back": "Where is…?"},
+        {"front": "Combien ça coûte ?", "back": "How much is it?"}
+      ]
+    },
+    {
+      "deck": "German basics",
+      "cards": [
+        {"front": "hallo", "back": "hello"},
+        {"front": "danke", "back": "thank you"},
+        {"front": "bitte", "back": "please; you're welcome"},
+        {"front": "ja", "back": "yes"},
+        {"front": "nein", "back": "no"},
+        {"front": "Entschuldigung", "back": "sorry; excuse me"},
+        {"front": "auf Wiedersehen", "back": "goodbye"},
+        {"front": "das Wasser", "back": "water"},
+        {"front": "Wo ist…?", "back": "Where is…?"},
+        {"front": "Wie viel kostet das?", "back": "How much is it?"}
+      ]
+    },
+    {
+      "deck": "Japanese basics",
+      "cards": [
+        {"front": "こんにちは", "back": "hello\n\n*konnichiwa*"},
+        {"front": "ありがとう", "back": "thank you\n\n*arigatō*"},
+        {"front": "お願[ねが]いします", "back": "please\n\n*onegai shimasu*"},
+        {"front": "はい", "back": "yes\n\n*hai*"},
+        {"front": "いいえ", "back": "no\n\n*iie*"},
+        {"front": "すみません", "back": "sorry; excuse me\n\n*sumimasen*"},
+        {"front": "さようなら", "back": "goodbye\n\n*sayōnara*"},
+        {"front": "水[みず]", "back": "water\n\n*mizu*"},
+        {"front": "…はどこですか", "back": "Where is…?\n\n*… wa doko desu ka*"},
+        {"front": "いくらですか", "back": "How much is it?\n\n*ikura desu ka*"}
+      ]
+    },
+    {
+      "deck": "Korean basics",
+      "cards": [
+        {"front": "안녕하세요", "back": "hello\n\n*annyeonghaseyo*"},
+        {"front": "감사합니다", "back": "thank you\n\n*gamsahamnida*"},
+        {"front": "… 주세요", "back": "…, please (asking for something)\n\n*… juseyo*"},
+        {"front": "네", "back": "yes\n\n*ne*"},
+        {"front": "아니요", "back": "no\n\n*aniyo*"},
+        {"front": "죄송합니다", "back": "sorry\n\n*joesonghamnida*"},
+        {"front": "안녕히 가세요", "back": "goodbye (to someone leaving)\n\n*annyeonghi gaseyo*"},
+        {"front": "물", "back": "water\n\n*mul*"},
+        {"front": "… 어디예요?", "back": "Where is…?\n\n*… eodiyeyo*"},
+        {"front": "얼마예요?", "back": "How much is it?\n\n*eolmayeyo*"}
+      ]
+    }
+  ]
+}

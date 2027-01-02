@@ -25,9 +25,15 @@ import 'package:lapse/features/decks/presentation/screens/deck_detail_screen.dar
 import 'package:lapse/features/import_export/data/backup_service.dart';
 import 'package:lapse/features/import_export/presentation/screens/import_screen.dart';
 import 'package:lapse/features/import_export/presentation/widgets/copy_decks_dialog.dart';
+import 'package:lapse/features/study/domain/rating.dart';
+import 'package:lapse/features/study/presentation/rating_style.dart';
 import 'package:lapse/features/study/presentation/screens/study_session_screen.dart';
 import 'package:lapse/features/study/presentation/widgets/card_side.dart';
+import 'package:lapse/features/study/presentation/widgets/flip_card.dart';
 import 'package:lapse/features/study/presentation/widgets/session_summary.dart';
+import 'package:lapse/features/tutorial/domain/tutorial_step.dart';
+import 'package:lapse/features/tutorial/presentation/screens/starter_decks_screen.dart';
+import 'package:lapse/features/tutorial/presentation/widgets/tutorial_session.dart';
 import 'package:lapse/main.dart' as app;
 
 const shotDir = String.fromEnvironment('SHOT_DIR');
@@ -140,6 +146,39 @@ void main() {
     app.main();
     await pumpUntil(tester, find.text('Decks'));
     await shot(tester, '01_home_empty');
+
+    // The tour that's offered on an empty home, up to a starter deck, which is
+    // deleted again.
+    await pumpUntil(tester, find.text('Take the tour'));
+    await tester.tap(find.text('Take the tour'));
+    await pumpUntil(tester, find.byType(TutorialSession));
+    await shot(tester, '01d_tutorial');
+    for (final step in TutorialStep.all) {
+      await tester.tap(find.byType(FlipCard));
+      await settle(tester);
+      await tester.tap(find.text((step.rating ?? Rating.good).label));
+      await settle(tester);
+    }
+    await pumpUntil(tester, find.text('What do you want to remember?'));
+    await pumpUntil(tester, find.byType(TutorialSession), gone: true);
+    await shot(tester, '01e_getting_started');
+    await tester.tap(find.text('Pick a starter deck'));
+    await pumpUntil(tester, find.text('Japanese basics'));
+    await tester.tap(find.text('Japanese basics'));
+    await settle(tester);
+    await shot(tester, '01f_starter_decks');
+    await tester.tap(find.text('Add 1 deck'));
+    await pumpUntil(tester, find.byType(StarterDecksScreen), gone: true);
+    await pumpUntil(tester, find.text('10 new cards to learn'));
+    await shot(tester, '01g_home_starter_deck');
+    await tester.tap(find.text('Japanese basics'));
+    await pumpUntil(tester, find.byIcon(Icons.delete_outline));
+    await shot(tester, '01h_starter_deck');
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await pumpUntil(tester, find.text('Delete deck?'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await pumpUntil(tester, find.text('Create Deck'));
+    expect(find.text('Take the tour'), findsNothing);
 
     // Create a deck, rename it on its page, then delete it. The dialog focuses
     // its field as it opens, so the test text input has to be there before that.
