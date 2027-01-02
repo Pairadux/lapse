@@ -334,6 +334,9 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
   }) {
     final selecting = _selection.isActive;
     return Scaffold(
+      // Only the body makes room for the keyboard. The plus button would end up
+      // under the phone's bottom bar while the keyboard closes.
+      resizeToAvoidBottomInset: false,
       appBar: selecting
           ? CardSelectionBar(
               selection: _selection,
@@ -360,7 +363,12 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen>
                 ),
               ],
             ),
-      body: body,
+      body: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: body,
+      ),
       floatingActionButton: selecting || deck == null
           ? null
           : SpeedDialFab(
