@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -25,10 +26,7 @@ class UserFiles {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/$name.$type');
       await file.writeAsString(content);
-      final result = await Share.shareXFiles([
-        XFile(file.path, mimeType: mimeType),
-      ]);
-      return result.status != ShareResultStatus.dismissed;
+      return shareFile(file.path, mimeType: mimeType);
     }
     final location = await getSaveLocation(
       suggestedName: '$name.$type',
@@ -68,6 +66,26 @@ class UserFiles {
       throw UserFileException("Can't read ${picked.name}: ${e.message}");
     }
   }
+}
+
+/// Opens the share sheet for the file at [path]. Returns false if the user
+/// cancelled.
+///
+/// The sheet comes from the middle of the screen: iOS needs a position, and
+/// refuses to open it without one.
+@visibleForTesting
+Future<bool> shareFile(String path, {required String mimeType}) async {
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
+  final result = await Share.shareXFiles(
+    [XFile(path, mimeType: mimeType)],
+    sharePositionOrigin: Rect.fromCenter(
+      center: screen.center,
+      width: 1,
+      height: 1,
+    ),
+  );
+  return result.status != ShareResultStatus.dismissed;
 }
 
 /// Why a file couldn't be opened, worded for the user.

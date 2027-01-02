@@ -2,8 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lapse/features/import_export/data/user_files.dart';
+
+import '../../support/phone_view.dart';
 
 /// Answers the file dialog with [path], or cancels it if that's null.
 class _FakeFilePicker extends FilePicker {
@@ -71,5 +74,32 @@ void main() {
       open('${dir.path}/gone.csv'),
       failsWith("Can't read gone.csv"),
     );
+  });
+
+  // iOS refuses to open the share sheet otherwise.
+  testWidgets('shares from a place on the screen', (tester) async {
+    usePhoneView(tester, size: const Size(1320, 2868));
+    tester.view.devicePixelRatio = 3;
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    late Map<Object?, Object?> sent;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      sent = call.arguments as Map<Object?, Object?>;
+      return 'shared';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    expect(await shareFile('a.csv', mimeType: 'text/csv'), isTrue);
+
+    expect(sent, contains('originX'));
+    final origin = Rect.fromLTWH(
+      sent['originX']! as double,
+      sent['originY']! as double,
+      sent['originWidth']! as double,
+      sent['originHeight']! as double,
+    );
+    const screen = Rect.fromLTWH(0, 0, 440, 956);
+    expect(origin.isEmpty, isFalse);
+    expect(screen.expandToInclude(origin), screen);
   });
 }
