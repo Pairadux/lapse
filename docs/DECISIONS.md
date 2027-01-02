@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-02 — Left is Again and down is Hard (P3-22)
+- **Decision** (owner, 2027-01-02): on phones, Again and Hard swap places. Right stays Good and up stays Easy. No reason was on record for the old directions.
+- **Why:** people expect left to mean "no". Someone who forgot a card and swiped left recorded Hard, which counts as remembered, so the card stayed away too long. After a card's first look, Good and Again are also the most used (67 of the owner's 94 such ratings so far), and sideways is the easiest way to swipe. On a card that scrolls, Again now works from anywhere and not only at the top.
+- **Turned down:** Hard and Easy on left and right. Anyone who simply knew a card would swipe right and record Easy, and it would come back too late.
+- **Why now:** the owner has hardly studied on a phone, and the testers would otherwise learn the old directions from the tutorial (P3-21).
+
 ## 2027-01-02 — The menu's look, and a plus button that stays put (P3-20)
 - **Decision** (owner, 2027-01-02, from four drafts): the drawer stays a plain panel, with the wordmark from margin to margin, and it's only as wide as the Settings sidebar. In the first draft the logo sat in a 304 px panel and "just looks like it's there" (owner).
 - **Turned down:** the menu as a card with two echoes behind it (a little too much, and sliding in would look wrong), a second line under each entry, and a small menu below the button on desktop, which would have made two menus.

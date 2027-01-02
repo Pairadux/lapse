@@ -11,7 +11,9 @@ import 'package:lapse/features/study/presentation/rating_style.dart';
 /// Wraps a child widget with pan-gesture swipe-to-rate on touch devices.
 ///
 /// Swipe directions map to FSRS ratings:
-///   Right → Good, Left → Hard, Up → Easy, Down → Again.
+///   Right → Good, Left → Again, Up → Easy, Down → Hard.
+/// Sideways says whether the card was remembered, and up or down that it was
+/// easier or harder than usual.
 ///
 /// Only active when [enabled] is true (i.e. once the answer has been seen).
 ///
@@ -84,15 +86,15 @@ class _SwipeableCardState extends State<SwipeableCard>
     final angle = _dragOffset.direction;
     // direction returns radians: 0=right, π/2=down, ±π=left, -π/2=up
     if (angle.abs() <= math.pi / 4) return Rating.good; // right
-    if (angle.abs() >= 3 * math.pi / 4) return Rating.hard; // left
-    if (angle > 0) return Rating.again; // down
+    if (angle.abs() >= 3 * math.pi / 4) return Rating.again; // left
+    if (angle > 0) return Rating.hard; // down
     return Rating.easy; // up
   }
 
   double get _commitProgress {
     final size = MediaQuery.sizeOf(context);
     final isHorizontal =
-        _currentRating == Rating.good || _currentRating == Rating.hard;
+        _currentRating == Rating.good || _currentRating == Rating.again;
     final threshold = isHorizontal
         ? size.width * _commitThresholdH
         : size.height * _commitThresholdV;
@@ -259,20 +261,20 @@ class _SwipeableCardState extends State<SwipeableCard>
 
   Alignment get _ratingAlignment => switch (_currentRating) {
     Rating.good => Alignment.centerLeft,
-    Rating.hard => Alignment.centerRight,
+    Rating.again => Alignment.centerRight,
     Rating.easy => Alignment.bottomCenter,
-    Rating.again => Alignment.topCenter,
+    Rating.hard => Alignment.topCenter,
     null => Alignment.center,
   };
 
   double get _labelRotation => switch (_currentRating) {
     Rating.good => -0.2,
-    Rating.hard => 0.2,
+    Rating.again => 0.2,
     _ => 0.0,
   };
 }
 
-/// Lets a card that scrolls still be rated Easy and Again by swiping.
+/// Lets a card that scrolls still be rated Easy and Hard by swiping.
 ///
 /// Wraps the content of a scroll view inside a [SwipeableCard]. A drag that
 /// starts where nothing is left to scroll in its direction (up at the end, down
