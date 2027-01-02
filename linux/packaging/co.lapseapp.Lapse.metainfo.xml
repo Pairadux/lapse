@@ -64,6 +64,16 @@
   -->
 
   <releases>
+    <release version="0.10.1" date="2027-01-02">
+      <description>
+        <p>Naming decks without leaving the page.</p>
+        <ul>
+          <li>A small dialog creates and renames decks, and says what's wrong with a name right below it</li>
+          <li>Deleting a sub-deck from its own page leads to its parent deck instead of home</li>
+          <li>Dialogs no longer stretch across a wide window</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.10.0" date="2027-01-01">
       <description>
         <p>A new look, built around stacks of cards.</p>
