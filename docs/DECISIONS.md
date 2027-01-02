@@ -2,6 +2,12 @@
 
 Append-only log, newest first. Each entry: date, the decision, and why. Never rewrite an old entry — add a new one that supersedes it.
 
+## 2027-01-01 — A dialog asks for a deck's name (P3-18)
+- **Decision** (owner, 2027-01-01, from three drafts): a small dialog for new decks and for renaming, on every screen size, instead of a page for a single field.
+- **Turned down:** naming the deck right in the list, which the owner liked best for its looks. It needs a version each for the table, the phone's cards, a page without decks, and a deck's own page. A sheet on phones would have made two layouts for one field.
+- **Renaming has no delete button,** unlike the page it replaces: a deck's page and its menu both have one.
+- **The width limit for dialogs is in the theme** (Material's 280 to 560 px). Only the confirm dialog had it, and the deck picker stretched across the window.
+
 ## 2027-01-01 — Details of the card editor (P3-16)
 - **The furigana button adds brackets after the kanji,** instead of around the selected text as in the draft: `（食）` isn't a reading. Selected kana does get wrapped, as it's what was typed for one.
 - **The settings button left the editor's top bar,** as in the draft. The card type button takes its place at the right end, and the brackets are still set in Settings.

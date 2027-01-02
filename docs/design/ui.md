@@ -74,6 +74,12 @@ You write on the card itself (P3-16, `CardFormScreen`). The side you're in shows
 - **After "Save & Add Another",** a picture of the card shrinks onto a small stack next to "3 cards added" (`AddedCards`, 300 ms), while the next card can be written already. With reduced motion, only the count changes.
 - **The card type button** at the right of the top bar is a placeholder: only Basic can be picked, and nothing is stored (`CardTypeButton`).
 
+## Naming a deck
+
+`DeckNameDialog` creates and renames decks everywhere (P3-18). For a sub-deck, its title says where it goes: "New deck in Japanese".
+- **Enter saves.** A problem with the name appears below the field, which keeps the cursor and a phone's keyboard, and goes with the next letter typed.
+- **Within the last 10 characters** it says how many are left: a fifth of the limit, as in the card editor.
+
 ## Deck detail layout
 
 One list, folders first, no tabs or toggles: sub-decks at the top as `DeckCard`s, a "Cards" section divider, and leaf decks show their cards directly. Cards are a table (P3-03): front, back, and when they come up next (`dueLabel`: New, Due, Today, Tomorrow, "Jan 3", "Jan 2028"). Phones have the same three columns, so long cards are cut off there; the owner preferred that to two lines per card. Search results use the same table. Header: breadcrumb plus a stats/study row, with the same gradient Study button as home (`StudyButton`; owner, 2027-01-01). Mirrors a file manager.
@@ -90,6 +96,7 @@ Custom title bar via `window_manager` + `modern_titlebar_buttons` on Linux and W
 
 ## Small decisions
 
+- **Dialogs** are 280 to 560 px wide, Material's limits, set in the theme.
 - **Tooltips** are suppressed globally.
 - **Reduced motion:** ask `prefersReducedMotion`, as iPhones report it apart from Android and Linux. The summary and the flight into a session follow it. Still planned: crossfade instead of the 3D flip, and instant dismiss.
 - **AppBar scroll-under tint:** M3's default tint is kept, except on home (see Home layout). Disable with `scrolledUnderElevation: 0` in `AppBarTheme` if it starts to bother.
